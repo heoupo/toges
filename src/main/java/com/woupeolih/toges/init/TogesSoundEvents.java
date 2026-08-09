@@ -1,0 +1,46 @@
+package com.woupeolih.toges.init;
+
+import com.woupeolih.toges.Toges;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.NewRegistryEvent;
+
+import java.lang.reflect.Field;
+
+@SuppressWarnings("WeakerAccess")
+@Mod.EventBusSubscriber(modid = Toges.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public class TogesSoundEvents {
+    public static final SoundEvent TOGE_START = createSoundEvent("toge_start");
+    public static final SoundEvent TOGE_ATTACK = createSoundEvent("toge_attack");
+    public static final SoundEvent TOGE_DEATH = createSoundEvent("toge_death");
+    public static final SoundEvent CHUCKLESKULL_AMBIENT = createSoundEvent("chuckleskull_ambient");
+    public static final SoundEvent WORLD_START = createSoundEvent("world_start");
+    public static final SoundEvent TOGE_MUSIC = createSoundEvent("toge_music");
+
+    private static SoundEvent createSoundEvent(final String soundName) {
+        final ResourceLocation soundID = new ResourceLocation(Toges.MODID, soundName);
+        return SoundEvent.createVariableRangeEvent(soundID);
+    }
+
+    @SubscribeEvent
+    public static void registerSoundEvents(final NewRegistryEvent event) {
+        try {
+            for (Field f : TogesSoundEvents.class.getFields()) {
+                Object obj = f.get(null);
+                if (obj instanceof SoundEvent) {
+                    ForgeRegistries.SOUND_EVENTS.register(((SoundEvent) obj).getLocation(), (SoundEvent) obj);
+                } else if (obj instanceof SoundEvent[]) {
+                    for (SoundEvent soundEvent : (SoundEvent[]) obj) {
+                        ForgeRegistries.SOUND_EVENTS.register(soundEvent.getLocation(), soundEvent);
+                    }
+                }
+            }
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+

@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "toges:item/toge_necromancer_spawn_egg"
+  }
+}

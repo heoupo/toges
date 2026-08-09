@@ -1,0 +1,62 @@
+{
+  "toge_start": {
+    "subtitle": "subtitle.toges.toge_start",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/toge/start",
+        "volume": 1.0
+      }
+    ]
+  },
+  "toge_attack": {
+    "subtitle": "subtitle.toges.toge_attack",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/toge/attack",
+        "volume": 1.0
+      }
+    ]
+  },
+  "toge_death": {
+    "subtitle": "subtitle.toges.toge_death",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/toge/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "chuckleskull_ambient": {
+    "subtitle": "subtitle.toges.chuckleskull_ambient",
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "toges:entities/chuckleskull/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "world_start": {
+    "subtitle": "subtitle.toges.world_start",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:music/world/start",
+        "volume": 1.0
+      }
+    ]
+  },
+  "toge_music": {
+    "subtitle": "subtitle.toges.toge_music",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:music/world/music",
+        "volume": 0.5
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+package com.woupeolih.toges.client.layer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.woupeolih.toges.client.model.TogeModel;
+import com.woupeolih.toges.entity.toge.TogeEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+
+public class TogeArmParticleLayer extends RenderLayer<TogeEntity, TogeModel<TogeEntity>> {
+    public TogeArmParticleLayer(RenderLayerParent<TogeEntity, TogeModel<TogeEntity>> p_117346_) {
+        super(p_117346_);
+    }
+
+    @Override
+    public void render(PoseStack p_117349_, MultiBufferSource p_117350_, int p_117351_, TogeEntity p_117352_, float p_117353_, float p_117354_, float p_117355_, float p_117356_, float p_117357_, float p_117358_) {
+
+    }
+}

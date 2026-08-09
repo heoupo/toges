@@ -1,0 +1,131 @@
+package com.woupeolih.toges.client.model;
+
+import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.client.animation.TogeAnimation;
+import com.woupeolih.toges.client.animation.TogeNecromancerAnimation;
+import com.woupeolih.toges.entity.toge.TogeNecromancerEntity;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.resources.ResourceLocation;
+
+public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimHumanoidModel<T>  {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge_necromancer"), "main");
+	private final ModelPart root;
+	private final ModelPart head;
+	private final ModelPart body;
+	private final ModelPart left_arm;
+	private final ModelPart right_arm;
+	private final ModelPart left_leg;
+	private final ModelPart right_leg;
+
+	public TogeNecromancerModel(ModelPart root) {
+		super(root);
+		this.root = root;
+		this.head = root.getChild("head");
+		this.body = root.getChild("body");
+		this.left_arm = root.getChild("left_arm");
+		this.right_arm = root.getChild("right_arm");
+		this.left_leg = root.getChild("left_leg");
+		this.right_leg = root.getChild("right_leg");
+	}
+
+	public static LayerDefinition createBodyLayer() {
+		MeshDefinition meshdefinition = new MeshDefinition();
+		PartDefinition partdefinition = meshdefinition.getRoot();
+
+		partdefinition.addOrReplaceChild("ear", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("cloak", CubeListBuilder.create(), PartPose.ZERO);
+
+		partdefinition.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("left_sleeve", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("right_sleeve", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("jacket", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("left_pants", CubeListBuilder.create(), PartPose.ZERO);
+		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
+
+		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F))
+				.texOffs(64, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.25F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+
+		PartDefinition headwear = head.addOrReplaceChild("headwear", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F))
+				.texOffs(96, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.75F))
+				.texOffs(0, 65).addBox(-5.0F, -9.0F, -4.0F, 10.0F, 8.0F, 8.0F, new CubeDeformation(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+
+		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
+				.texOffs(80, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+
+		PartDefinition front = body.addOrReplaceChild("front", CubeListBuilder.create().texOffs(124, 20).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 10.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 12.0F, -2.0F));
+
+		PartDefinition cape = body.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(36, 67).addBox(-8.0F, -0.6667F, -1.3333F, 16.0F, 23.0F, 4.0F, new CubeDeformation(0.3F)), PartPose.offset(0.0F, 0.6667F, 0.3333F));
+
+		PartDefinition right_shoulder_pad = cape.addOrReplaceChild("right_shoulder_pad", CubeListBuilder.create().texOffs(76, 65).addBox(-15.5F, -2.5F, -3.0F, 5.0F, 5.0F, 6.0F, new CubeDeformation(0.3F)), PartPose.offset(6.5F, -0.1667F, 0.6667F));
+
+		PartDefinition left_shoulder_pad = cape.addOrReplaceChild("left_shoulder_pad", CubeListBuilder.create().texOffs(76, 76).addBox(-2.5F, -3.5F, -3.0F, 5.0F, 5.0F, 6.0F, new CubeDeformation(0.3F)), PartPose.offset(6.5F, 0.8333F, 0.6667F));
+
+		PartDefinition left_arm = partdefinition.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
+				.texOffs(96, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(5.0F, 2.0F, 0.0F));
+
+		PartDefinition right_arm = partdefinition.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(40, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
+				.texOffs(104, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(-5.0F, 2.0F, 0.0F));
+
+		PartDefinition staff = right_arm.addOrReplaceChild("staff", CubeListBuilder.create().texOffs(0, 114).addBox(-2.0F, -6.0F, -0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 114).addBox(1.0F, -6.0F, -0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 117).addBox(-2.0F, -4.5F, -0.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.005F))
+				.texOffs(6, 116).addBox(-0.5F, -4.5F, 0.0F, 1.0F, 1.0F, 2.0F, new CubeDeformation(0.005F))
+				.texOffs(6, 116).addBox(-0.5F, -4.5F, -2.0F, 1.0F, 1.0F, 2.0F, new CubeDeformation(0.005F))
+				.texOffs(0, 117).addBox(0.0F, -4.5F, -0.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.005F))
+				.texOffs(0, 114).addBox(-0.5F, -6.0F, -2.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 114).addBox(-0.5F, -6.0F, 1.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 119).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, 8.5F, -4.0F, 1.5708F, 0.0F, 0.0F));
+
+		PartDefinition staff_rod = staff.addOrReplaceChild("staff_rod", CubeListBuilder.create().texOffs(25, 110).addBox(-0.5F, -1.0F, -0.5F, 1.0F, 17.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -3.5F, 0.0F));
+
+		PartDefinition left_leg = partdefinition.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
+				.texOffs(80, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(1.9F, 12.0F, 0.1F));
+
+		PartDefinition right_leg = partdefinition.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
+				.texOffs(64, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(-1.9F, 12.0F, 0.1F));
+
+		return LayerDefinition.create(meshdefinition, 128, 128);
+	}
+
+	public ModelPart root() {
+		return this.root;
+	}
+
+
+	@Override
+	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+		this.root().getAllParts().forEach(ModelPart::resetPose);
+		this.animateHeadLookTarget(f4, f5);
+		this.animate(t.idleAnimationState, TogeNecromancerAnimation.IDLE, f3);
+		this.animate(t.idleAnimationState, TogeNecromancerAnimation.BASE, f3);
+		if (t.isAggressive()) {
+			this.animateWalk(TogeNecromancerAnimation.RUN, f, f2, 2.0f, 2.0f);
+		}
+		else {
+			this.animateWalk(TogeNecromancerAnimation.WALK, f, f2, 2.0f, 2.0f);
+		}
+		this.animate(t.shootAnimationState, TogeNecromancerAnimation.SHOOT, f3);
+		this.animate(t.summonAnimationState, TogeNecromancerAnimation.SUMMON, f3);
+		this.animate(t.deadAnimationState, TogeAnimation.DEAD, f3);
+		this.animate(t.startAnimationState, TogeAnimation.START, f3);
+		this.hat.copyFrom(this.head);
+		this.jacket.copyFrom(this.body);
+		this.left_sleeve.copyFrom(this.left_arm);
+		this.right_sleeve.copyFrom(this.right_arm);
+		this.left_pants.copyFrom(this.left_leg);
+		this.right_pants.copyFrom(this.right_leg);
+	}
+
+	private void animateHeadLookTarget(float p_233517_, float p_233518_) {
+		this.head.xRot = p_233518_ * ((float)Math.PI / 180F);
+		this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
+	}
+
+	public ModelPart getRightArm() {
+		return this.right_arm;
+	}
+}
+

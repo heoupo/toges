@@ -1,0 +1,24 @@
+{
+  "type": "toges:toges",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "toges:toges",
+      "biomes": [
+        {
+          "biome": "toges:toges_land",
+          "parameters": {
+            "temperature": [-1, -0.45],
+            "humidity": [0.1, 0.3],
+            "continentalness": [0.15, 0.3],
+            "erosion": [0.3, 0.7],
+            "weirdness": [-0.5, 0.5],
+            "depth": 0,
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "settings": "toges:toges"
+  }
+}

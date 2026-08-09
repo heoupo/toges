@@ -1,0 +1,52 @@
+package com.woupeolih.toges.client.renderer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.client.model.BabyRotspiteModel;
+import com.woupeolih.toges.client.model.RotspiteModel;
+import com.woupeolih.toges.entity.RotspiteEntity;
+import net.minecraft.client.model.HumanoidArmorModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+@OnlyIn(Dist.CLIENT)
+public class RotspiteRenderer extends HumanoidMobRenderer<RotspiteEntity, RotspiteModel<RotspiteEntity>> {
+	private static final ResourceLocation ZOMBIE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/rotspite.png");
+	private static final ResourceLocation ZOMBIE_BABY_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/rotspite_baby.png");
+	private final RotspiteModel<RotspiteEntity> base;
+	private final BabyRotspiteModel<RotspiteEntity> baby;
+
+	public RotspiteRenderer(EntityRendererProvider.Context context) {
+		super(context, new RotspiteModel<>(context.bakeLayer(RotspiteModel.LAYER_LOCATION)),
+				0.5F);
+		this.addLayer(new HumanoidArmorLayer(this, new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)), new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+		this.base = new RotspiteModel<>(context.bakeLayer(RotspiteModel.LAYER_LOCATION));
+		this.baby = new BabyRotspiteModel<>(context.bakeLayer(BabyRotspiteModel.LAYER_LOCATION));
+
+	}
+	@Override
+	public void render(RotspiteEntity t, float f, float f2, PoseStack poseStack, MultiBufferSource multiBufferSource, int n) {
+		this.model = t.isBaby() ? this.baby : this.base;
+		super.render(t, f, f2, poseStack, multiBufferSource, n);
+	}
+	@Override
+	protected void scale(RotspiteEntity entity, PoseStack poseStack, float f) {
+		if(entity.isBaby()) {
+			poseStack.scale(2.0f, 2.0f, 2.0f);
+		}
+		super.scale(entity, poseStack, f);
+	}
+	public ResourceLocation getTextureLocation(RotspiteEntity entity) {
+		return entity.isBaby() ? ZOMBIE_BABY_LOCATION : ZOMBIE_LOCATION;
+	}
+
+	protected boolean isShaking(RotspiteEntity p_113773_) {
+		return super.isShaking(p_113773_) || p_113773_.isUnderWaterConverting();
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "toges:block/toges_portal_block_ns"
+    },
+    "axis=z": {
+      "model": "toges:block/toges_portal_block_ew"
+    }
+  }
+}
