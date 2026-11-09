@@ -2,7 +2,7 @@ package com.woupeolih.toges.client.layer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.client.model.TogeModel;
-import com.woupeolih.toges.entity.toge.TogeEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;

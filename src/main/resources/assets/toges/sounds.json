@@ -29,6 +29,106 @@
       }
     ]
   },
+  "muscle_lightingstone_cube_wing_ambient": {
+    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_ambient",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/muscle_lightingstone_cube_wing/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "muscle_lightingstone_cube_wing_smash": {
+    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_smash",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/muscle_lightingstone_cube_wing/smash",
+        "volume": 1.0
+      }
+    ]
+  },
+  "muscle_lightingstone_cube_wing_hurt": {
+    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_hurt",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/muscle_lightingstone_cube_wing/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "muscle_lightingstone_cube_wing_die": {
+    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_die",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/muscle_lightingstone_cube_wing/die",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_dang": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_dang",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/dang",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_shoot": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_shoot",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/shoot",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_roar": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_roar",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/roar",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_summon": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_summon",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/summon",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_hurt": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_hurt",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "lightingstone_east_beast_die": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_die",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:entities/lightingstone_east_beast/die",
+        "volume": 1.0
+      }
+    ]
+  },
   "chuckleskull_ambient": {
     "subtitle": "subtitle.toges.chuckleskull_ambient",
     "category": "hostile",
@@ -54,7 +154,17 @@
     "category": "music",
     "sounds": [
       {
-        "name": "toges:music/world/music",
+        "name": "toges:music/world/toge_music",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightingstone_east_beast_music": {
+    "subtitle": "subtitle.toges.lightingstone_east_beast_music",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:music/world/lightingstone_east_beast_music",
         "volume": 0.5
       }
     ]

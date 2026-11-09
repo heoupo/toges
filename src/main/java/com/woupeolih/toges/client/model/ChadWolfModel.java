@@ -17,10 +17,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class ChadWolfModel<T extends Wolf> extends ColorableAgeableListModel<T> {
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "chad_wolf"), "main");
-	private static final String REAL_HEAD = "real_head";
-	private static final String UPPER_BODY = "upper_body";
-	private static final String REAL_TAIL = "real_tail";
-	private final ModelPart root;
+    private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart realHead;
 	private final ModelPart body;

@@ -3,7 +3,7 @@ package com.woupeolih.toges.client.model;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.TogeAnimation;
 import com.woupeolih.toges.client.animation.TogeNecromancerAnimation;
-import com.woupeolih.toges.entity.toge.TogeNecromancerEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeNecromancerEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;

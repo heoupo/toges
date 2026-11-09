@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "toges:item/muscle_lightingstone_cube_wing_spawn_egg"
+  }
+}

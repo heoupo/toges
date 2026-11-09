@@ -1,7 +1,7 @@
 package com.woupeolih.toges.event;
 
 import com.woupeolih.toges.Toges;
-import com.woupeolih.toges.entity.toge.TogeBaseEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeBaseEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LerpingBossEvent;

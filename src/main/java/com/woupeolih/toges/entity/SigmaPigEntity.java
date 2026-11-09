@@ -1,6 +1,6 @@
 package com.woupeolih.toges.entity;
 
-import com.woupeolih.toges.entity.toge.TogeBaseEntity;
+import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.init.TogesEntityType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,12 +9,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -23,7 +21,7 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 
-public class SigmaPigEntity extends Pig implements ITogeGlowEntity{
+public class SigmaPigEntity extends Pig implements ITogeGlowEntity {
 	private static final Ingredient FOOD_ITEMS = Ingredient.of(Items.CARROT, Items.POTATO, Items.BEETROOT);
 	public static final EntityDataAccessor<Boolean> IS_TOGE_GLOW = SynchedEntityData.defineId(SigmaPigEntity.class, EntityDataSerializers.BOOLEAN);
 	public SigmaPigEntity(EntityType<? extends Pig> p_28285_, Level p_28286_) {

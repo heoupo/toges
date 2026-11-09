@@ -19,6 +19,18 @@ public class TogesSoundEvents {
     public static final SoundEvent CHUCKLESKULL_AMBIENT = createSoundEvent("chuckleskull_ambient");
     public static final SoundEvent WORLD_START = createSoundEvent("world_start");
     public static final SoundEvent TOGE_MUSIC = createSoundEvent("toge_music");
+    public static final SoundEvent MUSCLE_LIGHTINGSTONE_CUBE_WING_AMBIENT = createSoundEvent("muscle_lightingstone_cube_wing_ambient");
+    public static final SoundEvent MUSCLE_LIGHTINGSTONE_CUBE_WING_SMASH = createSoundEvent("muscle_lightingstone_cube_wing_smash");
+    public static final SoundEvent MUSCLE_LIGHTINGSTONE_CUBE_WING_HURT = createSoundEvent("muscle_lightingstone_cube_wing_hurt");
+    public static final SoundEvent MUSCLE_LIGHTINGSTONE_CUBE_WING_DIE = createSoundEvent("muscle_lightingstone_cube_wing_die");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_DANG = createSoundEvent("lightingstone_east_beast_dang");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_SHOOT = createSoundEvent("lightingstone_east_beast_shoot");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_ROAR = createSoundEvent("lightingstone_east_beast_roar");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_SUMMON = createSoundEvent("lightingstone_east_beast_summon");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_HURT = createSoundEvent("lightingstone_east_beast_hurt");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_DIE = createSoundEvent("lightingstone_east_beast_die");
+    public static final SoundEvent LIGHTINGSTONE_EAST_BEAST_MUSIC = createSoundEvent("lightingstone_east_beast_music");
+
 
     private static SoundEvent createSoundEvent(final String soundName) {
         final ResourceLocation soundID = new ResourceLocation(Toges.MODID, soundName);

@@ -2,16 +2,14 @@ package com.woupeolih.toges.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
-import com.woupeolih.toges.client.layer.GlowOtherBodyLayer;
 import com.woupeolih.toges.client.model.TogeNecromancerModel;
-import com.woupeolih.toges.entity.toge.TogeNecromancerEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeNecromancerEntity;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;

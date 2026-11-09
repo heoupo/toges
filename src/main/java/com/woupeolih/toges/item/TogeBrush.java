@@ -1,6 +1,6 @@
 package com.woupeolih.toges.item;
 
-import com.woupeolih.toges.entity.ITogeGlowEntity;
+import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.util.Main;
 import net.minecraft.ChatFormatting;
@@ -9,14 +9,11 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 
 public class TogeBrush extends BrushItem{

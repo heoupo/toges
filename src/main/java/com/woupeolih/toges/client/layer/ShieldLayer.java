@@ -3,7 +3,6 @@ package com.woupeolih.toges.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.entity.ChuckleVanguardEntity;
-import com.woupeolih.toges.entity.toge.TogeBaseEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;

@@ -1,4 +1,4 @@
-package com.woupeolih.toges.entity;
+package com.woupeolih.toges.entity.boss.in;
 
 public interface ITogeGlowEntity {
     //至尊无敌宇宙闪耀

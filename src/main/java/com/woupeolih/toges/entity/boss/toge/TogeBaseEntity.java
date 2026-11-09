@@ -1,27 +1,24 @@
-package com.woupeolih.toges.entity.toge;
+package com.woupeolih.toges.entity.boss.toge;
 
 import com.google.common.collect.Maps;
 import com.woupeolih.toges.client.sound.BossMusicPlayer;
-import com.woupeolih.toges.entity.ITogeGlowEntity;
+import com.woupeolih.toges.entity.boss.in.IBossEntity;
+import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.event.TogesBossEvent;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
-import com.woupeolih.toges.mixin.LivingEntityMixin;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -32,17 +29,12 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,9 +42,8 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
-import java.util.Optional;
 
-public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity {
+public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity , IBossEntity {
 	private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.BLUE, false);
 	public TogeBaseEntity(EntityType<? extends TogeBaseEntity> entityType, Level level) {
 		super(entityType, level);
@@ -170,7 +161,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity {
 	protected float getSoundVolume() {
 		return 5.0f;
 	}
-	public SoundEvent getBossMusic() {
+	public SoundEvent getTBossMusic() {
 		return TogesSoundEvents.TOGE_MUSIC;
 	}
 	@Nullable
@@ -440,66 +431,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity {
 			}
 		}
 	}
-	public static boolean canSee(Entity target, Entity self) {
-		float f = 0.0f * ((float)Math.PI / 180F);
-		float f1 = -self.getYHeadRot() * ((float)Math.PI / 180F);
-		float f2 = Mth.cos(f1);
-		float f3 = Mth.sin(f1);
-		float f4 = Mth.cos(f);
-		float f5 = Mth.sin(f);
-		Vec3 vec3 = new Vec3((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));
-		Vec3 object = target.getPosition(0.5f);
-		Vec3 vec32 = object.vectorTo(self.position());
-		vec32 = new Vec3(vec32.x, 0.0, vec32.z).normalize();
-		return vec32.dot(vec3) < 0.0;
-	}
-	public static void maybeDisableShield(Player player, ItemStack itemStack, ItemStack itemStack2, LivingEntity attacker) {
-		if (!itemStack.isEmpty() && !itemStack2.isEmpty() && itemStack.getItem().canDisableShield(itemStack2,itemStack2,player,attacker) && itemStack2.getItem() instanceof ShieldItem) {
-			float f = 0.25F + (float) EnchantmentHelper.getBlockEfficiency(attacker) * 0.05F;
-			if (attacker.getRandom().nextFloat() < f) {
-				player.getCooldowns().addCooldown(itemStack2.getItem(), 100);
-				attacker.level().broadcastEntityEvent(player, (byte)30);
-			}
-		}
-	}
-	public static BlockPos findSpawnPositionNearFillOnBlock(Entity entity, int n) {
-		return findSpawnPositionNearFillOnBlock(entity.level(), entity.blockPosition(), n);
-	}
-	public static BlockPos findSpawnPositionNearFillOnBlock(LevelReader levelReader, BlockPos blockPos, int n) {
-		BlockPos blockPos2 = findSpawnPositionNearFill(levelReader, blockPos, n);
-		if (levelReader.getBlockState(new BlockPos(blockPos2.getX(), blockPos2.getY() - 1, blockPos2.getZ())).isAir()) {
-			for(int i = 0; i < n * 4; ++i) {
-				if (!levelReader.getBlockState(new BlockPos(blockPos2.getX(), blockPos2.getY() - i, blockPos2.getZ())).isAir()) {
-					return new BlockPos(blockPos2.getX(), blockPos2.getY() - i + 1, blockPos2.getZ());
-				}
-			}
-		}
 
-		return blockPos2;
-	}
-	public static BlockPos findSpawnPositionNearFill(LevelReader levelReader, BlockPos blockPos, int n) {
-		if (levelReader instanceof ServerLevel serverLevel) {
-			PoiManager poiManager = serverLevel.getPoiManager();
-			Optional<BlockPos> optional = poiManager.find((holder) -> holder.is(PoiTypes.MEETING), (blockPos1) -> true, blockPos, n, PoiManager.Occupancy.ANY);
-			BlockPos blockPos3 = (BlockPos)optional.orElse(blockPos);
-			return findSpawnPositionNear(serverLevel, blockPos3, n);
-		} else {
-			return findSpawnPositionNear(levelReader, blockPos, n);
-		}
-	}
-	public static BlockPos findSpawnPositionNear(LevelReader levelReader, BlockPos blockPos, int n) {
-		BlockPos blockPos2 = blockPos.above();
-		for(int i = 0; i < 128; ++i) {
-			int n4 = blockPos.getX() + RandomSource.create().nextInt(n * 2) - n;
-			BlockPos blockPos3 = (new BlockPos(n4, blockPos.getY() + RandomSource.create().nextInt(n), blockPos.getZ() + RandomSource.create().nextInt(n * 2) - n)).above().above().above();
-			BlockState blockState = levelReader.getBlockState(blockPos3);
-			if (blockState.isAir()) {
-				blockPos2 = blockPos3;
-				break;
-			}
-		}
-		return blockPos2;
-	}
 
 	private boolean checkTotemDeathProtection(DamageSource p_21263_) {
 		if (p_21263_.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {

@@ -2,10 +2,9 @@ package com.woupeolih.toges.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
-import com.woupeolih.toges.client.layer.GlowOtherBodyLayer;
 import com.woupeolih.toges.client.layer.TogeArmParticleLayer;
 import com.woupeolih.toges.client.model.TogeModel;
-import com.woupeolih.toges.entity.toge.TogeEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;

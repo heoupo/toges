@@ -1,6 +1,6 @@
 package com.woupeolih.toges.item;
 
-import com.woupeolih.toges.entity.toge.TogeEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import com.woupeolih.toges.init.TogesEntityType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;

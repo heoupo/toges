@@ -2,7 +2,7 @@ package com.woupeolih.toges.client.model;
 
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.TogeAnimation;
-import com.woupeolih.toges.entity.toge.TogeEntity;
+import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;

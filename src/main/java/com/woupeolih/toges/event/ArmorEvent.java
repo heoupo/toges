@@ -1,6 +1,6 @@
 package com.woupeolih.toges.event;
 
-import com.woupeolih.toges.config.OtherMainConfig;
+import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.init.TogesItems;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -47,9 +47,9 @@ public class ArmorEvent {
                 return;
             boolean helmet = livingEntity.getItemBySlot(EquipmentSlot.HEAD).getItem() == TogesItems.TOGE_HELMET.get() || hasCurio(livingEntity, TogesItems.TOGE_HELMET.get());
             if (!livingEntity.level().isClientSide()) {
-                if (!damagesource.is(DamageTypes.GENERIC_KILL) && amount > (float)OtherMainConfig.TOGEHelmetDamageCap) {
+                if (!damagesource.is(DamageTypes.GENERIC_KILL) && amount > (float) TogesConfig.TOGEHelmetDamageCap) {
                     if (helmet) {
-                        event.setAmount((float)OtherMainConfig.TOGEHelmetDamageCap);
+                        event.setAmount((float) TogesConfig.TOGEHelmetDamageCap);
                     }
                 }
             }

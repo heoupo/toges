@@ -1,6 +1,6 @@
 package com.woupeolih.toges.item;
 
-import com.woupeolih.toges.entity.ITogeGlowEntity;
+import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.init.TogesFoods;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

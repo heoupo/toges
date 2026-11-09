@@ -40,6 +40,10 @@ public class TogesRenderType extends RenderType {
 								.createCompositeState(false)
 				);
 			});
+	private static final BiFunction<ResourceLocation, TransparencyStateShard, RenderType> GLOW_DOUBLE_SIDED_LIGHTNING = Util.memoize((resourceLocation, transparencyStateShard) -> {
+		RenderStateShard.TextureStateShard textureStateShard = new RenderStateShard.TextureStateShard(resourceLocation, false, false);
+		return RenderType.create("glow_double_sided_lightning", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true, CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER).setTextureState(textureStateShard).setTransparencyState(transparencyStateShard).setWriteMaskState(COLOR_DEPTH_WRITE).setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setOutputState(MAIN_TARGET).createCompositeState(false));
+	});
 
 	public static RenderType glowDoubleSided(ResourceLocation resourceLocation) {
 		return GLOW_DOUBLE_SIDED.apply(resourceLocation, ADDITIVE_TRANSPARENCY);
@@ -49,6 +53,13 @@ public class TogesRenderType extends RenderType {
 	}
 	public static RenderType glowDoubleSidedNoTransparency(ResourceLocation resourceLocation) {
 		return GLOW_DOUBLE_SIDED.apply(resourceLocation, NO_TRANSPARENCY);
+	}
+	public static RenderType glowDoubleSidedLightning(ResourceLocation resourceLocation) {
+		return GLOW_DOUBLE_SIDED_LIGHTNING.apply(resourceLocation, LIGHTNING_TRANSPARENCY);
+	}
+
+	public static RenderType glowDoubleSidedLightningAdd(ResourceLocation resourceLocation) {
+		return GLOW_DOUBLE_SIDED_LIGHTNING.apply(resourceLocation, LIGHTNING_TRANSPARENCY);
 	}
 }
 

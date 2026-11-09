@@ -1,6 +1,7 @@
 package com.woupeolih.toges.entity.projectile;
 
 import com.woupeolih.toges.init.TogesEntityType;
+import com.woupeolih.toges.util.AttackFind;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -194,10 +195,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 			}
 			List<LivingEntity> lists = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(distance, distance, distance));
 			for (LivingEntity hurt : lists) {
-				if (this.getOwner() instanceof LivingEntity living && (living.isAlliedTo(hurt)) || hurt == this.getOwner()) continue;
-				if (this.getOwner() != null && hurt.isAlliedTo(this.getOwner()) && !(this.getOwner() instanceof Mob mob && mob.getTarget() == hurt) && !(hurt instanceof Mob mob2 && mob2.getTarget() == this.getOwner())) {
-					continue;
-				}
+				if (AttackFind.FindCanNotAttack((LivingEntity) this.getOwner(), hurt)) continue;
 				if (!hasLineOfSightEntity(hurt, this)) continue;
 				hurt.invulnerableTime = 0;
 				DamageSource damageSources = this.damageSources().indirectMagic(this, this.getOwner());
@@ -256,8 +254,6 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 		}
 		return false;
 	}
-
-
 	protected ParticleOptions getTrailParticle() {
 		return ParticleTypes.ASH;
 	}
