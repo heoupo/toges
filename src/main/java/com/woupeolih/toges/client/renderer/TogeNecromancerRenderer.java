@@ -2,6 +2,7 @@ package com.woupeolih.toges.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.client.layer.HumanItemInHandLayer;
 import com.woupeolih.toges.client.model.TogeNecromancerModel;
 import com.woupeolih.toges.entity.boss.toge.TogeNecromancerEntity;
 import net.minecraft.client.model.HumanoidArmorModel;
@@ -23,7 +24,7 @@ public class TogeNecromancerRenderer extends MobRenderer<TogeNecromancerEntity, 
 	public TogeNecromancerRenderer(EntityRendererProvider.Context context) {
 		super(context, new TogeNecromancerModel<>(context.bakeLayer(TogeNecromancerModel.LAYER_LOCATION)), 0.35F);
 		this.addLayer(new HumanoidArmorLayer(this, new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)), new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
-		//this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+		this.addLayer(new HumanItemInHandLayer<>(this, context.getItemInHandRenderer()));
 	}
 
 	@Override

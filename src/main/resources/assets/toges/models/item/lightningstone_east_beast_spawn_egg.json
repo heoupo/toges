@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "toges:item/lightningstone_east_beast_spawn_egg"
+  }
+}

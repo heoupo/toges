@@ -1,0 +1,59 @@
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "layer0": "toges:item/chuckle_vanguard_glavie",
+    "particle": "toges:item/chuckle_vanguard_glavie"
+  },
+  "base": {
+    "parent": "toges:item/chuckle_vanguard_glavie_in_hand",
+    "textures": {
+      "0": "item/handheld",
+      "particle": "toges:item/chuckle_vanguard_glavie"
+    },
+    "gui_light": "front",
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [ 2, -90, 55 ],
+        "translation": [ 0, 6, 0.5 ],
+        "scale": [ 2, 2, 1 ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [ 2, 90, -55 ],
+        "translation": [ 0, 6, 0.5 ],
+        "scale": [ 2, 2, 1 ]
+      },
+      "firstperson_righthand": {
+        "rotation": [0, 0, 90],
+        "translation": [-2, 2, 0],
+        "scale": [ 2, 2, 1 ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [0, 180, -90],
+        "translation": [-2, 2, 0],
+        "scale": [ 2, 2, 1 ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/chuckl_vanguard_glavie"
+      },
+      "gui_light": "front"
+    },
+    "ground": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/chuckl_vanguard_glavie"
+      }
+    },
+    "fixed": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/chuckl_vanguard_glavie"
+      }
+    }
+  }
+}

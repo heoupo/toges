@@ -1,0 +1,233 @@
+package com.woupeolih.toges.entity.summoned;
+
+import com.woupeolih.toges.control.NoRotationControl;
+import com.woupeolih.toges.init.TogesEntityType;
+import com.woupeolih.toges.init.TogesSoundEvents;
+import com.woupeolih.toges.util.SkillUse;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraftforge.event.ForgeEventFactory;
+import org.jetbrains.annotations.NotNull;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummonedEntity{
+    private static final EntityDataAccessor<Integer> ATTACK_TICK =
+            SynchedEntityData.defineId(LightningstoneEastWestSouthNorthDispenserEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CONVERT_TICK =
+            SynchedEntityData.defineId(LightningstoneEastWestSouthNorthDispenserEntity.class, EntityDataSerializers.INT);
+    public LightningstoneEastWestSouthNorthDispenserEntity(EntityType<? extends LightningstoneEastWestSouthNorthDispenserEntity> type, Level level) {
+        super(type, level);
+        this.setMaxUpStep(2.0f);
+        this.xpReward = 15;
+    }
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 30.0)
+                .add(Attributes.ARMOR, 2.0)
+                .add(Attributes.ARMOR_TOUGHNESS, 1.0)
+                .add(Attributes.ATTACK_DAMAGE, 2.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.0)
+                .add(Attributes.FOLLOW_RANGE, 72.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+    }
+    public final AnimationState startAnimationState = new AnimationState();
+    //转变标签
+    public void setConvertTick(int n) {
+        this.getEntityData().set(CONVERT_TICK, n);
+    }
+    public int getConvertTick() {
+        return this.getEntityData().get(CONVERT_TICK);
+    }
+    //攻击标签
+    public void setAttackTick(int n) {
+        this.getEntityData().set(ATTACK_TICK, n);
+    }
+    public int getAttackTick() {
+        return this.getEntityData().get(ATTACK_TICK);
+    }
+    //动画
+    public int getAnimationState(String animation) {
+        if (Objects.equals(animation, "start")) {
+            return 1;
+        }
+        else {
+            return 0;
+        }
+    }
+
+    public List<AnimationState> getAllAnimations() {
+        List<AnimationState> list = new ArrayList<>();
+        list.add(this.startAnimationState);
+        return list;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
+        if (ANIM_STATE.equals(entityDataAccessor)) {
+            if (this.level().isClientSide()) {
+                switch (this.entityData.get(ANIM_STATE)) {
+                    case 0:
+                        this.stopAllAnimation();
+                        break;
+                    case 1:
+                        this.startAnimationState.startIfStopped(this.tickCount);
+                        this.stopMostAnimation(this.startAnimationState);
+                        break;
+                }
+            }
+        }
+        super.onSyncedDataUpdated(entityDataAccessor);
+    }
+
+    @Override
+    public float getStandingEyeHeight(Pose pose, EntityDimensions entityDimensions) {
+        return 0.75f;
+    }
+    //固定朝向
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+    @Override
+    public void setDeltaMovement(Vec3 vec3) {
+        super.setDeltaMovement(new Vec3(0, vec3.y, 0));
+    }
+    @Override
+    protected @NotNull BodyRotationControl createBodyControl() {
+        return new NoRotationControl(this);
+    }
+    public float faces;
+    @Override
+    public void stopRiding() {
+        super.stopRiding();
+        float facing = 0f;
+        if (faces > 0.75f) {
+            facing = 90f;
+        }
+        else if (faces > 0.5f) {
+            facing = 180f;
+        }
+        else if (faces > 0.25f) {
+            facing = 270f;
+        }
+        this.setYRot(facing);
+        this.setYHeadRot(facing);
+        this.setYBodyRot(facing);
+        this.yBodyRotO = facing;
+        this.yBodyRot = facing;
+    }
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+        float faces = serverLevelAccessor.getRandom().nextFloat();
+        this.faces = faces;
+        float facing = 0f;
+        if (faces > 0.75f) {
+            facing = 90f;
+        }
+        else if (faces > 0.5f) {
+            facing = 180f;
+        }
+        else if (faces > 0.25f) {
+            facing = 270f;
+        }
+        this.setYRot(facing);
+        this.setYHeadRot(facing);
+        this.setYBodyRot(facing);
+        this.yBodyRotO = facing;
+        this.yBodyRot = facing;
+        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+    }
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide()) {
+            this.goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+            this.goalSelector.setControlFlag(Goal.Flag.LOOK, false);
+            this.goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+        }
+    }
+    //ai刻
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!this.level().isClientSide()) {
+            if (this.isAlive() && !this.isNoAi()){
+                if (this.getConvertTick()<=-1800){
+                    PlayerTeam teams = (PlayerTeam) this.getTeam();
+                    LightningstoneEastWestSouthNorthDispenserGolemEntity golemEntity = this.convertTo(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM.get(), true);
+                    ForgeEventFactory.onLivingConvert(this, golemEntity);
+                    if (this.level() instanceof ServerLevel serverLevel) {
+                    if (golemEntity != null) {
+                        golemEntity.setStartSpawnTick(60);
+                        golemEntity.setAnimTick(60);
+                        golemEntity.setAnimationState("start");
+                        golemEntity.setHealth(golemEntity.getMaxHealth()*(this.getHealth()/this.getMaxHealth()));
+                        golemEntity.setNotPersistent(true);
+                        golemEntity.setMaxLifeTick(9000);
+                        if (this.getOwner()!=null){
+                        golemEntity.setOwnerUUID(this.getOwner().getUUID());
+                        }
+                        if (teams != null) {
+                            serverLevel.getScoreboard().addPlayerToTeam(golemEntity.getStringUUID(), teams);
+                        }
+                    }}
+                }
+                else if(this.getAttackTick()<=-80){
+                    this.setAttackTick(0);
+                    SkillUse.FourWayLightningstoneThunderBall(this,12,1.5f);
+                    this.playSound(TogesSoundEvents.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_SHOOT, 1.0f, 1.0f);
+                }
+            }
+            this.setAttackTick(Math.max(-80, this.getAttackTick() - 1));
+            this.setConvertTick(Math.max(-1800, this.getConvertTick() - 1));
+        }
+    }
+    //存档nbt
+    @Override
+    public void addAdditionalSaveData(CompoundTag compoundTag) {
+        super.addAdditionalSaveData(compoundTag);
+        compoundTag.putInt("AttackTick", this.getAttackTick());
+        compoundTag.putInt("ConvertTick", this.getConvertTick());
+        compoundTag.putDouble("Faces", this.faces);
+    }
+    @Override
+    public void readAdditionalSaveData(CompoundTag compoundTag) {
+        super.readAdditionalSaveData(compoundTag);
+        this.setAttackTick(compoundTag.getInt("AttackTick"));
+        this.setConvertTick(compoundTag.getInt("ConvertTick"));
+    }
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.getEntityData().define(CONVERT_TICK, 0);
+        this.getEntityData().define(ATTACK_TICK, 0);
+    }
+    //可以站上去
+    @Override
+    public boolean canBeCollidedWith() {
+        return this.isAlive();
+    }
+}

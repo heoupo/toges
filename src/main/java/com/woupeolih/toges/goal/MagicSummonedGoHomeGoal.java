@@ -1,7 +1,7 @@
 package com.woupeolih.toges.goal;
 
 
-import com.woupeolih.toges.entity.MagicSummonedEntity;
+import com.woupeolih.toges.entity.summoned.MagicSummonedEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;

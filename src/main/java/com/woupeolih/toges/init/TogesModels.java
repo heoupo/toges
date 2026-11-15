@@ -12,9 +12,7 @@ public class TogesModels {
 	public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
 		event.registerLayerDefinition(TogeModel.LAYER_LOCATION, TogeModel::createBodyLayer);
 		event.registerLayerDefinition(TogeNecromancerModel.LAYER_LOCATION, TogeNecromancerModel::createBodyLayer);
-		event.registerLayerDefinition(LightingstoneEastBeastModel.LAYER_LOCATION, LightingstoneEastBeastModel::createBodyLayer);
-		event.registerLayerDefinition(TogeNecromancerBulletModel.LAYER_LOCATION, TogeNecromancerBulletModel::createBodyLayer);
-		event.registerLayerDefinition(BlockEntityModel.LAYER_LOCATION, BlockEntityModel::createBodyLayer);
+		event.registerLayerDefinition(LightningstoneEastBeastModel.LAYER_LOCATION, LightningstoneEastBeastModel::createBodyLayer);
 		event.registerLayerDefinition(SigmaPigModel.LAYER_LOCATION, SigmaPigModel::createBodyLayer);
 		event.registerLayerDefinition(AlphaCowModel.LAYER_LOCATION, AlphaCowModel::createBodyLayer);
 		event.registerLayerDefinition(ChadWolfModel.LAYER_LOCATION, ChadWolfModel::createBodyLayer);
@@ -23,6 +21,19 @@ public class TogesModels {
 		event.registerLayerDefinition(ChuckleskullModel.LAYER_LOCATION, ChuckleskullModel::createBodyLayer);
 		event.registerLayerDefinition(ArmoredSpiteModel.LAYER_LOCATION, ArmoredSpiteModel::createBodyLayer);
 		event.registerLayerDefinition(ChuckleVanguardModel.LAYER_LOCATION, ChuckleVanguardModel::createBodyLayer);
-		event.registerLayerDefinition(MuscleLightingstoneCubeWingModel.LAYER_LOCATION, MuscleLightingstoneCubeWingModel::createBodyLayer);
+		event.registerLayerDefinition(ChuckleVanguardShieldModel.LAYER_LOCATION, ChuckleVanguardShieldModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedRotspiteModel.LAYER_LOCATION, TemperedRotspiteModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedBabyRotspiteModel.LAYER_LOCATION, TemperedBabyRotspiteModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedChuckleskullModel.LAYER_LOCATION, TemperedChuckleskullModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedArmoredSpiteModel.LAYER_LOCATION, TemperedArmoredSpiteModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedChuckleVanguardModel.LAYER_LOCATION, TemperedChuckleVanguardModel::createBodyLayer);
+		event.registerLayerDefinition(TemperedChuckleVanguardShieldModel.LAYER_LOCATION, TemperedChuckleVanguardShieldModel::createBodyLayer);
+		event.registerLayerDefinition(MuscleLightningstoneCubeWingModel.LAYER_LOCATION, MuscleLightningstoneCubeWingModel::createBodyLayer);
+		event.registerLayerDefinition(LightningstoneEastWestSouthNorthDispenserGolemModel.LAYER_LOCATION, LightningstoneEastWestSouthNorthDispenserGolemModel::createBodyLayer);
+		event.registerLayerDefinition(LightningstoneEastWestSouthNorthDispenserModel.LAYER_LOCATION, LightningstoneEastWestSouthNorthDispenserModel::createBodyLayer);
+
+		event.registerLayerDefinition(TogeNecromancerBulletModel.LAYER_LOCATION, TogeNecromancerBulletModel::createBodyLayer);
+		event.registerLayerDefinition(BlockEntityModel.LAYER_LOCATION, BlockEntityModel::createBodyLayer);
+		event.registerLayerDefinition(MineModel.LAYER_LOCATION, MineModel::createBodyLayer);
 	}
 }

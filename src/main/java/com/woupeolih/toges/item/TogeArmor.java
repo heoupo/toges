@@ -37,7 +37,7 @@ public abstract class TogeArmor extends ArmorItem {
 
 			@Override
 			public Ingredient getRepairIngredient() {
-				return Ingredient.of(new ItemStack(TogesItems.TOGES_LETTER.get()));
+				return Ingredient.of(new ItemStack(TogesItems.TOGE_COLLOID.get()));
 			}
 
 			@Override

@@ -19,7 +19,7 @@ import java.util.List;
 
 public class TogeColloid extends Item {
 	public TogeColloid() {
-		super(new Properties().stacksTo(1).rarity(Rarity.EPIC).food(TogesFoods.TOGE_COLLOID));
+		super(new Properties().stacksTo(64).rarity(Rarity.EPIC).food(TogesFoods.TOGE_COLLOID));
 	}
 
 	@Override

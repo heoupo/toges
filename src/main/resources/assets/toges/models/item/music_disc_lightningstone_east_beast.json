@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "toges:item/music_disc_lightningstone_east_beast"
+  }
+}

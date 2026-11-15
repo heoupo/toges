@@ -166,6 +166,7 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
     implementation fg.deobf("curse.maven:curios-309927:6418456")
+    implementation fg.deobf("curse.maven:mobbattle-268746:6596542")
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
 }

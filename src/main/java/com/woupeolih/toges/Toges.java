@@ -27,6 +27,7 @@ public class Toges
         TogesTabs.REGISTRY.register(modEventBus);
         TogesEntityType.REGISTRY.register(modEventBus);
         TogesParticleTypes.REGISTRY.register(modEventBus);
+        TogesMobEffects.REGISTRY.register(modEventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             TogesClient.register(modEventBus);
         }

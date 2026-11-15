@@ -5,7 +5,7 @@
 
 package com.woupeolih.toges.goal;
 
-import com.woupeolih.toges.entity.MagicSummonedEntity;
+import com.woupeolih.toges.entity.summoned.MagicSummonedEntity;
 import com.woupeolih.toges.entity.TameMobEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;

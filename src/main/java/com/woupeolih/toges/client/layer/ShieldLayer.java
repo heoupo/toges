@@ -2,9 +2,12 @@ package com.woupeolih.toges.client.layer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.woupeolih.toges.client.model.ChuckleVanguardModel;
+import com.woupeolih.toges.client.model.ChuckleVanguardShieldModel;
 import com.woupeolih.toges.entity.ChuckleVanguardEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -12,18 +15,17 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
-public class ShieldLayer<T extends ChuckleVanguardEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private final EntityModel<T> model;
+public class ShieldLayer extends RenderLayer<ChuckleVanguardEntity, ChuckleVanguardModel<ChuckleVanguardEntity>> {
+    private final ChuckleVanguardShieldModel<ChuckleVanguardEntity> model;
     private final ResourceLocation textureLocation;
-
-    public ShieldLayer(RenderLayerParent<T, M> renderLayerParent, M m, ResourceLocation resourceLocation) {
+    public ShieldLayer(RenderLayerParent<ChuckleVanguardEntity,ChuckleVanguardModel<ChuckleVanguardEntity>> renderLayerParent, EntityModelSet entityModelSet, ResourceLocation resourceLocation) {
         super(renderLayerParent);
-        this.model = m;
+        this.model = new ChuckleVanguardShieldModel(entityModelSet.bakeLayer(ChuckleVanguardShieldModel.LAYER_LOCATION));
         this.textureLocation = resourceLocation;
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int n, T t, float f, float f2, float f3, float f4, float f5, float f6) {
+    public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int n, ChuckleVanguardEntity t, float f, float f2, float f3, float f4, float f5, float f6) {
         Minecraft minecraft = Minecraft.getInstance();
         boolean bl = minecraft.shouldEntityAppearGlowing(t) && t.isInvisible();
         if (t.isInvisible() && !bl) {
@@ -31,6 +33,14 @@ public class ShieldLayer<T extends ChuckleVanguardEntity, M extends EntityModel<
         }
         if (!t.isShield()) {
             return;
+        }
+        if (t.isLeftHanded()){
+            this.model.left_shield.visible =false;
+            this.model.right_shield.visible =true;
+        }
+        else {
+            this.model.right_shield.visible =false;
+            this.model.left_shield.visible =true;
         }
         this.getParentModel().copyPropertiesTo(this.model);
         this.model.prepareMobModel(t, f, f2, f3);

@@ -5,6 +5,7 @@ import com.woupeolih.toges.entity.*;
 import com.woupeolih.toges.event.BossBarEvent;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
 import com.woupeolih.toges.init.TogesEntityType;
+import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.Main;
@@ -79,6 +80,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		setMaxUpStep(1.1f);
 		xpReward = 300;
 		this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
+		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25f;
 		this.setCanPickUpLoot(true);
 		if (TogesConfig.BossBaseAttributeCanUseConfig) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TogesConfig.TOGENecromancerMaxHealth);
@@ -413,7 +415,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		}
 		if (this.getAttackTick() == 11 && this.isAlive() && this.getSpecialAttackTick() <= 0 && this.getRandom().nextFloat() > 0.85f) {
 			if (this.getTarget() != null) {
-				SkillUse.TogeNecromancerBullet(this);
+				SkillUse.TogeNecromancerBullet(this,TogesConfig.TOGENecromancerBulletDamage,false,this.getTarget());
 			}
 		}
 		if (this.getAttackTick() > 18 || this.getSpecialAttackTick() > 15) {
@@ -497,7 +499,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 	public boolean trueHurt() {
 		if (this.getTarget() != null) {
-			SkillUse.TogeNecromancerBullet(this);
+			SkillUse.TogeNecromancerBullet(this,TogesConfig.TOGENecromancerBulletDamage,false,this.getTarget());
 		}
 		if (!this.isSilent()) {
 			this.playSound(TogesSoundEvents.TOGE_ATTACK, 5.0f, 0.75f + this.getRandom().nextFloat());
@@ -570,6 +572,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 			if (newSpawn == 0) {
 				this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
 				this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+				this.setItemSlot(EquipmentSlot.MAINHAND, TogesItems.TOGE_STAVES.get().getDefaultInstance());
 				newSpawn = 1;
 			}
 		}

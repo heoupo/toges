@@ -1,5 +1,6 @@
 package com.woupeolih.toges.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.TogeAnimation;
 import com.woupeolih.toges.client.animation.TogeNecromancerAnimation;
@@ -9,25 +10,40 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 
 public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimHumanoidModel<T>  {
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge_necromancer"), "main");
 	private final ModelPart root;
 	private final ModelPart head;
+	private final ModelPart headwear;
 	private final ModelPart body;
+	private final ModelPart front;
+	private final ModelPart cape;
+	private final ModelPart right_shoulder_pad;
+	private final ModelPart left_shoulder_pad;
 	private final ModelPart left_arm;
 	private final ModelPart right_arm;
+	private final ModelPart right_weapon;
 	private final ModelPart left_leg;
+	private final ModelPart left_weapon;
 	private final ModelPart right_leg;
 
 	public TogeNecromancerModel(ModelPart root) {
 		super(root);
 		this.root = root;
 		this.head = root.getChild("head");
+		this.headwear = this.head.getChild("headwear");
 		this.body = root.getChild("body");
+		this.front = this.body.getChild("front");
+		this.cape = this.body.getChild("cape");
+		this.right_shoulder_pad = this.cape.getChild("right_shoulder_pad");
+		this.left_shoulder_pad = this.cape.getChild("left_shoulder_pad");
 		this.left_arm = root.getChild("left_arm");
 		this.right_arm = root.getChild("right_arm");
+		this.right_weapon = this.right_arm.getChild("right_weapon");
 		this.left_leg = root.getChild("left_leg");
+		this.left_weapon = this.left_leg.getChild("left_weapon");
 		this.right_leg = root.getChild("right_leg");
 	}
 
@@ -67,22 +83,14 @@ public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimH
 				.texOffs(96, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(5.0F, 2.0F, 0.0F));
 
 		PartDefinition right_arm = partdefinition.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(40, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
-				.texOffs(104, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(-5.0F, 2.0F, 0.0F));
+				.texOffs(104, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offsetAndRotation(-5.0F, 2.0F, 0.0F, -1.5708F, 0.0F, 0.0F));
 
-		PartDefinition staff = right_arm.addOrReplaceChild("staff", CubeListBuilder.create().texOffs(0, 114).addBox(-2.0F, -6.0F, -0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 114).addBox(1.0F, -6.0F, -0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 117).addBox(-2.0F, -4.5F, -0.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.005F))
-				.texOffs(6, 116).addBox(-0.5F, -4.5F, 0.0F, 1.0F, 1.0F, 2.0F, new CubeDeformation(0.005F))
-				.texOffs(6, 116).addBox(-0.5F, -4.5F, -2.0F, 1.0F, 1.0F, 2.0F, new CubeDeformation(0.005F))
-				.texOffs(0, 117).addBox(0.0F, -4.5F, -0.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.005F))
-				.texOffs(0, 114).addBox(-0.5F, -6.0F, -2.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 114).addBox(-0.5F, -6.0F, 1.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 119).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, 8.5F, -4.0F, 1.5708F, 0.0F, 0.0F));
-
-		PartDefinition staff_rod = staff.addOrReplaceChild("staff_rod", CubeListBuilder.create().texOffs(25, 110).addBox(-0.5F, -1.0F, -0.5F, 1.0F, 17.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -3.5F, 0.0F));
+		PartDefinition right_weapon = right_arm.addOrReplaceChild("right_weapon", CubeListBuilder.create(), PartPose.offsetAndRotation(-1.0F, 8.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 
 		PartDefinition left_leg = partdefinition.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
 				.texOffs(80, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(1.9F, 12.0F, 0.1F));
+
+		PartDefinition left_weapon = left_leg.addOrReplaceChild("left_weapon", CubeListBuilder.create(), PartPose.offset(4.1F, -2.0F, 0.0F));
 
 		PartDefinition right_leg = partdefinition.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
 				.texOffs(64, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(-1.9F, 12.0F, 0.1F));
@@ -100,7 +108,6 @@ public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimH
 		this.root().getAllParts().forEach(ModelPart::resetPose);
 		this.animateHeadLookTarget(f4, f5);
 		this.animate(t.idleAnimationState, TogeNecromancerAnimation.IDLE, f3);
-		this.animate(t.idleAnimationState, TogeNecromancerAnimation.BASE, f3);
 		if (t.isAggressive()) {
 			this.animateWalk(TogeNecromancerAnimation.RUN, f, f2, 2.0f, 2.0f);
 		}
@@ -124,8 +131,23 @@ public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimH
 		this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
 	}
 
-	public ModelPart getRightArm() {
+	@Override
+	public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+		this.getArm(humanoidArm).translateAndRotate(poseStack);
+		this.getWeapon(humanoidArm).translateAndRotate(poseStack);
+	}
+
+	protected ModelPart getArm(HumanoidArm humanoidArm) {
+		if (humanoidArm == HumanoidArm.LEFT) {
+			return this.left_arm;
+		}
 		return this.right_arm;
+	}
+	protected ModelPart getWeapon(HumanoidArm humanoidArm) {
+		if (humanoidArm == HumanoidArm.LEFT) {
+			return this.left_weapon;
+		}
+		return this.right_weapon;
 	}
 }
 

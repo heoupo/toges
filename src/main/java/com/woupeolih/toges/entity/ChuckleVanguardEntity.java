@@ -1,6 +1,10 @@
 package com.woupeolih.toges.entity;
 
+import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
+import com.woupeolih.toges.goal.TMeleeAttackGoal;
+import com.woupeolih.toges.init.TogesItems;
+import com.woupeolih.toges.util.AttackFind;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -16,10 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -28,7 +29,10 @@ import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -36,16 +40,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 public class ChuckleVanguardEntity extends ChuckleskullEntity {
 	private static final EntityDataAccessor<Boolean> SHIELD = SynchedEntityData.defineId(ChuckleVanguardEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> ATTACK_TICK = SynchedEntityData.defineId(ChuckleVanguardEntity.class, EntityDataSerializers.INT);
 	public ChuckleVanguardEntity(EntityType<? extends ChuckleVanguardEntity> p_28285_, Level p_28286_) {
 		super(p_28285_, p_28286_);
 	}
 
-	protected void populateDefaultEquipmentSlots(RandomSource p_218949_, DifficultyInstance p_218950_) {
-		this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-	}
+
 
 	public static AttributeSupplier.Builder createAttributes() {
 		AttributeSupplier.Builder builder = Mob.createMobAttributes();
@@ -53,59 +57,75 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 		builder = builder.add(Attributes.MAX_HEALTH, 24);
 		builder = builder.add(Attributes.ARMOR, 12);
 		builder = builder.add(Attributes.ATTACK_KNOCKBACK, 0.2);
-		builder = builder.add(Attributes.ATTACK_DAMAGE, 7);
+		builder = builder.add(Attributes.ATTACK_DAMAGE, 2);
 		builder = builder.add(Attributes.FOLLOW_RANGE, 32);
 		builder = builder.add(Attributes.KNOCKBACK_RESISTANCE, 0.3);
 		return builder;
 	}
 
-	protected void registerGoals() {
-		this.goalSelector.addGoal(2, new VanguardMeleeAttackGoal());
-		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
-		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
-		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-		this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)).setAlertOthers(ZombifiedPiglin.class));
-		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false));
-		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
-		this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
-		this.targetSelector.addGoal(1, new HelpAlliesGoal(this, LivingEntity.class, false, false, livingEntity -> livingEntity instanceof LivingEntity));
+	@Override
+	protected Goal createMeleeGoal() {
+		return new TMeleeAttackGoal(this, 1.25, false, 1.25, 21);
 	}
-	class VanguardMeleeAttackGoal extends MeleeAttackGoal {
-		public VanguardMeleeAttackGoal() {
-			super(ChuckleVanguardEntity.this, 1.25D, true);
+	@Override
+	public boolean doHurtTarget(Entity entity) {
+		if (this.getAttackTick() > 0) {
+			return false;
+		}
+		if (!this.level().isClientSide()) {
+				this.setAttackTick(20);
+				this.setAnimTick(20);
+				this.setAnimationState("attack");
+		}
+		return true;
+	}
+	@Override
+	public void performRangedAttack(LivingEntity p_32141_, float p_32142_) {
+		ItemStack itemstack = this.getProjectile(this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem)));
+		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_);
+		if (this.getMainHandItem().getItem() instanceof BowItem) {
+			abstractarrow = ((BowItem)this.getMainHandItem().getItem()).customArrow(abstractarrow);
 		}
 
-		protected void checkAndPerformAttack(LivingEntity p_29589_, double p_29590_) {
-			if (ChuckleVanguardEntity.this.isWithinMeleeAttackRange(p_29589_) && this.isTimeToAttack()) {
-				this.resetAttackCooldown();
-				this.mob.doHurtTarget(p_29589_);
-				this.mob.playSound(SoundEvents.TRIDENT_HIT);
-			} else if (ChuckleVanguardEntity.this.isWithinMeleeAttackRange(p_29589_)) {
-				if (this.isTimeToAttack()) {
-					this.resetAttackCooldown();
-				}
-				if (this.getTicksUntilNextAttack() == 10 && ChuckleVanguardEntity.this.getAnimTick() <= 0) {
-					if (!this.mob.level().isClientSide()) {
-						ChuckleVanguardEntity.this.setAnimTick(20);
-						ChuckleVanguardEntity.this.setAnimationState("attack");
-					}
-				}
-			} else {
-				this.resetAttackCooldown();
-			}
-		}
-
-		public void stop() {
-			super.stop();
-		}
+		double d0 = p_32141_.getX() - this.getX();
+		double d1 = p_32141_.getY(0.3333333333333333) - abstractarrow.getY();
+		double d2 = p_32141_.getZ() - this.getZ();
+		double d3 = Math.sqrt(d0 * d0 + d2 * d2);
+		abstractarrow.shoot(d0, d1 + d3 * (double)0.2F, d2, 4.8F, (float)(14 - this.level().getDifficulty().getId() * 4));
+		this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+		this.level().addFreshEntity(abstractarrow);
 	}
 
 	@Override
 	protected boolean isSunBurnTick() {
 		return false;
 	}
+	//实际的造成伤害类
+	private boolean isInFrontArc(LivingEntity target, double totalAngleDeg) {
+		if (this.getBoundingBox().inflate(0.8D).intersects(target.getBoundingBox())) {
+			return true;
+		}
 
+		Vec3 look = this.calculateViewVector(0.0F, this.getYHeadRot());
+		Vec3 lookFlat = new Vec3(look.x, 0.0D, look.z);
+
+		Vec3 toTarget = target.getBoundingBox().getCenter().subtract(this.getBoundingBox().getCenter());
+		Vec3 toTargetFlat = new Vec3(toTarget.x, 0.0D, toTarget.z);
+
+		if (toTargetFlat.lengthSqr() < 1.0E-4D) {
+			return true;
+		}
+
+		if (lookFlat.lengthSqr() < 1.0E-7D) {
+			float yawRad = (float) Math.toRadians(this.getYHeadRot());
+			lookFlat = new Vec3(-Math.sin(yawRad), 0.0D, Math.cos(yawRad));
+		}
+
+		double dot = lookFlat.normalize().dot(toTargetFlat.normalize());
+		double halfAngleCos = Math.cos(Math.toRadians(totalAngleDeg * 0.5D));
+
+		return dot >= halfAngleCos;
+	}
 	public AABB getAttackBoundingBox() {
 		Entity entity = this.getVehicle();
 		AABB aabb;
@@ -121,13 +141,40 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 			return aabb1.inflate(0.75d, 0.75d, 0.75d);
 		return aabb1.inflate(0.5d, 0.5d, 0.5d);
 	}
-	@Override
-	public boolean isWithinMeleeAttackRange(LivingEntity livingEntity) {
-		if (livingEntity instanceof Player player)
-			return this.getAttackBoundingBox().intersects(livingEntity.getBoundingBox());
-		return this.getAttackBoundingBox().inflate(2).intersects(livingEntity.getBoundingBox());
+	public boolean trueHurt() {
+		float damageMulti = 1.0f;
+		float reach = 1.5f;
+		float deg = 180.0f;
+		if (!this.isSilent()) {
+			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 5.0f, 1.0f);
+		}
+		List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getAttackBoundingBox().inflate(reach));
+		for (LivingEntity hurt : list) {
+			if (hurt == null) continue;
+			if ((this.distanceToSqr(hurt)) > Double.MAX_VALUE) continue;
+			if (AttackFind.FindCanNotAttack(this, hurt)) continue;
+			if (!this.isInFrontArc(hurt, deg)) continue;
+			AttackFind.attackBegin(this, hurt);
+			AttackFind.attackAfter(this, hurt, damageMulti, 1.0f, false, 0f);
+		}
+		return true;
 	}
-
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (!this.level().isClientSide()) {
+			this.setAttackTick(Math.max(0, this.getAttackTick() - 1));
+		}
+		if (this.getAttackTick() == 11 && this.isAlive()) {
+			this.trueHurt();
+		}
+	}
+	public void setAttackTick(int n){
+		this.getEntityData().set(ATTACK_TICK, n);
+	}
+	public int getAttackTick(){
+		return this.getEntityData().get(ATTACK_TICK);
+	}
 	public void setShield(boolean n){
 		this.getEntityData().set(SHIELD, n);
 	}
@@ -138,23 +185,38 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 	public void addAdditionalSaveData(CompoundTag compoundTag) {
 		super.addAdditionalSaveData(compoundTag);
 		compoundTag.putBoolean("IsShield", this.isShield());
+		compoundTag.putInt("AttackTick", this.getAttackTick());
 	}
 	@Override
 	public void readAdditionalSaveData(CompoundTag compoundTag) {
 		super.readAdditionalSaveData(compoundTag);
 		this.setShield(compoundTag.getBoolean("IsShield"));
+		this.setAttackTick(compoundTag.getInt("AttackTick"));
 	}
 	@Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.getEntityData().define(SHIELD, true);
+		this.getEntityData().define(ATTACK_TICK, 0);
 	}
-
-	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+	@Override
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+		RandomSource randomSource = serverLevelAccessor.getRandom();
 		this.setCanPickUpLoot(false);
-		return p_34300_;
+		if (mobSpawnType != MobSpawnType.CONVERSION) {
+			this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
+			float weaponRandom = this.random.nextFloat();
+			this.setItemSlot(EquipmentSlot.MAINHAND, this.createSpawnWeapon(weaponRandom));
+			this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+		}
+		return spawnGroupData2;
+	}
+	public ItemStack createSpawnWeapon(float weaponRandom) {
+		if (weaponRandom <= 0.99) {
+			return new ItemStack(TogesItems.CHUCKLE_VANGUARD_GLAVIE.get());
+		}
+		return new ItemStack(Items.BOW);
 	}
 
 	@Override

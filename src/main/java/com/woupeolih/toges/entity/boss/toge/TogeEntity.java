@@ -5,6 +5,7 @@ import com.woupeolih.toges.entity.*;
 import com.woupeolih.toges.event.BossBarEvent;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
 import com.woupeolih.toges.init.TogesEntityType;
+import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.Main;
@@ -33,6 +34,8 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -40,10 +43,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Predicate;
 
 public class TogeEntity extends TogeBaseEntity implements NeutralMob {
@@ -93,6 +93,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		setMaxUpStep(1.1f);
 		xpReward = 300;
 		this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
+		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25f;
 		this.setCanPickUpLoot(true);
 		if (TogesConfig.BossBaseAttributeCanUseConfig) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TogesConfig.TOGEMaxHealth);
@@ -518,8 +519,14 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		if (this.deathTime >= 40 && !this.level().isClientSide() && !this.isRemoved()) {
 			if (this.isFight) {
 				PlayerTeam teams = (PlayerTeam) this.getTeam();
+
+				//记录原主手物品的附魔
+				ItemStack originalWeapon = this.getMainHandItem().copy();
+				Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(originalWeapon);
+
 				TogeNecromancerEntity togeEntity = this.convertTo(TogesEntityType.TOGE_NECROMANCER.get(), true);
 				ForgeEventFactory.onLivingConvert(this, togeEntity);
+
 				if (this.level() instanceof ServerLevel serverLevel) {
 					if (togeEntity != null) {
 						togeEntity.setHealthTrue(togeEntity.getMaxHealth());
@@ -527,6 +534,10 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 						if (teams != null) {
 							serverLevel.getScoreboard().addPlayerToTeam(togeEntity.getStringUUID(), teams);
 						}
+						// 强制主手转换为法杖，并继承原武器的附魔
+						ItemStack staff = TogesItems.TOGE_STAVES.get().getDefaultInstance();
+						EnchantmentHelper.setEnchantments(enchantments, staff);
+						togeEntity.setItemSlot(EquipmentSlot.MAINHAND, staff);
 					}
 				}
 			}

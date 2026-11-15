@@ -24,6 +24,8 @@ public final class TogesConfig {
     public static List<String> EliteCanHasBossBar;
     //物品
     public static double TOGEHelmetDamageCap;
+    public static double TOGEStavesPercentageDamage;
+    public static double TOGEStavesDamage;
     //Boss
     public static boolean BossBaseAttributeCanUseConfig;
     public static List<String> BossHasPercentageDamage;
@@ -46,22 +48,23 @@ public final class TogesConfig {
     public static double TOGENecromancerMovementSpeed;
     public static double TOGENecromancerAttackKnockback;
     public static double TOGENecromancerKnockbackResistance;
+    public static double TOGENecromancerBulletDamage;
     public static double TOGENecromancerAttackPercentage;
     public static double TOGENecromancerDamageCap;
     public static double TOGENecromancerAttackByPlayerMinDamage;
     public static double TOGENecromancerAttackByPlayerMultiplier;
     //雷石东野兽
-    public static double LightingstoneEastBeastMaxHealth;
-    public static double LightingstoneEastBeastMeleeDamage;
-    public static double LightingstoneEastBeastArmor;
-    public static double LightingstoneEastBeastArmorToughness;
-    public static double LightingstoneEastBeastMovementSpeed;
-    public static double LightingstoneEastBeastAttackKnockback;
-    public static double LightingstoneEastBeastKnockbackResistance;
-    public static double LightingstoneEastBeastElectricityRingDamage;
-    public static double LightingstoneEastBeastRollingEastLightingstoneDamage;
-    public static double LightingstoneEastBeastAttackPercentage;
-    public static double LightingstoneEastBeastDamageCap;
+    public static double LightningstoneEastBeastMaxHealth;
+    public static double LightningstoneEastBeastMeleeDamage;
+    public static double LightningstoneEastBeastArmor;
+    public static double LightningstoneEastBeastArmorToughness;
+    public static double LightningstoneEastBeastMovementSpeed;
+    public static double LightningstoneEastBeastAttackKnockback;
+    public static double LightningstoneEastBeastKnockbackResistance;
+    public static double LightningstoneEastBeastElectricityRingDamage;
+    public static double LightningstoneEastBeastRollingEastLightningstoneDamage;
+    public static double LightningstoneEastBeastAttackPercentage;
+    public static double LightningstoneEastBeastDamageCap;
 
     static {
         final Pair<CommonConfig, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(CommonConfig::new);
@@ -84,6 +87,8 @@ public final class TogesConfig {
         EliteCanHasBossBar = COMMON.EliteCanHasBossBar.get();
         //物品
         TOGEHelmetDamageCap = COMMON.TOGEHelmetDamageCap.get();
+        TOGEStavesDamage = COMMON.TOGEStavesDamage.get();
+        TOGEStavesPercentageDamage = COMMON.TOGEStavesPercentageDamage.get();
         //Boss
         BossBaseAttributeCanUseConfig = COMMON.BossBaseAttributeCanUseConfig.get();
         BossHasPercentageDamage = COMMON.BossHasPercentageDamage.get();
@@ -108,24 +113,26 @@ public final class TogesConfig {
         TOGENecromancerAttackKnockback = COMMON.TOGENecromancerAttackKnockback.get();
         TOGENecromancerKnockbackResistance = COMMON.TOGENecromancerKnockbackResistance.get();
 
+        TOGENecromancerBulletDamage = COMMON.TOGENecromancerBulletDamage.get();
+
         TOGENecromancerAttackPercentage = COMMON.TOGENecromancerAttackPercentage.get();
         TOGENecromancerDamageCap = COMMON.TOGENecromancerDamageCap.get();
         TOGENecromancerAttackByPlayerMinDamage = COMMON.TOGENecromancerAttackByPlayerMinDamage.get();
         TOGENecromancerAttackByPlayerMultiplier = COMMON.TOGENecromancerAttackByPlayerMultiplier.get();
         //雷石东野兽
-        LightingstoneEastBeastMaxHealth = COMMON.LightingstoneEastBeastMaxHealth.get();
-        LightingstoneEastBeastMeleeDamage = COMMON.LightingstoneEastBeastMeleeDamage.get();
-        LightingstoneEastBeastArmor = COMMON.LightingstoneEastBeastArmor.get();
-        LightingstoneEastBeastArmorToughness = COMMON.LightingstoneEastBeastArmorToughness.get();
-        LightingstoneEastBeastMovementSpeed = COMMON.LightingstoneEastBeastMovementSpeed.get();
-        LightingstoneEastBeastAttackKnockback = COMMON.LightingstoneEastBeastAttackKnockback.get();
-        LightingstoneEastBeastKnockbackResistance = COMMON.LightingstoneEastBeastKnockbackResistance.get();
+        LightningstoneEastBeastMaxHealth = COMMON.LightningstoneEastBeastMaxHealth.get();
+        LightningstoneEastBeastMeleeDamage = COMMON.LightningstoneEastBeastMeleeDamage.get();
+        LightningstoneEastBeastArmor = COMMON.LightningstoneEastBeastArmor.get();
+        LightningstoneEastBeastArmorToughness = COMMON.LightningstoneEastBeastArmorToughness.get();
+        LightningstoneEastBeastMovementSpeed = COMMON.LightningstoneEastBeastMovementSpeed.get();
+        LightningstoneEastBeastAttackKnockback = COMMON.LightningstoneEastBeastAttackKnockback.get();
+        LightningstoneEastBeastKnockbackResistance = COMMON.LightningstoneEastBeastKnockbackResistance.get();
 
-        LightingstoneEastBeastElectricityRingDamage = COMMON.LightingstoneEastBeastElectricityRingDamage.get();
-        LightingstoneEastBeastRollingEastLightingstoneDamage = COMMON.LightingstoneEastBeastRollingEastLightingstoneDamage.get();
+        LightningstoneEastBeastElectricityRingDamage = COMMON.LightningstoneEastBeastElectricityRingDamage.get();
+        LightningstoneEastBeastRollingEastLightningstoneDamage = COMMON.LightningstoneEastBeastRollingEastLightningstoneDamage.get();
 
-        LightingstoneEastBeastAttackPercentage = COMMON.LightingstoneEastBeastAttackPercentage.get();
-        LightingstoneEastBeastDamageCap = COMMON.LightingstoneEastBeastDamageCap.get();
+        LightningstoneEastBeastAttackPercentage = COMMON.LightningstoneEastBeastAttackPercentage.get();
+        LightningstoneEastBeastDamageCap = COMMON.LightningstoneEastBeastDamageCap.get();
 
     }
 
@@ -146,6 +153,8 @@ public final class TogesConfig {
         public final ForgeConfigSpec.ConfigValue<List<String>> EliteCanHasBossBar;
 //物品
         public final ForgeConfigSpec.DoubleValue TOGEHelmetDamageCap;
+        public final ForgeConfigSpec.DoubleValue TOGEStavesDamage;
+        public final ForgeConfigSpec.DoubleValue TOGEStavesPercentageDamage;
 
         public final ForgeConfigSpec.BooleanValue BossBaseAttributeCanUseConfig;
         public final ForgeConfigSpec.ConfigValue<List<String>> BossHasPercentageDamage;
@@ -169,22 +178,23 @@ public final class TogesConfig {
         public final ForgeConfigSpec.DoubleValue TOGENecromancerMovementSpeed;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackKnockback;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerKnockbackResistance;
+        public final ForgeConfigSpec.DoubleValue TOGENecromancerBulletDamage;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackPercentage;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerDamageCap;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMinDamage;
         public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMultiplier;
 
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastMaxHealth;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastMeleeDamage;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastArmor;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastArmorToughness;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastMovementSpeed;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastAttackKnockback;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastKnockbackResistance;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastElectricityRingDamage;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastRollingEastLightingstoneDamage;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastAttackPercentage;
-        public final ForgeConfigSpec.DoubleValue LightingstoneEastBeastDamageCap;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMaxHealth;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMeleeDamage;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastArmor;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastArmorToughness;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMovementSpeed;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastAttackKnockback;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastKnockbackResistance;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastElectricityRingDamage;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastRollingEastLightningstoneDamage;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastAttackPercentage;
+        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastDamageCap;
 
 
         public CommonConfig(ForgeConfigSpec.Builder builder) {
@@ -201,6 +211,10 @@ public final class TogesConfig {
             builder.push("Items");
             TOGEHelmetDamageCap = builder.comment("[TOGE Helmet] Damage Cap : 30")
                     .defineInRange("无敌宇宙领主王冠限伤", 30, 0.0, Double.MAX_VALUE);
+            TOGEStavesDamage = builder.comment("[TOGE Staves] Damage : 15")
+                    .defineInRange("无敌宇宙法杖伤害", 15, 0.0, Double.MAX_VALUE);
+            TOGEStavesPercentageDamage = builder.comment("[TOGE Staves] Percentage Damage : 5")
+                    .defineInRange("无敌宇宙法杖百分比", 5, 0.0, Double.MAX_VALUE);
             builder.pop();
             builder.push("Attributes");
             builder.push("Boss");
@@ -209,13 +223,13 @@ public final class TogesConfig {
                     .define("Boss基础属性可以被配置影响", true);
             BossHasPercentageDamage = builder.comment("Boss Has Percentage Damage")
                     .define("Boss拥有百分比伤害", Lists.newArrayList(
-                            "toges:lightingstone_east_beast",
+                            "toges:lightningstone_east_beast",
                             "toges:toge_necromancer",
                             "toges:toge"
                     ));
             BossHasDamageCap = builder.comment("Boss Has Damage Cap")
                     .define("Boss拥有限伤", Lists.newArrayList(
-                            "toges:lightingstone_east_beast",
+                            "toges:lightningstone_east_beast",
                             "toges:toge_necromancer",
                             "toges:toge"
                     ));
@@ -256,6 +270,8 @@ public final class TogesConfig {
                     .defineInRange("无敌宇宙死灵法师击退能力", 0.6, 0.0, Double.MAX_VALUE);
             TOGENecromancerKnockbackResistance = builder.comment("[Boss] Knockback Resistance : 1.0")
                     .defineInRange("无敌宇宙死灵法师击退抗性", 1.0, 0.0, Double.MAX_VALUE);
+            TOGENecromancerBulletDamage = builder.comment("[Boss] Bullet Damage : 15.0")
+                    .defineInRange("无敌宇宙死灵法师射弹伤害", 15.0, 0.0, Double.MAX_VALUE);
             TOGENecromancerAttackPercentage = builder.comment("[Boss] Attack Percentage : 10.0")
                     .defineInRange("无敌宇宙死灵法师攻击百分比", 10.0, 0.0, Double.MAX_VALUE);
             TOGENecromancerDamageCap = builder.comment("[Boss] Damage Cap : 50")
@@ -265,28 +281,28 @@ public final class TogesConfig {
             TOGENecromancerAttackByPlayerMultiplier = builder.comment("[Boss] By Player Multiplier : 1.0")
                     .defineInRange("无敌宇宙死灵法师受玩家攻击伤害倍率", 1.0, 0.0, Double.MAX_VALUE);
             builder.pop();
-            builder.push("Lightingstone East Beast");
-            LightingstoneEastBeastMaxHealth = builder.comment("[Boss] Max Health : 799.0")
+            builder.push("Lightningstone East Beast");
+            LightningstoneEastBeastMaxHealth = builder.comment("[Boss] Max Health : 799.0")
                     .defineInRange("雷石东野兽最大生命值", 799.0, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastMeleeDamage = builder.comment("[Boss] Melee Damage : 32.5")
+            LightningstoneEastBeastMeleeDamage = builder.comment("[Boss] Melee Damage : 32.5")
                     .defineInRange("雷石东野兽近战攻击力", 32.5, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastArmor = builder.comment("[Boss] Armor : 15.6")
+            LightningstoneEastBeastArmor = builder.comment("[Boss] Armor : 15.6")
                     .defineInRange("雷石东野兽护甲值", 15.6, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastArmorToughness = builder.comment("[Boss] Armor Toughness : 4.3")
+            LightningstoneEastBeastArmorToughness = builder.comment("[Boss] Armor Toughness : 4.3")
                     .defineInRange("雷石东野兽盔甲韧性", 4.3, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastMovementSpeed = builder.comment("[Boss] Movement Speed : 0.26")
+            LightningstoneEastBeastMovementSpeed = builder.comment("[Boss] Movement Speed : 0.26")
                     .defineInRange("雷石东野兽移动速度", 0.26, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastAttackKnockback = builder.comment("[Boss] Attack Knockback : 0.6")
+            LightningstoneEastBeastAttackKnockback = builder.comment("[Boss] Attack Knockback : 0.6")
                     .defineInRange("雷石东野兽击退能力", 2.0, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastKnockbackResistance = builder.comment("[Boss] Knockback Resistance : 1.0")
+            LightningstoneEastBeastKnockbackResistance = builder.comment("[Boss] Knockback Resistance : 1.0")
                     .defineInRange("雷石东野兽击退抗性", 1.0, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastElectricityRingDamage = builder.comment("[Boss] Electricity Ring Damage : 21.78")
+            LightningstoneEastBeastElectricityRingDamage = builder.comment("[Boss] Electricity Ring Damage : 21.78")
                     .defineInRange("雷石东野兽双电环攻击力", 21.78, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastRollingEastLightingstoneDamage = builder.comment("[Boss] Rolling East Lightingstone Damage : 30.0")
+            LightningstoneEastBeastRollingEastLightningstoneDamage = builder.comment("[Boss] Rolling East Lightningstone Damage : 30.0")
                     .defineInRange("雷石东野兽滚东雷石攻击力", 30.0, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastAttackPercentage = builder.comment("[Boss] Attack Percentage : 10.0")
+            LightningstoneEastBeastAttackPercentage = builder.comment("[Boss] Attack Percentage : 10.0")
                     .defineInRange("雷石东野兽攻击百分比", 10.0, 0.0, Double.MAX_VALUE);
-            LightingstoneEastBeastDamageCap = builder.comment("[Boss] Damage Cap : 23")
+            LightningstoneEastBeastDamageCap = builder.comment("[Boss] Damage Cap : 23")
                     .defineInRange("雷石东野兽限伤", 23, 0.0, Double.MAX_VALUE);
             builder.pop();
         }

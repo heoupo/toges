@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "toges:item/lightningstone_east_west_south_north_dispenser_golem_spawn_egg"
+  }
+}

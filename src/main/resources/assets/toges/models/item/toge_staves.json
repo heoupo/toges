@@ -1,0 +1,38 @@
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "layer0": "toges:item/toge_staves",
+    "particle": "toges:item/toge_staves"
+  },
+  "base": {
+    "parent": "toges:item/toge_staves_in_hand",
+    "textures": {
+      "0": "toges:item/toge_staves_model",
+      "particle": "toges:item/toge_staves"
+    }
+  },
+  "perspectives": {
+    "ground": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/toge_staves"
+      },
+      "gui_light": "front"
+    },
+    "gui": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/toge_staves"
+      },
+      "gui_light": "front"
+    },
+    "fixed": {
+      "parent": "item/generated",
+      "textures": {
+        "layer0": "toges:item/toge_staves"
+      },
+      "gui_light": "front"
+    }
+  }
+}

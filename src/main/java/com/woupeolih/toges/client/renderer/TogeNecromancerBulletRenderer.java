@@ -26,9 +26,9 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 public class TogeNecromancerBulletRenderer extends EntityRenderer<TogeNecromancerBulletEntity> {
-	private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer_bullet.png");
-	private static final ResourceLocation OUT_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer_bullet_out.png");
-	private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer_bullet_glow.png");
+	private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet.png");
+	private static final ResourceLocation OUT_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_out.png");
+	private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_glow.png");
 	private final TogeNecromancerBulletModel model;
 
 

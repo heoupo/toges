@@ -29,102 +29,102 @@
       }
     ]
   },
-  "muscle_lightingstone_cube_wing_ambient": {
-    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_ambient",
+  "muscle_lightningstone_cube_wing_ambient": {
+    "subtitle": "subtitle.toges.muscle_lightningstone_cube_wing_ambient",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/muscle_lightingstone_cube_wing/ambient",
+        "name": "toges:entities/muscle_lightningstone_cube_wing/ambient",
         "volume": 1.0
       }
     ]
   },
-  "muscle_lightingstone_cube_wing_smash": {
-    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_smash",
+  "muscle_lightningstone_cube_wing_smash": {
+    "subtitle": "subtitle.toges.muscle_lightningstone_cube_wing_smash",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/muscle_lightingstone_cube_wing/smash",
+        "name": "toges:entities/muscle_lightningstone_cube_wing/smash",
         "volume": 1.0
       }
     ]
   },
-  "muscle_lightingstone_cube_wing_hurt": {
-    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_hurt",
+  "muscle_lightningstone_cube_wing_hurt": {
+    "subtitle": "subtitle.toges.muscle_lightningstone_cube_wing_hurt",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/muscle_lightingstone_cube_wing/hurt",
+        "name": "toges:entities/muscle_lightningstone_cube_wing/hurt",
         "volume": 1.0
       }
     ]
   },
-  "muscle_lightingstone_cube_wing_die": {
-    "subtitle": "subtitle.toges.muscle_lightingstone_cube_wing_die",
+  "muscle_lightningstone_cube_wing_die": {
+    "subtitle": "subtitle.toges.muscle_lightningstone_cube_wing_die",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/muscle_lightingstone_cube_wing/die",
+        "name": "toges:entities/muscle_lightningstone_cube_wing/die",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_dang": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_dang",
+  "lightningstone_east_beast_dang": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_dang",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/dang",
+        "name": "toges:entities/lightningstone_east_beast/dang",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_shoot": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_shoot",
+  "lightningstone_east_beast_shoot": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_shoot",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/shoot",
+        "name": "toges:entities/lightningstone_east_beast/shoot",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_roar": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_roar",
+  "lightningstone_east_beast_roar": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_roar",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/roar",
+        "name": "toges:entities/lightningstone_east_beast/roar",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_summon": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_summon",
+  "lightningstone_east_beast_summon": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_summon",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/summon",
+        "name": "toges:entities/lightningstone_east_beast/summon",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_hurt": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_hurt",
+  "lightningstone_east_beast_hurt": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_hurt",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/hurt",
+        "name": "toges:entities/lightningstone_east_beast/hurt",
         "volume": 1.0
       }
     ]
   },
-  "lightingstone_east_beast_die": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_die",
+  "lightningstone_east_beast_die": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_die",
     "category": "neutral",
     "sounds": [
       {
-        "name": "toges:entities/lightingstone_east_beast/die",
+        "name": "toges:entities/lightningstone_east_beast/die",
         "volume": 1.0
       }
     ]
@@ -159,12 +159,52 @@
       }
     ]
   },
-  "lightingstone_east_beast_music": {
-    "subtitle": "subtitle.toges.lightingstone_east_beast_music",
+  "lightningstone_east_beast_music": {
+    "subtitle": "subtitle.toges.lightningstone_east_beast_music",
     "category": "music",
     "sounds": [
       {
-        "name": "toges:music/world/lightingstone_east_beast_music",
+        "name": "toges:music/world/lightningstone_east_beast_music",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightningstone_east_west_south_north_dispenser_shoot": {
+    "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_shoot",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:entities/lightningstone_east_west_south_north_dispenser/shoot",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightningstone_east_west_south_north_dispenser_golem_start_beam": {
+    "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_start_beam",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/start_beam",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightningstone_east_west_south_north_dispenser_golem_beam": {
+    "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_beam",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/beam",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightningstone_east_west_south_north_dispenser_golem_die": {
+    "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_die",
+    "category": "music",
+    "sounds": [
+      {
+        "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/die",
         "volume": 0.5
       }
     ]

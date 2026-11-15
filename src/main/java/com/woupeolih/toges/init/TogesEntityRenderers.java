@@ -16,7 +16,7 @@ public class TogesEntityRenderers {
 
         event.registerEntityRenderer(TogesEntityType.TOGE.get(), TogeRenderer::new);
         event.registerEntityRenderer(TogesEntityType.TOGE_NECROMANCER.get(), TogeNecromancerRenderer::new);
-        event.registerEntityRenderer(TogesEntityType.LIGHTINGSTONE_EAST_BEAST.get(), LightingstoneEastBeastRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_EAST_BEAST.get(), LightningstoneEastBeastRenderer::new);
         event.registerEntityRenderer(TogesEntityType.SIGMA_PIG.get(), SigmaPigRenderer::new);
         event.registerEntityRenderer(TogesEntityType.ALPHA_COW.get(), AlphaCowRenderer::new);
         event.registerEntityRenderer(TogesEntityType.CHAD_WOLF.get(), ChadWolfRenderer::new);
@@ -24,11 +24,16 @@ public class TogesEntityRenderers {
         event.registerEntityRenderer(TogesEntityType.CHUCKLESKULL.get(), ChuckleskullRenderer::new);
         event.registerEntityRenderer(TogesEntityType.ARMORED_SPITE.get(), ArmoredSpiteRenderer::new);
         event.registerEntityRenderer(TogesEntityType.CHUCKLE_VANGUARD.get(), ChuckleVanguardRenderer::new);
-        event.registerEntityRenderer(TogesEntityType.MUSCLE_LIGHTINGSTONE_CUBE_WING.get(), MuscleLightingstoneCubeWingRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.MUSCLE_LIGHTNINGSTONE_CUBE_WING.get(), MuscleLightningstoneCubeWingRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER.get(), LightningstoneEastWestSouthNorthDispenserRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM.get(), LightningstoneEastWestSouthNorthDispenserGolemRenderer::new);
 
         event.registerEntityRenderer(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), TogeNecromancerBulletRenderer::new);
-        event.registerEntityRenderer(TogesEntityType.LIGHTINGSTONE_ELECTRICITY_RING.get(), LightingstoneElectricityRingRenderer::new);
-        event.registerEntityRenderer(TogesEntityType.ROLLING_EAST_LIGHTINGSTONE.get(), RollingEastLightingstoneEntityRenderer::new);
-        event.registerEntityRenderer(TogesEntityType.ROLLING_EAST_LIGHTINGSTONE_MUD.get(), RollingEastLightingstoneMudEntityRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_ELECTRICITY_RING.get(), LightningstoneElectricityRingRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.ROLLING_EAST_LIGHTNINGSTONE.get(), RollingEastLightningstoneEntityRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.ROLLING_EAST_LIGHTNINGSTONE_MUD.get(), RollingEastLightningstoneMudEntityRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_BEAM.get(), LightningstoneBeamRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_THUNDER_BALL.get(), LightningstoneThunderBallRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_MINE.get(), LightningstoneMineEntityRenderer::new);
     }
 }

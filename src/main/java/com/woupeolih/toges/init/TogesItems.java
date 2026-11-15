@@ -14,20 +14,22 @@ public class TogesItems {
 	public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, Toges.MODID);
 	public static final RegistryObject<Item> ALPHA_COW_HORN = REGISTRY.register("alpha_cow_horn", () -> new AlphaCowHorn());
 	public static final RegistryObject<Item> SIGMA_PIG_BOOTS = REGISTRY.register("sigma_pig_boots", () -> new SigmaPigArmor.Boots());
+	public static final RegistryObject<Item> CHUCKLE_VANGUARD_GLAVIE = REGISTRY.register("chuckle_vanguard_glavie", () -> new ChucklVanguardGlavie());
 	public static final RegistryObject<Item> CHUCKLESKULL_SKULL = REGISTRY.register("chuckleskull_skull", () -> new StandingAndWallBlockItem(TogesBlocks.CHUCKLESKULL_SKULL.get(), TogesBlocks.CHUCKLESKULL_WALL_SKULL.get(), new Item.Properties().rarity(Rarity.UNCOMMON), Direction.DOWN));
 	public static final RegistryObject<Item> TOGE_HELMET = REGISTRY.register("toge_helmet", () -> new TogeArmor.Helmet());
+	public static final RegistryObject<Item> TOGE_STAVES = REGISTRY.register("toge_staves", () -> new TogeStaves());
 	public static final RegistryObject<Item> TOGE_BRUSH = REGISTRY.register("toge_brush", () -> new TogeBrush());
 	public static final RegistryObject<Item> TOGE_COLLOID = REGISTRY.register("toge_colloid", () -> new TogeColloid());
 	public static final RegistryObject<Item> TOGES_LETTER = REGISTRY.register("toges_letter", () -> new TogesLetter());
 	public static final RegistryObject<Item> MUSIC_DISC_TOGE = REGISTRY.register("music_disc_toge", () -> new RecordItem(1, TogesSoundEvents.TOGE_MUSIC, new Item.Properties().fireResistant().stacksTo(1).rarity(Rarity.EPIC), 41));
-	public static final RegistryObject<Item> MUSIC_DISC_LIGHTINGSTONE_EAST_BEAST = REGISTRY.register("music_disc_lightingstone_east_beast", () -> new RecordItem(1, TogesSoundEvents.LIGHTINGSTONE_EAST_BEAST_MUSIC, new Item.Properties().fireResistant().stacksTo(1).rarity(Rarity.EPIC), 177));
+	public static final RegistryObject<Item> MUSIC_DISC_LIGHTNINGSTONE_EAST_BEAST = REGISTRY.register("music_disc_lightningstone_east_beast", () -> new RecordItem(1, TogesSoundEvents.LIGHTNINGSTONE_EAST_BEAST_MUSIC, new Item.Properties().fireResistant().stacksTo(1).rarity(Rarity.EPIC), 177));
 	public static final RegistryObject<Item> TOGE_HEAD = REGISTRY.register("toge_head", () -> new StandingAndWallBlockItem(TogesBlocks.TOGE_HEAD.get(), TogesBlocks.TOGE_WALL_HEAD.get(), new Item.Properties().rarity(Rarity.EPIC), Direction.DOWN));
 
 	public static final RegistryObject<Item> TOGES_PORTAL_BLOCK = block(TogesBlocks.TOGES_PORTAL_BLOCK);
 
 	public static final RegistryObject<Item> TOGE_SPAWN_EGG = REGISTRY.register("toge_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.TOGE, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.EPIC)));
 	public static final RegistryObject<Item> TOGE_NECROMANCER_SPAWN_EGG = REGISTRY.register("toge_necromancer_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.TOGE_NECROMANCER, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.EPIC)));
-	public static final RegistryObject<Item> LIGHTINGSTONE_EAST_BEAST_SPAWN_EGG = REGISTRY.register("lightingstone_east_beast_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.LIGHTINGSTONE_EAST_BEAST, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.EPIC)));
+	public static final RegistryObject<Item> LIGHTNINGSTONE_EAST_BEAST_SPAWN_EGG = REGISTRY.register("lightningstone_east_beast_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.LIGHTNINGSTONE_EAST_BEAST, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.EPIC)));
 	public static final RegistryObject<Item> SIGMA_PIG_SPAWN_EGG = REGISTRY.register("sigma_pig_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.SIGMA_PIG, 0xffffff, 0xffffff, new Item.Properties()));
 	public static final RegistryObject<Item> ALPHA_COW_SPAWN_EGG = REGISTRY.register("alpha_cow_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.ALPHA_COW, 0xffffff, 0xffffff, new Item.Properties()));
 	public static final RegistryObject<Item> CHAD_WOLF_SPAWN_EGG = REGISTRY.register("chad_wolf_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.CHAD_WOLF, 0xffffff, 0xffffff, new Item.Properties()));
@@ -35,7 +37,9 @@ public class TogesItems {
 	public static final RegistryObject<Item> CHUCKLESKULL_SPAWN_EGG = REGISTRY.register("chuckleskull_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.CHUCKLESKULL, 0xffffff, 0xffffff, new Item.Properties()));
 	public static final RegistryObject<Item> ARMORED_SPITE_SPAWN_EGG = REGISTRY.register("armored_spite_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.ARMORED_SPITE, 0xffffff, 0xffffff, new Item.Properties()));
 	public static final RegistryObject<Item> CHUCKLE_VANGUARD_SPAWN_EGG = REGISTRY.register("chuckle_vanguard_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.CHUCKLE_VANGUARD, 0xffffff, 0xffffff, new Item.Properties()));
-	public static final RegistryObject<Item> MUSCLE_LIGHTINGSTONE_CUBE_WING_SPAWN_EGG = REGISTRY.register("muscle_lightingstone_cube_wing_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.MUSCLE_LIGHTINGSTONE_CUBE_WING, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.RARE)));
+	public static final RegistryObject<Item> MUSCLE_LIGHTNINGSTONE_CUBE_WING_SPAWN_EGG = REGISTRY.register("muscle_lightningstone_cube_wing_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.MUSCLE_LIGHTNINGSTONE_CUBE_WING, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.RARE)));
+	public static final RegistryObject<Item> LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_SPAWN_EGG = REGISTRY.register("lightningstone_east_west_south_north_dispenser_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER, 0xffffff, 0xffffff, new Item.Properties()));
+	public static final RegistryObject<Item> LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_SPAWN_EGG = REGISTRY.register("lightningstone_east_west_south_north_dispenser_golem_spawn_egg", () -> new ForgeSpawnEggItem(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM, 0xffffff, 0xffffff, new Item.Properties().rarity(Rarity.RARE)));
 
 	private static RegistryObject<Item> block(RegistryObject<Block> block) {
 		return REGISTRY.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));

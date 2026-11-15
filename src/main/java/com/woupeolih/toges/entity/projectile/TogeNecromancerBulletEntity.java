@@ -1,10 +1,14 @@
 package com.woupeolih.toges.entity.projectile;
 
+import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.init.TogesEntityType;
 import com.woupeolih.toges.util.AttackFind;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -28,12 +32,13 @@ import java.util.List;
 import java.util.UUID;
 
 public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
+	public double spellDamage = 1;
 	public TogeNecromancerBulletEntity(EntityType<? extends TogeNecromancerBulletEntity> p_37598_, Level p_37599_) {
 		super(p_37598_, p_37599_);
 	}
-
-	public TogeNecromancerBulletEntity(Level p_37609_, LivingEntity p_37610_, double p_37611_, double p_37612_, double p_37613_) {
-		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), p_37610_, p_37611_, p_37612_, p_37613_, p_37609_);
+	public TogeNecromancerBulletEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
+		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), livingEntity, d, d2, d3, level);
+		this.spellDamage = spellDamage;
 	}
 
 	protected float getInertia() {
@@ -85,6 +90,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 			compoundTag.putUUID("Target", this.targetUUID);
 		}
 		compoundTag.putInt("life", this.life);
+		compoundTag.putDouble("spellDamage", this.spellDamage);
 	}
 	@Override
 	public void readAdditionalSaveData(CompoundTag compoundTag) {
@@ -93,6 +99,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 			this.targetUUID = compoundTag.getUUID("Target");
 		}
 		this.life = compoundTag.getInt("life");
+		this.spellDamage = compoundTag.getDouble("spellDamage");
 	}
 	@Override
 	public void tick() {
@@ -155,13 +162,13 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 			boolean flag;
 			if (entity1 instanceof LivingEntity livingentity) {
 				entity.invulnerableTime = 0;
-				flag = entity.hurt(this.damageSources().indirectMagic(this, livingentity), 15.0F * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth() / 10 : 0));
+				flag = entity.hurt(this.damageSources().indirectMagic(this, livingentity), (float) spellDamage * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth()* (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0));
 				if (flag) {
 					this.doEnchantDamageEffects(livingentity, entity);
 				}
 			} else {
-				flag = entity.hurt(this.damageSources().magic(), 15.0F);
-			}
+                entity.hurt(this.damageSources().magic(), (float) spellDamage);
+            }
 
 		}
 	}
@@ -200,8 +207,8 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 				hurt.invulnerableTime = 0;
 				DamageSource damageSources = this.damageSources().indirectMagic(this, this.getOwner());
 				hurt.hurt(damageSources,
-						(15.0F * (hurt instanceof Player ? 0.5f : 1f) / (Math.max(1, (this.distanceTo(hurt)))))
-						+ (hurt.getMaxHealth() > 20 ? hurt.getMaxHealth() / 10 : 0  / (Math.max(1, (this.distanceTo(hurt)))))
+						((float) spellDamage * (hurt instanceof Player ? 0.5f : 1f) / (Math.max(1, (this.distanceTo(hurt)))))
+						+ (hurt.getMaxHealth() > 20 ? hurt.getMaxHealth() * (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0  / (Math.max(1, (this.distanceTo(hurt)))))
 				);
 				double d = 0.0;
 				if (hurt.getAttribute(Attributes.KNOCKBACK_RESISTANCE) != null) {

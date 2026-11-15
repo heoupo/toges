@@ -21,19 +21,21 @@ public class TogesTabs {
 				tabData.accept(TogesItems.ALPHA_COW_HORN.get());
 				tabData.accept(TogesItems.SIGMA_PIG_BOOTS.get());
 				tabData.accept(TogesItems.CHUCKLESKULL_SKULL.get());
+				tabData.accept(TogesItems.CHUCKLE_VANGUARD_GLAVIE.get());
 				tabData.accept(TogesItems.TOGE_HELMET.get());
 				tabData.accept(TogesItems.TOGE_COLLOID.get());
 				tabData.accept(TogesItems.TOGE_BRUSH.get());
+				tabData.accept(TogesItems.TOGE_STAVES.get());
 				tabData.accept(TogesItems.TOGES_LETTER.get());
 				tabData.accept(TogesItems.MUSIC_DISC_TOGE.get());
 				tabData.accept(TogesItems.TOGE_HEAD.get());
-				tabData.accept(TogesItems.MUSIC_DISC_LIGHTINGSTONE_EAST_BEAST.get());
+				tabData.accept(TogesItems.MUSIC_DISC_LIGHTNINGSTONE_EAST_BEAST.get());
 
 				tabData.accept(TogesItems.TOGES_PORTAL_BLOCK.get());
 
 				tabData.accept(TogesItems.TOGE_SPAWN_EGG.get());
 				tabData.accept(TogesItems.TOGE_NECROMANCER_SPAWN_EGG.get());
-				tabData.accept(TogesItems.LIGHTINGSTONE_EAST_BEAST_SPAWN_EGG.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_BEAST_SPAWN_EGG.get());
 				tabData.accept(TogesItems.SIGMA_PIG_SPAWN_EGG.get());
 				tabData.accept(TogesItems.ALPHA_COW_SPAWN_EGG.get());
 				tabData.accept(TogesItems.CHAD_WOLF_SPAWN_EGG.get());
@@ -41,8 +43,9 @@ public class TogesTabs {
 				tabData.accept(TogesItems.CHUCKLESKULL_SPAWN_EGG.get());
 				tabData.accept(TogesItems.ARMORED_SPITE_SPAWN_EGG.get());
 				tabData.accept(TogesItems.CHUCKLE_VANGUARD_SPAWN_EGG.get());
-				tabData.accept(TogesItems.MUSCLE_LIGHTINGSTONE_CUBE_WING_SPAWN_EGG.get());
-
+				tabData.accept(TogesItems.MUSCLE_LIGHTNINGSTONE_CUBE_WING_SPAWN_EGG.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_SPAWN_EGG.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_SPAWN_EGG.get());
 			}).build());
 
 }
