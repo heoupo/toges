@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "toges:block/lightningstone_buzzer_bottom",
+    "up": "toges:block/lightningstone_buzzer_top",
+    "north": "toges:block/lightningstone_buzzer_side",
+    "east": "toges:block/lightningstone_buzzer_side",
+    "south": "toges:block/lightningstone_buzzer_side",
+    "west": "toges:block/lightningstone_buzzer_side",
+    "particle": "toges:block/lightningstone_buzzer_side"
+  },
+  "render_type": "solid"
+}

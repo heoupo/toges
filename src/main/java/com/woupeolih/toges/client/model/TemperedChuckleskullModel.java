@@ -131,6 +131,15 @@ public class TemperedChuckleskullModel<T extends TemperedChuckleskullEntity> ext
 				this.leftArm.xRot = -1.5707964f + this.head.xRot;
 			}
 		}
+		//骑乘
+		if (this.riding) {
+			this.rightLeg.xRot = -1.4137167F;
+			this.rightLeg.yRot = ((float)Math.PI / 10F);
+			this.rightLeg.zRot = 0.07853982F;
+			this.leftLeg.xRot = -1.4137167F;
+			this.leftLeg.yRot = (-(float)Math.PI / 10F);
+			this.leftLeg.zRot = -0.07853982F;
+		}
 	}
 
 	private void animateHeadLookTarget(T t, float p_233517_, float p_233518_) {

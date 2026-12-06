@@ -1,5 +1,6 @@
 package com.woupeolih.toges.entity;
 
+import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.goal.EXLeapAtTargetGoal;
 import com.woupeolih.toges.init.TogesEntityType;
 import net.minecraft.server.level.ServerLevel;
@@ -245,6 +246,7 @@ public class ChadWolfEntity extends Wolf {
 						|| attackBy instanceof AbstractSkeleton skeleton
 						|| attackBy instanceof SkeletonHorse skeletonHorse
 						|| attackBy instanceof WitherBoss wither
+						|| attackBy instanceof TemperedChuckleskullEntity chuckleskull
 						|| attackBy.getType().is(EntityTypeTags.SKELETONS))) {
             amount /= 5;
         }
@@ -262,6 +264,7 @@ public class ChadWolfEntity extends Wolf {
 				|| entity instanceof ZombifiedPiglin zombifiedpiglin
 				|| entity instanceof AbstractSkeleton skeleton
 				|| entity instanceof SkeletonHorse skeletonHorse
+				|| entity instanceof TemperedChuckleskullEntity chuckleskull
 				|| entity instanceof WitherBoss wither
 				|| entity.getType().is(EntityTypeTags.SKELETONS)
 		) {

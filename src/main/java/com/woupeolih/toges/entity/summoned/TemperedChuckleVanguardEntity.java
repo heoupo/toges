@@ -182,7 +182,9 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 	@Override
 	public void readAdditionalSaveData(CompoundTag compoundTag) {
 		super.readAdditionalSaveData(compoundTag);
-		this.setShield(compoundTag.getBoolean("IsShield"));
+		if (compoundTag.contains("IsShield")) {
+			this.setShield(compoundTag.getBoolean("IsShield"));
+		}
 		this.setAttackTick(compoundTag.getInt("AttackTick"));
 	}
 	@Override

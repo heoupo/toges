@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.model.LightningstoneEastBeastModel;
 import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 @OnlyIn(Dist.CLIENT)
 public class LightningstoneEastBeastEyeLayer<T extends LightningstoneEastBeastEntity, M extends LightningstoneEastBeastModel<T>> extends RenderLayer<T, M> {
     private static final RenderType LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_beast/lightningstone_east_beast_glow.png"));
+    private static final RenderType REDSTONE_LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_beast/redstone_east_beast_glow.png"));
     public LightningstoneEastBeastEyeLayer(RenderLayerParent<T, M> p_117507_) {
         super(p_117507_);
     }
@@ -26,5 +28,9 @@ public class LightningstoneEastBeastEyeLayer<T extends LightningstoneEastBeastEn
     }
 
     public RenderType renderType(LightningstoneEastBeastEntity entity) {
+        String string = ChatFormatting.stripFormatting(entity.getName().getString());
+        if ("红石东野兽".equals(string) || "Redstone East Beast".equals(string)) {
+            return REDSTONE_LIGHT_EYE;
+        }
     return LIGHT_EYE;}
 }

@@ -2,6 +2,8 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
+import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
 import com.woupeolih.toges.init.TogesEntityType;
@@ -55,11 +57,24 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	private static final EntityDataAccessor<Integer> ATTACK_TICK = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_COOLDOWN = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_TICK = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_USE = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
-	public static final Predicate<LivingEntity> PREY_SELECTOR = (p_289448_) -> {
-		EntityType<?> entitytype = p_289448_.getType();
-		return !(p_289448_ instanceof ChuckleskullEntity || p_289448_ instanceof RotspiteEntity);
+	public final Predicate<LivingEntity> PREY_SELECTOR = (living) -> {
+		EntityType<?> entitytype = living.getType();
+		return !AttackFind.hasMasterServantRelation(this, living);
 	};
+
+	@Override
+	public boolean isAlliedTo(Entity other) {
+		if (super.isAlliedTo(other)) {
+			return true;
+		}
+
+		if (other instanceof LivingEntity living) {
+			return AttackFind.hasMasterServantRelation(this, living);
+		}
+
+		return false;
+	}
+
 	//百分比
 	public boolean ThasPercentageDamage() {
 		return TogesConfig.BossHasPercentageDamage.contains(this.getEncodeId());
@@ -129,50 +144,15 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 			return;
 
 		if (this.getRandom().nextFloat() > 0.8f) {
-
 			if (this.getSpecialAttackCooldown() <= 0 && this.getSpecialAttackTick() <= 0 && this.getAttackTick() <= 0)  {
-				List<TogeNecromancerEntity> listToge = this.level().getEntitiesOfClass(TogeNecromancerEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listToge.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this) || entity == this));
-				List<ChuckleVanguardEntity> listChuckle = this.level().getEntitiesOfClass(ChuckleVanguardEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listChuckle.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this)));
-				List<ArmoredSpiteEntity> listSpite = this.level().getEntitiesOfClass(ArmoredSpiteEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listSpite.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this)));
-				if (listChuckle.size() < listToge.size() * 8 && listSpite.size() < listToge.size() * 8) {
 					if (!this.level().isClientSide()) {
 						this.setSpecialAttackTick(25);
 						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(this.getRandom().nextBoolean() ? 1 : 2);
 						this.setAnimTick(25);
 						this.setAnimationState("summon");
 					}
 					return;
 				}
-				else if (listChuckle.size() < listToge.size() * 8) {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackTick(25);
-						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(1);
-						this.setAnimTick(25);
-						this.setAnimationState("summon");
-					}
-					return;
-				}
-				else if (listSpite.size() < listToge.size() * 8) {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackTick(25);
-						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(2);
-						this.setAnimTick(25);
-						this.setAnimationState("summon");
-					}
-					return;
-				}
-				else {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackCooldown(120);
-					}
-				}
-			}
 		}
 		if (!this.level().isClientSide()) {
 			this.setAttackTick(25);
@@ -220,12 +200,6 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	}
 	public int getSpecialAttackTick(){
 		return this.getEntityData().get(SPECIAL_ATTACK_TICK);
-	}
-	public void setSpecialAttackUse(int n){
-		this.getEntityData().set(SPECIAL_ATTACK_USE, n);
-	}
-	public int getSpecialAttackUse(){
-		return this.getEntityData().get(SPECIAL_ATTACK_USE);
 	}
 	public boolean specialAction() {
 		return this.getSpecialAttackTick() > 0 ||
@@ -302,7 +276,6 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		compoundTag.putInt("AttackTick", this.getAttackTick());
 		compoundTag.putInt("SpecialAttackCooldown", this.getSpecialAttackCooldown());
 		compoundTag.putInt("SpecialAttackTick", this.getSpecialAttackTick());
-		compoundTag.putInt("SpecialAttackUse", this.getSpecialAttackUse());;
 		this.addPersistentAngerSaveData(compoundTag);
 	}
 	@Override
@@ -313,7 +286,6 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		this.setAttackWalkAnim(compoundTag.getInt("AttackWalkAnim"));
 		this.setSpecialAttackCooldown(compoundTag.getInt("SpecialAttackCooldown"));
 		this.setSpecialAttackTick(compoundTag.getInt("SpecialAttackTick"));
-		this.setSpecialAttackUse(compoundTag.getInt("SpecialAttackUse"));
 		this.setHealthTrue(compoundTag.getFloat("Health"));
 		this.readPersistentAngerSaveData(this.level(), compoundTag);
 	}
@@ -343,7 +315,6 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		this.getEntityData().define(ATTACK_TICK, 0);
 		this.getEntityData().define(SPECIAL_ATTACK_COOLDOWN, 0);
 		this.getEntityData().define(SPECIAL_ATTACK_TICK, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_USE, 0);
 		this.getEntityData().define(IS_TOGE_GLOW, true);
 	}
 	@Override
@@ -380,7 +351,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	public void tick() {
 		super.tick();
 		if (!level().isClientSide() && getTBossMusic() != null) {
-			if (!isSilent() && this.isAlive()) {
+			if (!isSilent() && this.isAlive() && this.TIsInCombat()) {
 				this.level().broadcastEntityEvent(this, (byte)67);
 			}
 			else {
@@ -427,46 +398,14 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		//技能
 		if (this.isAlive() && this.startTick <= 0) {
 			if (this.getSpecialAttackTick() == 11) {
-				SkillUse.TogeNecromancerSummon(this,this.getSpecialAttackUse());
+				SkillUse.TogeNecromancerSummon(this,12);
 			}
 			if (this.getSpecialAttackCooldown() <= 0 && this.getSpecialAttackTick() <= 0 && this.getAttackTick() <= 0 && spellNeed(0, 32, 1)) {
-				List<TogeNecromancerEntity> listToge = this.level().getEntitiesOfClass(TogeNecromancerEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listToge.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this) || entity == this));
-				List<ChuckleVanguardEntity> listChuckle = this.level().getEntitiesOfClass(ChuckleVanguardEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listChuckle.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this)));
-				List<ArmoredSpiteEntity> listSpite = this.level().getEntitiesOfClass(ArmoredSpiteEntity.class, this.getBoundingBox().inflate(64.0, 64.0, 64.0));
-				listSpite.removeIf(entity -> this.getTarget() == entity || entity.getTarget() == this || !(entity.isAlliedTo(this)));
-				if (listChuckle.size() < listToge.size() * 8 && listSpite.size() < listToge.size() * 8) {
 					if (!this.level().isClientSide()) {
 						this.setSpecialAttackTick(25);
 						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(this.getRandom().nextBoolean() ? 1 : 2);
 						this.setAnimTick(25);
 						this.setAnimationState("summon");
-					}
-				}
-				else if (listChuckle.size() < listToge.size() * 8) {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackTick(25);
-						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(1);
-						this.setAnimTick(25);
-						this.setAnimationState("summon");
-					}
-				}
-				else if (listSpite.size() < listToge.size() * 8) {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackTick(25);
-						this.setSpecialAttackCooldown(240);
-						this.setSpecialAttackUse(2);
-						this.setAnimTick(25);
-						this.setAnimationState("summon");
-					}
-				}
-				else {
-					if (!this.level().isClientSide()) {
-						this.setSpecialAttackCooldown(120);
-					}
 				}
 			}
 		}

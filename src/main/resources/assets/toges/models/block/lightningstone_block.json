@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "toges:block/lightningstone_block",
+    "particle": "toges:block/lightningstone_block"
+  }
+}

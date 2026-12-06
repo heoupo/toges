@@ -23,7 +23,7 @@ public class TogeBrush extends BrushItem{
 
 	@Override
 	public boolean isValidRepairItem(ItemStack itemStack, ItemStack itemStack2) {
-		return itemStack2.is(TogesItems.TOGES_LETTER.get()) || super.isValidRepairItem(itemStack, itemStack2);
+		return itemStack2.is(TogesItems.TOGE_COLLOID.get()) || super.isValidRepairItem(itemStack, itemStack2);
 	}
 
 	@Override

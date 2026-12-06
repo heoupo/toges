@@ -81,6 +81,15 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 		}
 
 		super.prepareMobModel(p_103793_, p_103794_, p_103795_, p_103796_);
+		//骑乘
+		if (this.riding) {
+			this.rightLeg.xRot = -1.4137167F;
+			this.rightLeg.yRot = ((float)Math.PI / 10F);
+			this.rightLeg.zRot = 0.07853982F;
+			this.leftLeg.xRot = -1.4137167F;
+			this.leftLeg.yRot = (-(float)Math.PI / 10F);
+			this.leftLeg.zRot = -0.07853982F;
+		}
 	}
 
 	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
@@ -132,6 +141,15 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 				this.rightArm.xRot = -1.5707964f + this.head.xRot;
 				this.leftArm.xRot = -1.5707964f + this.head.xRot;
 			}
+		}
+		//骑乘
+		if (this.riding) {
+			this.rightLeg.xRot = -1.4137167F;
+			this.rightLeg.yRot = ((float)Math.PI / 10F);
+			this.rightLeg.zRot = 0.07853982F;
+			this.leftLeg.xRot = -1.4137167F;
+			this.leftLeg.yRot = (-(float)Math.PI / 10F);
+			this.leftLeg.zRot = -0.07853982F;
 		}
 	}
 

@@ -50,6 +50,18 @@ public class TogesEntityType {
 	public static final RegistryObject<EntityType<ChuckleVanguardEntity>> CHUCKLE_VANGUARD = register("chuckle_vanguard",
 			EntityType.Builder.of(ChuckleVanguardEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(8)
 					.sized(0.6F, 1.99F));
+	public static final RegistryObject<EntityType<TemperedRotspiteEntity>> TEMPERED_ROTSPITE = register("tempered_rotspite",
+			EntityType.Builder.of(TemperedRotspiteEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(8)
+					.sized(0.6F, 1.5F));
+	public static final RegistryObject<EntityType<TemperedChuckleskullEntity>> TEMPERED_CHUCKLESKULL = register("tempered_chuckleskull",
+			EntityType.Builder.of(TemperedChuckleskullEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(8)
+					.sized(0.6F, 1.99F));
+	public static final RegistryObject<EntityType<TemperedArmoredSpiteEntity>> TEMPERED_ARMORED_SPITE = register("tempered_armored_spite",
+			EntityType.Builder.of(TemperedArmoredSpiteEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(8)
+					.sized(0.6F, 1.5F));
+	public static final RegistryObject<EntityType<TemperedChuckleVanguardEntity>> TEMPERED_CHUCKLE_VANGUARD = register("tempered_chuckle_vanguard",
+			EntityType.Builder.of(TemperedChuckleVanguardEntity::new, MobCategory.MONSTER).setShouldReceiveVelocityUpdates(true).setTrackingRange(8)
+					.sized(0.6F, 1.99F));
 	public static final RegistryObject<EntityType<MuscleLightningstoneCubeWingEntity>> MUSCLE_LIGHTNINGSTONE_CUBE_WING = register("muscle_lightningstone_cube_wing",
 			EntityType.Builder.of(MuscleLightningstoneCubeWingEntity::new, MobCategory.CREATURE).setShouldReceiveVelocityUpdates(true).setTrackingRange(32).fireImmune().immuneTo(Blocks.WITHER_ROSE).setShouldReceiveVelocityUpdates(true)
 					.sized(2.1f, 6.0f));
@@ -113,6 +125,10 @@ public class TogesEntityType {
 		event.put(CHUCKLESKULL.get(), ChuckleskullEntity.createAttributes().build());
 		event.put(ARMORED_SPITE.get(), ArmoredSpiteEntity.createAttributes().build());
 		event.put(CHUCKLE_VANGUARD.get(), ChuckleVanguardEntity.createAttributes().build());
+		event.put(TEMPERED_ROTSPITE.get(), TemperedRotspiteEntity.createAttributes().build());
+		event.put(TEMPERED_CHUCKLESKULL.get(), TemperedChuckleskullEntity.createAttributes().build());
+		event.put(TEMPERED_ARMORED_SPITE.get(), TemperedArmoredSpiteEntity.createAttributes().build());
+		event.put(TEMPERED_CHUCKLE_VANGUARD.get(), TemperedChuckleVanguardEntity.createAttributes().build());
 		event.put(MUSCLE_LIGHTNINGSTONE_CUBE_WING.get(), MuscleLightningstoneCubeWingEntity.createAttributes().build());
 		event.put(LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER.get(), LightningstoneEastWestSouthNorthDispenserEntity.createAttributes().build());
 		event.put(LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM.get(), LightningstoneEastWestSouthNorthDispenserGolemEntity.createAttributes().build());

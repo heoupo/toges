@@ -2,8 +2,10 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.google.common.collect.Maps;
 import com.woupeolih.toges.client.sound.BossMusicPlayer;
+import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.boss.in.IBossEntity;
 import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
+import com.woupeolih.toges.event.ArmorEvent;
 import com.woupeolih.toges.event.TogesBossEvent;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
@@ -19,6 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -37,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -177,9 +181,20 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 	public void setHealthTrue(float p_21154_) {
 		super.setHealth(p_21154_);
+		//血量变化时立即同步BOSS血条，保证死亡一击也能把血条清空
+		if (this.bossEvent != null) {
+			this.bossEvent.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
+		}
 	}
 	@Override
 	public void setHealth(float p_21154_) {
+	}
+
+	@Override
+	public void die(DamageSource damageSource) {
+		//死亡一击时清空血条（死亡动画期间血条还会显示一会儿）
+		this.bossEvent.setProgress(0.0F);
+		super.die(damageSource);
 	}
 	public boolean canMate(Animal animal) {
 		return animal instanceof TogeBaseEntity;
@@ -260,73 +275,82 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 
-	public boolean togeHurt(DamageSource p_21016_, float p_21017_) {
-		if (!net.minecraftforge.common.ForgeHooks.onLivingAttack(this, p_21016_, p_21017_)) return false;
-		if (this.isInvulnerableTo(p_21016_)) {
+	public boolean togeHurt(DamageSource source, float amount) {
+		if (!ForgeHooks.onLivingAttack(this, source, amount)) return false;
+		if (this.isInvulnerableTo(source)) {
 			return false;
 		} else if (this.level().isClientSide) {
 			return false;
 		} else if (this.isDeadOrDying()) {
 			return false;
-		} else if (p_21016_.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
+		} else if (source.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
 			return false;
 		} else {
 			if (this.isSleeping() && !this.level().isClientSide) {
 				this.stopSleeping();
 			}
-
 			this.noActionTime = 0;
-			float f = p_21017_;
+			float f = amount;
 			boolean flag = false;
 			float f1 = 0.0F;
-			if (p_21017_ > 0.0F && this.isDamageSourceBlocked(p_21016_)) {
-				net.minecraftforge.event.entity.living.ShieldBlockEvent ev = net.minecraftforge.common.ForgeHooks.onShieldBlock(this, p_21016_, p_21017_);
+			if (amount > 0.0F && this.isDamageSourceBlocked(source)) {
+				net.minecraftforge.event.entity.living.ShieldBlockEvent ev = ForgeHooks.onShieldBlock(this, source, amount);
 				if(!ev.isCanceled()) {
-					if(ev.shieldTakesDamage()) this.hurtCurrentlyUsedShield(p_21017_);
+					if(ev.shieldTakesDamage()) this.hurtCurrentlyUsedShield(amount);
 					f1 = ev.getBlockedDamage();
-					p_21017_ -= ev.getBlockedDamage();
-					if (!p_21016_.is(DamageTypeTags.IS_PROJECTILE)) {
-						Entity entity = p_21016_.getDirectEntity();
+					amount -= ev.getBlockedDamage();
+					if (!source.is(DamageTypeTags.IS_PROJECTILE)) {
+						Entity entity = source.getDirectEntity();
 						if (entity instanceof LivingEntity) {
 							LivingEntity livingentity = (LivingEntity)entity;
 							this.blockUsingShield(livingentity);
 						}
 					}
 
-					flag = p_21017_ <= 0;
+					flag = amount <= 0;
 				}
 			}
 
-			if (p_21016_.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
-				p_21017_ *= 5.0F;
+			if (source.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+				amount *= 5.0F;
 			}
+			if (!source.is(DamageTypes.GENERIC_KILL) && amount > TogesConfig.TOGEHelmetDamageCap) {
+				boolean helmet = getItemBySlot(EquipmentSlot.HEAD).getItem() == TogesItems.TOGE_HELMET.get()
+						|| ArmorEvent.hasCurio(this, TogesItems.TOGE_HELMET.get());
+				if (helmet) amount = (float) TogesConfig.TOGEHelmetDamageCap;
+			}
+			if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.ThasDamageCap()) {
+				float cap = this.TDamageCap(source, source.getEntity());
+				if (amount > cap) amount = cap;
+			}
+			if (amount <= 0.0F) return false;
 
 			this.walkAnimation.setSpeed(1.5F);
 			boolean flag1 = true;
-			if ((float)this.invulnerableTime > 10.0F && !p_21016_.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
-				if (p_21017_ <= this.lastHurt) {
+			if ((float)this.invulnerableTime > 10.0F && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
+				if (amount <= this.lastHurt) {
 					return false;
 				}
 
-				this.actuallyHurt(p_21016_, p_21017_ - this.lastHurt);
-				this.lastHurt = p_21017_;
+				this.actuallyHurt(source, amount - this.lastHurt);
+				this.lastHurt = amount;
 				flag1 = false;
 			} else {
-				this.lastHurt = p_21017_;
+				this.lastHurt = amount;
 				this.invulnerableTime = 20;
-				this.actuallyHurt(p_21016_, p_21017_);
+				this.actuallyHurt(source, amount);
 				this.hurtDuration = 10;
 				this.hurtTime = this.hurtDuration;
 			}
-			if (p_21016_.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-				this.hurtHelmet(p_21016_, p_21017_);
-				p_21017_ *= 0.75F;
+			if (source.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+				this.hurtHelmet(source, amount);
+				amount *= 0.75F;
 			}
-			Entity entity1 = p_21016_.getEntity();
+			Entity entity1 = source.getEntity();
 			if (entity1 != null) {
 				if (entity1 instanceof LivingEntity) {
 					LivingEntity livingentity1 = (LivingEntity)entity1;
-					if (!p_21016_.is(DamageTypeTags.NO_ANGER)) {
+					if (!source.is(DamageTypeTags.NO_ANGER)) {
 						this.setLastHurtByMob(livingentity1);
 					}
 				}
@@ -351,12 +375,12 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 				if (flag) {
 					this.level().broadcastEntityEvent(this, (byte)29);
 				} else {
-					this.level().broadcastDamageEvent(this, p_21016_);
+					this.level().broadcastDamageEvent(this, source);
 				}
-				if (!p_21016_.is(DamageTypeTags.NO_IMPACT) && (!flag || p_21017_ > 0.0F)) {
+				if (!source.is(DamageTypeTags.NO_IMPACT) && (!flag || amount > 0.0F)) {
 					this.markHurt();
 				}
-				if (entity1 != null && !p_21016_.is(DamageTypeTags.IS_EXPLOSION)) {
+				if (entity1 != null && !source.is(DamageTypeTags.IS_EXPLOSION)) {
 					double d0 = entity1.getX() - this.getX();
 
 					double d1;
@@ -371,24 +395,24 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 				}
 			}
 			if (this.isDeadOrDying()) {
-				if (!this.checkTotemDeathProtection(p_21016_)) {
+				if (!this.checkTotemDeathProtection(source)) {
 					SoundEvent soundevent = this.getDeathSound();
 					if (flag1 && soundevent != null) {
 						this.playSound(soundevent, this.getSoundVolume(), this.getVoicePitch());
 					}
 
-					this.die(p_21016_);
+					this.die(source);
 				}
 			} else if (flag1) {
-				this.playHurtSound(p_21016_);
+				this.playHurtSound(source);
 			}
-			boolean flag2 = !flag || p_21017_ > 0.0F;
+			boolean flag2 = !flag || amount > 0.0F;
 			if (flag2) {
-				this.lastDamageSource = p_21016_;
+				this.lastDamageSource = source;
 				this.lastDamageStamp = this.level().getGameTime();
 			}
 			if (entity1 instanceof ServerPlayer) {
-				CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)entity1, this, p_21016_, f, p_21017_, flag);
+				CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)entity1, this, source, f, amount, flag);
 			}
 			return flag2;
 		}

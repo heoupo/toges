@@ -27,6 +27,7 @@ public class TogesSoundEvents {
     public static final SoundEvent LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_START_BEAM = createSoundEvent("lightningstone_east_west_south_north_dispenser_golem_start_beam");
     public static final SoundEvent LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_BEAM = createSoundEvent("lightningstone_east_west_south_north_dispenser_golem_beam");
     public static final SoundEvent LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_DIE = createSoundEvent("lightningstone_east_west_south_north_dispenser_golem_die");
+    public static final SoundEvent LIGHTNINGSTONE_BUZZER_BUZZ = createSoundEvent("lightningstone_buzzer_buzz");
     public static final SoundEvent LIGHTNINGSTONE_EAST_BEAST_DANG = createSoundEvent("lightningstone_east_beast_dang");
     public static final SoundEvent LIGHTNINGSTONE_EAST_BEAST_SHOOT = createSoundEvent("lightningstone_east_beast_shoot");
     public static final SoundEvent LIGHTNINGSTONE_EAST_BEAST_ROAR = createSoundEvent("lightningstone_east_beast_roar");

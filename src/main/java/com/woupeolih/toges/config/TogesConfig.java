@@ -26,6 +26,7 @@ public final class TogesConfig {
     public static double TOGEHelmetDamageCap;
     public static double TOGEStavesPercentageDamage;
     public static double TOGEStavesDamage;
+    public static double LightningstoneBeamDispenserDamagePerTick;
     //Boss
     public static boolean BossBaseAttributeCanUseConfig;
     public static List<String> BossHasPercentageDamage;
@@ -89,6 +90,7 @@ public final class TogesConfig {
         TOGEHelmetDamageCap = COMMON.TOGEHelmetDamageCap.get();
         TOGEStavesDamage = COMMON.TOGEStavesDamage.get();
         TOGEStavesPercentageDamage = COMMON.TOGEStavesPercentageDamage.get();
+        LightningstoneBeamDispenserDamagePerTick = COMMON.LightningstoneBeamDispenserDamagePerTick.get();
         //Boss
         BossBaseAttributeCanUseConfig = COMMON.BossBaseAttributeCanUseConfig.get();
         BossHasPercentageDamage = COMMON.BossHasPercentageDamage.get();
@@ -155,6 +157,7 @@ public final class TogesConfig {
         public final ForgeConfigSpec.DoubleValue TOGEHelmetDamageCap;
         public final ForgeConfigSpec.DoubleValue TOGEStavesDamage;
         public final ForgeConfigSpec.DoubleValue TOGEStavesPercentageDamage;
+        public final ForgeConfigSpec.DoubleValue LightningstoneBeamDispenserDamagePerTick;
 
         public final ForgeConfigSpec.BooleanValue BossBaseAttributeCanUseConfig;
         public final ForgeConfigSpec.ConfigValue<List<String>> BossHasPercentageDamage;
@@ -215,6 +218,8 @@ public final class TogesConfig {
                     .defineInRange("无敌宇宙法杖伤害", 15, 0.0, Double.MAX_VALUE);
             TOGEStavesPercentageDamage = builder.comment("[TOGE Staves] Percentage Damage : 5")
                     .defineInRange("无敌宇宙法杖百分比", 5, 0.0, Double.MAX_VALUE);
+            LightningstoneBeamDispenserDamagePerTick = builder.comment("[Lightningstone Beam Dispenser] Damage Per Tick : 3.25")
+                    .defineInRange("雷石光束发射器每刻伤害", 3.25, 0.0, Double.MAX_VALUE);
             builder.pop();
             builder.push("Attributes");
             builder.push("Boss");

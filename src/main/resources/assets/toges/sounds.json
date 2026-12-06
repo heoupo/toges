@@ -171,7 +171,7 @@
   },
   "lightningstone_east_west_south_north_dispenser_shoot": {
     "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_shoot",
-    "category": "music",
+    "category": "neutral",
     "sounds": [
       {
         "name": "toges:entities/lightningstone_east_west_south_north_dispenser/shoot",
@@ -181,7 +181,7 @@
   },
   "lightningstone_east_west_south_north_dispenser_golem_start_beam": {
     "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_start_beam",
-    "category": "music",
+    "category": "neutral",
     "sounds": [
       {
         "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/start_beam",
@@ -191,7 +191,7 @@
   },
   "lightningstone_east_west_south_north_dispenser_golem_beam": {
     "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_beam",
-    "category": "music",
+    "category": "neutral",
     "sounds": [
       {
         "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/beam",
@@ -201,10 +201,20 @@
   },
   "lightningstone_east_west_south_north_dispenser_golem_die": {
     "subtitle": "subtitle.toges.lightningstone_east_west_south_north_dispenser_golem_die",
-    "category": "music",
+    "category": "neutral",
     "sounds": [
       {
         "name": "toges:entities/lightningstone_east_west_south_north_dispenser_golem/die",
+        "volume": 0.5
+      }
+    ]
+  },
+  "lightningstone_buzzer_buzz": {
+    "subtitle": "subtitle.toges.lightningstone_buzzer_buzz",
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "toges:block/buzz",
         "volume": 0.5
       }
     ]

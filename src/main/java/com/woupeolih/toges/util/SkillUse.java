@@ -2,8 +2,7 @@ package com.woupeolih.toges.util;
 
 import com.woupeolih.toges.entity.ArmoredSpiteEntity;
 import com.woupeolih.toges.entity.ChuckleVanguardEntity;
-import com.woupeolih.toges.entity.summoned.LightningstoneEastWestSouthNorthDispenserEntity;
-import com.woupeolih.toges.entity.summoned.MuscleLightningstoneCubeWingEntity;
+import com.woupeolih.toges.entity.summoned.*;
 import com.woupeolih.toges.entity.projectile.*;
 import com.woupeolih.toges.init.TogesEntityType;
 import com.woupeolih.toges.init.TogesMobEffects;
@@ -58,47 +57,114 @@ public class SkillUse {
         return true;
     }
     //无敌宇宙死灵法师召唤
-    public static boolean TogeNecromancerSummon(LivingEntity caster,int n) {
+    public static boolean TogeNecromancerSummon(LivingEntity caster,int count) {
         if (caster.level() instanceof ServerLevel serverLevel) {
             PlayerTeam teams = (PlayerTeam) caster.getTeam();
-            int count = 4;
             for (int i = 0; i < count; ++i) {
                 BlockPos summonPos = Main.findSpawnPositionNearFillOnBlock(caster, 6);
-                if (n == 1) {
-                    ChuckleVanguardEntity chuckleVanguard = TogesEntityType.CHUCKLE_VANGUARD.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), MobSpawnType.MOB_SUMMONED);
-                    if (chuckleVanguard != null) {
-                        if (teams != null) {
-                            serverLevel.getScoreboard().addPlayerToTeam(chuckleVanguard.getStringUUID(), teams);
+                switch (i % 4) {
+                    case 0: {
+                        TemperedChuckleVanguardEntity entity =
+                                TogesEntityType.TEMPERED_CHUCKLE_VANGUARD.get()
+                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                        if (entity != null) {
+                            entity.setTame(true);
+                            entity.setOwnerUUID(caster.getUUID());
+                            entity.setOrderedToSit(false);
+                            entity.setNotPersistent(true);
+                            entity.setMaxLifeTick(18000);
+
+                            serverLevel.sendParticles(
+                                    TogesParticleTypes.TOGE_SUMMON.get(),
+                                    entity.getX(), entity.getY(), entity.getZ(),
+                                    0, 0, 0, 0, 0
+                            );
+
+                            if (teams != null) {
+                                serverLevel.getScoreboard().addPlayerToTeam(entity.getStringUUID(), teams);
+                            }
+
+                            if (caster instanceof Mob mob && mob.getTarget() != null) {
+                                entity.setTarget(mob.getTarget());
+                            }
                         }
-                        if (caster instanceof Mob casterMob && casterMob.getTarget() != null && casterMob.getTarget() != caster) {
-                            chuckleVanguard.setTarget(casterMob.getTarget());
-                            serverLevel.sendParticles(TogesParticleTypes.TOGE_SUMMON.get(), chuckleVanguard.getX(), chuckleVanguard.getY(), chuckleVanguard.getZ(), 0, 0, 0, 0, 0);
-                        }
+                        break;
                     }
-                }
-                if (n == 2) {
-                    ArmoredSpiteEntity armoredSpiteEntity = TogesEntityType.ARMORED_SPITE.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), MobSpawnType.MOB_SUMMONED);
-                    if (armoredSpiteEntity != null) {
-                        if (teams != null) {
-                            serverLevel.getScoreboard().addPlayerToTeam(armoredSpiteEntity.getStringUUID(), teams);
+                    case 1: {
+                        TemperedArmoredSpiteEntity entity =
+                                TogesEntityType.TEMPERED_ARMORED_SPITE.get()
+                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                        if (entity != null) {
+                            entity.setTame(true);
+                            entity.setOwnerUUID(caster.getUUID());
+                            entity.setOrderedToSit(false);
+                            entity.setNotPersistent(true);
+                            entity.setMaxLifeTick(18000);
+                            serverLevel.sendParticles(
+                                    TogesParticleTypes.TOGE_SUMMON.get(),
+                                    entity.getX(), entity.getY(), entity.getZ(),
+                                    0, 0, 0, 0, 0
+                            );
+                            if (teams != null) {
+                                serverLevel.getScoreboard().addPlayerToTeam(entity.getStringUUID(), teams);
+                            }
+                            if (caster instanceof Mob mob && mob.getTarget() != null) {
+                                entity.setTarget(mob.getTarget());
+                            }
                         }
-                        if (caster instanceof Mob casterMob &&casterMob.getTarget() != null && casterMob.getTarget() != caster) {
-                            armoredSpiteEntity.setTarget(casterMob.getTarget());
-                        }
-                        serverLevel.sendParticles(TogesParticleTypes.TOGE_SUMMON.get(), armoredSpiteEntity.getX(), armoredSpiteEntity.getY(), armoredSpiteEntity.getZ(), 0, 0, 0, 0, 0);
+                        break;
                     }
-                }
-            }
-            List<Monster> list = serverLevel.getEntitiesOfClass(Monster.class, caster.getBoundingBox().inflate(32, 32, 32));
-            for (Monster chuckleskullEntity : list) {
-                if (chuckleskullEntity == null) continue;
-                if (caster instanceof Mob casterMob && chuckleskullEntity == casterMob.getTarget()) continue;
-                if (!caster.isAlliedTo(chuckleskullEntity)) continue;
-                if ((caster.distanceTo(chuckleskullEntity)) > 64) continue;
-                if ((chuckleskullEntity.getTeam() != null || caster.getTeam() != null) && !caster.isAlliedTo(chuckleskullEntity))
-                    continue;
-                if (caster instanceof Mob casterMob && casterMob.getTarget() != null && casterMob.getTarget() != caster) {
-                    chuckleskullEntity.setTarget(casterMob.getTarget());
+                    case 2: {
+                        TemperedChuckleskullEntity entity =
+                                TogesEntityType.TEMPERED_CHUCKLESKULL.get()
+                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                        if (entity != null) {
+                            entity.setTame(true);
+                            entity.setOwnerUUID(caster.getUUID());
+                            entity.setOrderedToSit(false);
+                            entity.setNotPersistent(true);
+                            entity.setMaxLifeTick(18000);
+                            serverLevel.sendParticles(
+                                    TogesParticleTypes.TOGE_SUMMON.get(),
+                                    entity.getX(), entity.getY(), entity.getZ(),
+                                    0, 0, 0, 0, 0
+                            );
+                            if (teams != null) {
+                                serverLevel.getScoreboard().addPlayerToTeam(entity.getStringUUID(), teams);
+                            }
+                            if (caster instanceof Mob mob && mob.getTarget() != null) {
+                                entity.setTarget(mob.getTarget());
+                            }
+                        }
+                        break;
+                    }
+                    case 3: {
+                        TemperedRotspiteEntity entity =
+                                TogesEntityType.TEMPERED_ROTSPITE.get()
+                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                        if (entity != null) {
+                            entity.setTame(true);
+                            entity.setOwnerUUID(caster.getUUID());
+                            entity.setOrderedToSit(false);
+                            entity.setNotPersistent(true);
+                            entity.setMaxLifeTick(18000);
+
+                            serverLevel.sendParticles(
+                                    TogesParticleTypes.TOGE_SUMMON.get(),
+                                    entity.getX(), entity.getY(), entity.getZ(),
+                                    0, 0, 0, 0, 0
+                            );
+
+                            if (teams != null) {
+                                serverLevel.getScoreboard().addPlayerToTeam(entity.getStringUUID(), teams);
+                            }
+
+                            if (caster instanceof Mob mob && mob.getTarget() != null) {
+                                entity.setTarget(mob.getTarget());
+                            }
+                        }
+                        break;
+                    }
                 }
             }
             serverLevel.gameEvent(GameEvent.ENTITY_PLACE, new BlockPos((int) caster.getX(), (int) caster.getY(), (int) caster.getZ()), GameEvent.Context.of(caster));

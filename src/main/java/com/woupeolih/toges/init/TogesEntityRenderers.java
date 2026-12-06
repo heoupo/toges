@@ -1,6 +1,7 @@
 package com.woupeolih.toges.init;
 
 import com.woupeolih.toges.client.renderer.*;
+import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -24,6 +25,10 @@ public class TogesEntityRenderers {
         event.registerEntityRenderer(TogesEntityType.CHUCKLESKULL.get(), ChuckleskullRenderer::new);
         event.registerEntityRenderer(TogesEntityType.ARMORED_SPITE.get(), ArmoredSpiteRenderer::new);
         event.registerEntityRenderer(TogesEntityType.CHUCKLE_VANGUARD.get(), ChuckleVanguardRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.TEMPERED_ROTSPITE.get(), TemperedRotspiteRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.TEMPERED_CHUCKLESKULL.get(), TemperedChuckleskullRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.TEMPERED_ARMORED_SPITE.get(), TemperedArmoredSpiteRenderer::new);
+        event.registerEntityRenderer(TogesEntityType.TEMPERED_CHUCKLE_VANGUARD.get(), TemperedChuckleVanguardRenderer::new);
         event.registerEntityRenderer(TogesEntityType.MUSCLE_LIGHTNINGSTONE_CUBE_WING.get(), MuscleLightningstoneCubeWingRenderer::new);
         event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER.get(), LightningstoneEastWestSouthNorthDispenserRenderer::new);
         event.registerEntityRenderer(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM.get(), LightningstoneEastWestSouthNorthDispenserGolemRenderer::new);

@@ -43,13 +43,19 @@ public class TogeStaves extends Item {
             } else {
                 target = player;
             }
-
-            boolean bl = SkillUse.TogeNecromancerBullet(player, TogesConfig.TOGEStavesDamage,true,target);
-            if (bl){
+            if(player.isShiftKeyDown()) {
+                SkillUse.TogeNecromancerSummon(player, 12);
+                if (!player.getAbilities().instabuild) {
+                    player.getCooldowns().addCooldown(this, 240);
+                    this.damageMagicItem(player, itemStack);
+                }
+            }
+            else {
+                SkillUse.TogeNecromancerBullet(player, TogesConfig.TOGEStavesDamage,true,target);
                 if (!player.getAbilities().instabuild) {
                     player.getCooldowns().addCooldown(this, 35);
+                    this.damageMagicItem(player, itemStack);
                 }
-                damageMagicItem(player, itemStack);
             }
             level.playSound(null,player.getX(),player.getY(),player.getZ(), TogesSoundEvents.TOGE_ATTACK, SoundSource.NEUTRAL,1,1);
             player.swing(interactionHand);

@@ -29,6 +29,11 @@ public class TogesTabs {
 				tabData.accept(TogesItems.TOGES_LETTER.get());
 				tabData.accept(TogesItems.MUSIC_DISC_TOGE.get());
 				tabData.accept(TogesItems.TOGE_HEAD.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_BLOCK.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_BUZZER.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_BEAM_DISPENSER.get());
+				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_BEAST_MODIFIED_HEAD.get());
 				tabData.accept(TogesItems.MUSIC_DISC_LIGHTNINGSTONE_EAST_BEAST.get());
 
 				tabData.accept(TogesItems.TOGES_PORTAL_BLOCK.get());
@@ -43,6 +48,10 @@ public class TogesTabs {
 				tabData.accept(TogesItems.CHUCKLESKULL_SPAWN_EGG.get());
 				tabData.accept(TogesItems.ARMORED_SPITE_SPAWN_EGG.get());
 				tabData.accept(TogesItems.CHUCKLE_VANGUARD_SPAWN_EGG.get());
+				tabData.accept(TogesItems.TEMPERED_ROTSPITE_SPAWN_EGG.get());
+				tabData.accept(TogesItems.TEMPERED_CHUCKLESKULL_SPAWN_EGG.get());
+				tabData.accept(TogesItems.TEMPERED_ARMORED_SPITE_SPAWN_EGG.get());
+				tabData.accept(TogesItems.TEMPERED_CHUCKLE_VANGUARD_SPAWN_EGG.get());
 				tabData.accept(TogesItems.MUSCLE_LIGHTNINGSTONE_CUBE_WING_SPAWN_EGG.get());
 				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_SPAWN_EGG.get());
 				tabData.accept(TogesItems.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_SPAWN_EGG.get());

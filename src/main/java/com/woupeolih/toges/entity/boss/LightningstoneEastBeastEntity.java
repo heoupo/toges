@@ -204,7 +204,7 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     public void tick() {
         super.tick();
         if (!level().isClientSide() && getTBossMusic() != null) {
-            if (!isSilent() && this.isAlive()) {
+            if (!isSilent() && this.isAlive() && this.TIsInCombat()) {
                 this.level().broadcastEntityEvent(this, (byte)67);
             }
             else {
@@ -520,6 +520,12 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     public void aiStep() {
         super.aiStep();
         this.bossEvent.update();
+        if (!this.level().isClientSide()) {
+            boolean shouldShow = !this.IsSleeping();
+            if (this.bossEvent.isVisible() != shouldShow) {
+                this.bossEvent.setVisible(shouldShow);
+            }
+        }
         LivingEntity target=this.getTarget();
         if(target!=null&&this.IsSleeping()){
             this.setSleeping(false);
@@ -686,6 +692,13 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     public void customServerAiStep() {
         super.customServerAiStep();
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+    }
+
+    @Override
+    public void die(DamageSource damageSource) {
+        //死亡一击时清空血条（死亡动画期间血条还会显示一会儿）
+        this.bossEvent.setProgress(0.0F);
+        super.die(damageSource);
     }
     @Override
     public void setCustomName(@Nullable Component component) {

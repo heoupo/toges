@@ -63,8 +63,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     private static final EntityDataAccessor<Boolean> DATA_BABY_ID= SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_SPECIAL_TYPE_ID = SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.INT);
     private static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE= (p_34284_) -> p_34284_ == Difficulty.HARD;
-    private static final EntityDataAccessor<Integer> ANIM_STATE = SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ANIM_TICK = SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> NORMAL = SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.BOOLEAN);
     public AnimationState startAnimationState = new AnimationState();
     public AnimationState idleAnimationState = new AnimationState();
@@ -182,8 +180,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         super.defineSynchedData();
         this.getEntityData().define(DATA_BABY_ID, false);
         this.getEntityData().define(DATA_SPECIAL_TYPE_ID, 0);
-        this.getEntityData().define(ANIM_TICK, 0);
-        this.getEntityData().define(ANIM_STATE, 0);
         this.getEntityData().define(NORMAL, false);
     }
 
@@ -268,15 +264,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         }
         if (this.getMainHandItem().isEdible()) {
             this.startUsingItem(InteractionHand.OFF_HAND);
-        }
-        //
-        if (!this.level().isClientSide()) {
-            this.setAnimTick(Math.max(-1, this.getAnimTick() - 1));
-        }
-        if (this.getAnimTick() == 0) {
-            if (!this.level().isClientSide()) {
-                this.setAnimationState(0);
-            }
         }
         //
         this.idleAnimationState.startIfStopped(this.tickCount);
@@ -387,18 +374,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         this.setNormal(component != null && component.getString().equals("Normal"));
     }
     //动画
-    public void setAnimTick(int n){
-        this.getEntityData().set(ANIM_TICK, n);
-    }
-    public int getAnimTick(){
-        return this.getEntityData().get(ANIM_TICK);
-    }
-    public void setAnimationState(String input) {
-        this.setAnimationState(this.getAnimationState(input));
-    }
-    public void setAnimationState(int id) {
-        this.entityData.set(ANIM_STATE, id);
-    }
     public int getAnimationState(String animation) {
         if (Objects.equals(animation, "start")){
             return 1;
@@ -419,23 +394,10 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         list.add(this.attackAnimationState);
         return list;
     }
-    public void stopMostAnimation(AnimationState exception){
-        for (AnimationState state : this.getAllAnimations()){
-            if (state != exception) {
-                state.stop();
-            }
-        }
-    }
-    public void stopAllAnimation(){
-        for (AnimationState state : this.getAllAnimations()){
-            state.stop();
-        }
-    }
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putBoolean("IsBaby", this.isBaby());
         compoundTag.putBoolean("CanBreakDoors", this.canBreakDoors());
-        compoundTag.putInt("AnimTick", this.getAnimTick());
         compoundTag.putBoolean("Normal", this.isNormal());
     }
 
@@ -443,7 +405,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         super.readAdditionalSaveData(compoundTag);
         this.setBaby(compoundTag.getBoolean("IsBaby"));
         this.setCanBreakDoors(compoundTag.getBoolean("CanBreakDoors"));
-        this.setAnimTick(compoundTag.getInt("AnimTick"));
         this.setNormal(compoundTag.getBoolean("Normal"));
     }
 
@@ -460,11 +421,11 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     }
 
     public boolean canHoldItem(ItemStack p_34332_) {
-        return p_34332_.is(Items.EGG) && this.isBaby() && this.isPassenger() ? false : super.canHoldItem(p_34332_);
+        return (!p_34332_.is(Items.EGG) || !this.isBaby() || !this.isPassenger()) && super.canHoldItem(p_34332_);
     }
 
     public boolean wantsToPickUp(ItemStack p_182400_) {
-        return p_182400_.is(Items.GLOW_INK_SAC) ? false : super.wantsToPickUp(p_182400_);
+        return !p_182400_.is(Items.GLOW_INK_SAC) && super.wantsToPickUp(p_182400_);
     }
 
     @Nullable

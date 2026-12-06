@@ -1,12 +1,14 @@
 package com.woupeolih.toges.event;
 
 import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.boss.toge.TogeBaseEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
@@ -31,9 +33,23 @@ public class BossBarEvent {
 	private static final ResourceLocation HURT_PROGRESS =
 			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/toge_health_hurt_progress.png");
 
+	//雷石东野兽专属血条：background(底部) -> remnant_bar(中间，随血量缩短) -> progress(上方)
+	private static final ResourceLocation EAST_BEAST_BACKGROUND =
+			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_background.png");
+	private static final ResourceLocation EAST_BEAST_REMNANT_BAR =
+			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_remnant_bar.png");
+	private static final ResourceLocation EAST_BEAST_PROGRESS =
+			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_progress.png");
+
 	private static final int TEXTURE_WIDTH = 200;
 	private static final int TEXTURE_HEIGHT = 20;
 	private static final int PROGRESS_TEXTURE_HEIGHT = 135;
+
+	private static final int EAST_BEAST_TEXTURE_WIDTH = 188;
+	private static final int EAST_BEAST_TEXTURE_HEIGHT = 20;
+
+	private static final int TOGE_BAR_INCREMENT = 32;
+	private static final int EAST_BEAST_BAR_INCREMENT = 26;
 
 	private static long lastUpdateTime = 0;
 	private static float scrollOffset = 0.0f;
@@ -46,64 +62,81 @@ public class BossBarEvent {
 
 	@SubscribeEvent
 	public static void onRenderBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
-		if (!BOSSES.isEmpty()) {
-			LerpingBossEvent bossEvent = event.getBossEvent();
-			Mob boss = null;
+		if (BOSSES.isEmpty()) {
+			return;
+		}
+		LerpingBossEvent bossEvent = event.getBossEvent();
+		Mob boss = null;
 
-			for (Mob mob : BOSSES) {
-				if (mob.getUUID().equals(bossEvent.getId())) {
-					boss = mob;
-					break;
-				}
+		for (Mob mob : BOSSES) {
+			if (mob.getUUID().equals(bossEvent.getId())) {
+				boss = mob;
+				break;
 			}
+		}
 
-			if (boss != null && boss instanceof TogeBaseEntity) {
-				Component bossDesc;
-				Minecraft mc = Minecraft.getInstance();
-				Level level = mc.level;
-				UUID id = boss.getUUID();
-				if (level != null) {
-					long currentTick = level.getGameTime();
-					long lastChange = LAST_DESC_CHANGE.getOrDefault(id, -150L);
-					boolean shouldSwitch = currentTick - lastChange >= 150 || !CACHED_DESC.containsKey(id);
+		if (boss == null) {
+			return;
+		}
 
-					if (shouldSwitch) {
-						int currentIndex = CURRENT_DESC_INDEX.getOrDefault(id, -1);
-						int newIndex;
-						if (currentIndex == -1) {
-							// 随机
-							newIndex = RANDOM.nextInt(16) + 1;
-						} else {
-							// 必须以当前名称不同
-							do {
-								newIndex = RANDOM.nextInt(16) + 1;
-							} while (newIndex == currentIndex);
-						}
+		if (boss instanceof LightningstoneEastBeastEntity) {
+			event.setCanceled(true);
+			event.setIncrement(EAST_BEAST_BAR_INCREMENT);
+			renderEastBeastBossBar(
+					event.getGuiGraphics(),
+					bossEvent,
+					event.getY()
+			);
+			return;
+		}
 
-						bossDesc = Component.translatable("boss.toges.desc_" + newIndex);
-						CACHED_DESC.put(id, bossDesc);
-						CURRENT_DESC_INDEX.put(id, newIndex);
-						LAST_DESC_CHANGE.put(id, currentTick);
+		if (boss instanceof TogeBaseEntity) {
+			event.setIncrement(TOGE_BAR_INCREMENT);
+			Component bossDesc;
+			Minecraft mc = Minecraft.getInstance();
+			Level level = mc.level;
+			UUID id = boss.getUUID();
+			if (level != null) {
+				long currentTick = level.getGameTime();
+				long lastChange = LAST_DESC_CHANGE.getOrDefault(id, -150L);
+				boolean shouldSwitch = currentTick - lastChange >= 150 || !CACHED_DESC.containsKey(id);
+
+				if (shouldSwitch) {
+					int currentIndex = CURRENT_DESC_INDEX.getOrDefault(id, -1);
+					int newIndex;
+					if (currentIndex == -1) {
+						// 随机
+						newIndex = RANDOM.nextInt(16) + 1;
 					} else {
-						bossDesc = CACHED_DESC.get(id);
+						// 必须以当前名称不同
+						do {
+							newIndex = RANDOM.nextInt(16) + 1;
+						} while (newIndex == currentIndex);
 					}
+
+					bossDesc = Component.translatable("boss.toges.desc_" + newIndex);
+					CACHED_DESC.put(id, bossDesc);
+					CURRENT_DESC_INDEX.put(id, newIndex);
+					LAST_DESC_CHANGE.put(id, currentTick);
 				} else {
-					bossDesc = Component.translatable("boss.toges.desc_1");
+					bossDesc = CACHED_DESC.get(id);
 				}
-				event.setCanceled(true);
-				updateScrollOffset();
-				renderCustomBossBar(
-						event.getGuiGraphics(),
-						bossEvent,
-						event.getX(),
-						event.getY(),
-						boss
-				);
-				int descWidth = Minecraft.getInstance().font.width(bossDesc);
-				int descX = Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2 - descWidth / 2;
-				int descY = event.getY() + 15;
-				event.getGuiGraphics().drawString(Minecraft.getInstance().font, bossDesc, descX, descY, 0x2f00ae);
+			} else {
+				bossDesc = Component.translatable("boss.toges.desc_1");
 			}
+			event.setCanceled(true);
+			updateScrollOffset();
+			renderCustomBossBar(
+					event.getGuiGraphics(),
+					bossEvent,
+					event.getX(),
+					event.getY(),
+					boss
+			);
+			int descWidth = Minecraft.getInstance().font.width(bossDesc);
+			int descX = Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2 - descWidth / 2;
+			int descY = event.getY() + 15;
+			event.getGuiGraphics().drawString(Minecraft.getInstance().font, bossDesc, descX, descY, 0x2f00ae);
 		}
 	}
 
@@ -156,5 +189,46 @@ public class BossBarEvent {
 		int nameY = barY - 6;
 		guiGraphics.drawString(minecraft.font, name, nameX+1, nameY+1, 0x000000);
 		guiGraphics.drawString(minecraft.font, name, nameX, nameY, 0x2f00ae);
+	}
+	private static void renderEastBeastBossBar(GuiGraphics guiGraphics, LerpingBossEvent bossEvent, int y) {
+		Minecraft minecraft = Minecraft.getInstance();
+		int screenWidth = minecraft.getWindow().getGuiScaledWidth();
+
+		int barX = screenWidth / 2 - EAST_BEAST_TEXTURE_WIDTH / 2;
+		int barY = y - 3;
+
+		guiGraphics.blit(
+				EAST_BEAST_BACKGROUND,
+				barX, barY,
+				0, 0,
+				EAST_BEAST_TEXTURE_WIDTH, EAST_BEAST_TEXTURE_HEIGHT,
+				EAST_BEAST_TEXTURE_WIDTH, EAST_BEAST_TEXTURE_HEIGHT
+		);
+
+		int healthWidth = (int) (EAST_BEAST_TEXTURE_WIDTH * Mth.clamp(bossEvent.getProgress(), 0.0F, 1.0F));
+		if (healthWidth > 0) {
+			guiGraphics.blit(
+					EAST_BEAST_REMNANT_BAR,
+					barX, barY,
+					0, 0,
+					healthWidth, EAST_BEAST_TEXTURE_HEIGHT,
+					EAST_BEAST_TEXTURE_WIDTH, EAST_BEAST_TEXTURE_HEIGHT
+			);
+		}
+
+		guiGraphics.blit(
+				EAST_BEAST_PROGRESS,
+				barX, barY,
+				0, 0,
+				EAST_BEAST_TEXTURE_WIDTH, EAST_BEAST_TEXTURE_HEIGHT,
+				EAST_BEAST_TEXTURE_WIDTH, EAST_BEAST_TEXTURE_HEIGHT
+		);
+
+		Component name = bossEvent.getName();
+		int nameWidth = minecraft.font.width(name);
+		int nameX = screenWidth / 2 - nameWidth / 2;
+		int nameY = barY - 6;
+		guiGraphics.drawString(minecraft.font, name, nameX + 1, nameY + 1, 0x000000);
+		guiGraphics.drawString(minecraft.font, name, nameX, nameY, 0x0E29BD);
 	}
 }

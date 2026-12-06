@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.model.LightningstoneEastWestSouthNorthDispenserModel;
 import com.woupeolih.toges.entity.summoned.LightningstoneEastWestSouthNorthDispenserEntity;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 @OnlyIn(Dist.CLIENT)
 public class LightningstoneEastWestSouthNorthDispenserEyeLayer<T extends LightningstoneEastWestSouthNorthDispenserEntity, M extends LightningstoneEastWestSouthNorthDispenserModel<T>> extends RenderLayer<T, M> {
     private static final RenderType LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_west_south_north_dispenser/lightningstone_east_west_south_north_dispenser_glow.png"));
+    private static final RenderType REDSTONE_LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_west_south_north_dispenser/redstone_east_west_south_north_dispenser_glow.png"));
     public LightningstoneEastWestSouthNorthDispenserEyeLayer(RenderLayerParent<T, M> p_117507_) {
         super(p_117507_);
     }
@@ -26,5 +28,9 @@ public class LightningstoneEastWestSouthNorthDispenserEyeLayer<T extends Lightni
     }
 
     public RenderType renderType(LightningstoneEastWestSouthNorthDispenserEntity entity) {
+        String string = ChatFormatting.stripFormatting(entity.getName().getString());
+        if ("红石东西南北发射器".equals(string) || "Redstone East West South North Dispenser".equals(string)) {
+            return REDSTONE_LIGHT_EYE;
+        }
     return LIGHT_EYE;}
 }

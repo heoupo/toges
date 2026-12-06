@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
@@ -27,6 +28,7 @@ public class ChuckleVanguardRenderer extends MobRenderer<ChuckleVanguardEntity, 
 	public ChuckleVanguardRenderer(EntityRendererProvider.Context context, ModelLayerLocation p_174383_, ModelLayerLocation p_174384_, ModelLayerLocation p_174385_) {
 		super(context, new ChuckleVanguardModel<>(context.bakeLayer(p_174383_)), 0.5F);
 		this.addLayer(new ShieldLayer(this,context.getModelSet(), SHIELD_LOCATION));
+		this.addLayer(new CustomHeadLayer(this, context.getModelSet(), 1.0F, 1.0F, 1.0F, context.getItemInHandRenderer()));
 		this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidArmorModel(context.bakeLayer(p_174384_)), new HumanoidArmorModel(context.bakeLayer(p_174385_)), context.getModelManager()));
 		this.addLayer(new HumanItemInHandLayer<>(this, context.getItemInHandRenderer()));
 	}

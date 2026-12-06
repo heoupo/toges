@@ -2,6 +2,8 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
+import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
 import com.woupeolih.toges.init.TogesEntityType;
@@ -59,19 +61,22 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_COOLDOWN = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_TICK = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_USE = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
-	public static final Predicate<LivingEntity> PREY_SELECTOR = (p_289448_) -> {
-		EntityType<?> entitytype = p_289448_.getType();
-		return !(p_289448_ instanceof ChuckleskullEntity || p_289448_ instanceof RotspiteEntity);
+	public final Predicate<LivingEntity> PREY_SELECTOR = (living) -> {
+		EntityType<?> entitytype = living.getType();
+		return !AttackFind.hasMasterServantRelation(this, living);
 	};
 
-	public boolean isAlliedTo(Entity p_33314_) {
-		if (super.isAlliedTo(p_33314_)) {
+	@Override
+	public boolean isAlliedTo(Entity other) {
+		if (super.isAlliedTo(other)) {
 			return true;
-		} else if (p_33314_ instanceof LivingEntity living&& (living instanceof ChuckleskullEntity || living instanceof RotspiteEntity)) {
-			return this.getTeam() == null && p_33314_.getTeam() == null;
-		} else {
-			return false;
 		}
+
+		if (other instanceof LivingEntity living) {
+			return AttackFind.hasMasterServantRelation(this, living);
+		}
+
+		return false;
 	}
 	//百分比
 	public boolean ThasPercentageDamage() {
@@ -346,7 +351,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	public void tick() {
 		super.tick();
 		if (!level().isClientSide() && getTBossMusic() != null) {
-			if (!isSilent() && this.isAlive()) {
+			if (!isSilent() && this.isAlive() && this.TIsInCombat()) {
 				this.level().broadcastEntityEvent(this, (byte)67);
 			}
 			else {

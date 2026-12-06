@@ -82,6 +82,15 @@ public class RotspiteModel<T extends RotspiteEntity> extends AnimHumanoidModel<T
 		}
 		this.animate(t.idleAnimationState, TogeAnimation.IDLE, f3);
 		this.animate(t.attackAnimationState, RotspiteAnimation.ATTACK, f3);
+		//骑乘
+		if (this.riding) {
+			this.rightLeg.xRot = -1.4137167F;
+			this.rightLeg.yRot = ((float)Math.PI / 10F);
+			this.rightLeg.zRot = 0.07853982F;
+			this.leftLeg.xRot = -1.4137167F;
+			this.leftLeg.yRot = (-(float)Math.PI / 10F);
+			this.leftLeg.zRot = -0.07853982F;
+		}
 	}
 
 	private void animateHeadLookTarget(float p_233517_, float p_233518_) {

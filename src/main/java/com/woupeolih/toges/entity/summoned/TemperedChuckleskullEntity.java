@@ -53,24 +53,23 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-public abstract class TemperedChuckleskullEntity extends MagicSummonedEntity implements RangedAttackMob {
+public class TemperedChuckleskullEntity extends MagicSummonedEntity implements RangedAttackMob {
     public AnimationState startAnimationState = new AnimationState();
     public AnimationState idleAnimationState = new AnimationState();
     public AnimationState attackAnimationState = new AnimationState();
     public AnimationState idleBowRightAnimationState = new AnimationState();
     public AnimationState idleBowLeftAnimationState = new AnimationState();
-    private static final EntityDataAccessor<Integer> ANIM_STATE = SynchedEntityData.defineId(TemperedChuckleskullEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ANIM_TICK = SynchedEntityData.defineId(TemperedChuckleskullEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> NORMAL = SynchedEntityData.defineId(TemperedChuckleskullEntity.class, EntityDataSerializers.BOOLEAN);
     private Goal bowGoal;
     private Goal meleeGoal;
 
-    protected TemperedChuckleskullEntity(EntityType<? extends TemperedChuckleskullEntity> p_32133_, Level p_32134_) {
+    public TemperedChuckleskullEntity(EntityType<? extends TemperedChuckleskullEntity> p_32133_, Level p_32134_) {
         super(p_32133_, p_32134_);
         this.reassessWeaponGoal();
     }
 
     protected void registerGoals() {
+        super.registerGoals();
         this.goalSelector.addGoal(2, new RestrictSunGoal(this));
         this.goalSelector.addGoal(3, new FleeSunGoal(this, (double)1.0F));
         this.goalSelector.addGoal(3, new AvoidEntityGoal(this, Wolf.class, 6.0F, (double)1.0F, 1.2));
@@ -135,14 +134,6 @@ public abstract class TemperedChuckleskullEntity extends MagicSummonedEntity imp
         }
 
         super.aiStep();
-        if (!this.level().isClientSide()) {
-            this.setAnimTick(Math.max(-1, this.getAnimTick() - 1));
-        }
-        if (this.getAnimTick() == 0) {
-            if (!this.level().isClientSide()) {
-                this.setAnimationState(0);
-            }
-        }
         //
         if (this.isAggressive()) {
             InteractionHand hand = ProjectileUtil.getWeaponHoldingHand(
@@ -300,18 +291,6 @@ public abstract class TemperedChuckleskullEntity extends MagicSummonedEntity imp
         this.setNormal(component != null && component.getString().equals("Normal"));
     }
     //动画
-    public void setAnimTick(int n){
-        this.getEntityData().set(ANIM_TICK, n);
-    }
-    public int getAnimTick(){
-        return this.getEntityData().get(ANIM_TICK);
-    }
-    public void setAnimationState(String input) {
-        this.setAnimationState(this.getAnimationState(input));
-    }
-    public void setAnimationState(int id) {
-        this.entityData.set(ANIM_STATE, id);
-    }
     public int getAnimationState(String animation) {
         if (Objects.equals(animation, "start")){
             return 1;
@@ -330,18 +309,6 @@ public abstract class TemperedChuckleskullEntity extends MagicSummonedEntity imp
         list.add(this.idleBowRightAnimationState);
         list.add(this.idleBowLeftAnimationState);
         return list;
-    }
-    public void stopMostAnimation(AnimationState exception){
-        for (AnimationState state : this.getAllAnimations()){
-            if (state != exception) {
-                state.stop();
-            }
-        }
-    }
-    public void stopAllAnimation(){
-        for (AnimationState state : this.getAllAnimations()){
-            state.stop();
-        }
     }
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -372,21 +339,17 @@ public abstract class TemperedChuckleskullEntity extends MagicSummonedEntity imp
     @Override
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("AnimTick", this.getAnimTick());
         compoundTag.putBoolean("Normal", this.isNormal());
     }
     @Override
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        this.setAnimTick(compoundTag.getInt("AnimTick"));
         this.setNormal(compoundTag.getBoolean("Normal"));
         this.reassessWeaponGoal();
     }
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.getEntityData().define(ANIM_STATE, 0);
-        this.getEntityData().define(ANIM_TICK, 0);
         this.getEntityData().define(NORMAL, false);
     }
     public void setItemSlot(EquipmentSlot p_32138_, ItemStack p_32139_) {
