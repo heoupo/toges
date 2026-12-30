@@ -3,7 +3,6 @@ package com.woupeolih.toges.entity.boss.toge;
 import com.google.common.collect.Maps;
 import com.woupeolih.toges.client.sound.BossMusicPlayer;
 import com.woupeolih.toges.config.TogesConfig;
-import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.boss.in.IBossEntity;
 import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.event.ArmorEvent;
@@ -53,7 +52,6 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
-import java.util.UUID;
 
 public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity , IBossEntity {
 	private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.BLUE, false);
@@ -219,8 +217,6 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	public int startTick;
 	public int talk;
 	public int talkTick;
-	@Nullable
-	private UUID lastEastBeastEasterEggTarget;
 	private boolean breedingEasterEggSpoken;
 	public int hurtAboutTick;
 	public boolean isFight;
@@ -265,36 +261,28 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		this.bossEvent.update();
 		this.heal(0.01f);
 		this.hurtAboutTick = Math.max(0, this.hurtAboutTick - 1);
-		if (!this.level().isClientSide()) {
-			this.updateEasterEggSpeech();
-		}
-	}
-
-	private void updateEasterEggSpeech() {
-		if (!this.isAlive()) {
-			return;
-		}
-
-		LivingEntity target = this.getTarget();
-		if (target instanceof LightningstoneEastBeastEntity eastBeast
-				&& !eastBeast.getUUID().equals(this.lastEastBeastEasterEggTarget)) {
-			this.lastEastBeastEasterEggTarget = eastBeast.getUUID();
-			if (this.getRandom().nextFloat() < 0.20F) {
-				this.speakEasterEgg("talk.toges.easter_egg_east_beast");
-			}
-		}
-
-		if (this.isInLove()) {
-			if (!this.breedingEasterEggSpoken) {
-				this.breedingEasterEggSpoken = true;
-				this.speakEasterEgg("talk.toges.easter_egg_breeding");
-			}
-		} else {
+		if (!this.isInLove()) {
 			this.breedingEasterEggSpoken = false;
 		}
 	}
 
-	private void speakEasterEgg(String translationKey) {
+	/**
+	 * Says the breeding easter egg immediately before the mating explosion, at most once
+	 * per love episode (BreedGoal can call getBreedOffspring repeatedly while in love).
+	 */
+	protected void speakBreedingEasterEgg() {
+		if (this.breedingEasterEggSpoken || !this.isInLove()) {
+			return;
+		}
+		this.breedingEasterEggSpoken = true;
+		this.speakEasterEgg("talk.toges.easter_egg_breeding");
+	}
+
+	/**
+	 * Broadcasts a shared easter-egg line to nearby players using the existing talk style.
+	 * The variant-specific triggers live in TogeEntity and TogeNecromancerEntity.
+	 */
+	protected void speakEasterEgg(String translationKey) {
 		Component message = Component.translatable(translationKey, this.getName()).withStyle(ChatFormatting.DARK_PURPLE);
 		// Give the easter egg some room before TogeEntity's regular talk loop speaks again.
 		this.talkTick = Math.max(this.talkTick, 120);

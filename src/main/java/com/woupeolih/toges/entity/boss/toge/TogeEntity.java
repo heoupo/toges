@@ -2,6 +2,7 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
@@ -285,6 +286,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		this.speakBreedingEasterEgg();
 		this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		this.level().explode(ageableMob, ageableMob.getX(), ageableMob.getY(), ageableMob.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		return null;
@@ -411,9 +413,15 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 					double z = this.getZ();
 					AABB area = new AABB(x - 64, y - 64, z - 64, x + 64, y + 64, z + 64);
 					List<ServerPlayer> nearbyPlayers = level().getEntitiesOfClass(ServerPlayer.class, area);
+					String speechKey = "talk.toges.toge_" + (talk + 1);
+					if (this.getTarget() instanceof LightningstoneEastBeastEntity eastBeast && eastBeast.isAlive()
+							&& this.getRandom().nextFloat() < 0.20F) {
+						speechKey = "talk.toges.easter_egg_east_beast";
+					}
+					Component speech = Component.translatable(speechKey, this.getName()).withStyle(ChatFormatting.DARK_PURPLE);
 					for (Player player : nearbyPlayers) {
-						player.sendSystemMessage(Component.translatable("talk.toges.toge_" + (talk + 1), this.getName()).withStyle(ChatFormatting.DARK_PURPLE));
-						player.displayClientMessage(Component.translatable("talk.toges.toge_" + (talk + 1), this.getName()).withStyle(ChatFormatting.DARK_PURPLE), true);
+						player.sendSystemMessage(speech);
+						player.displayClientMessage(speech, true);
 					}
 					this.talkTick = 120;
 					this.talk ++;

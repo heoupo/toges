@@ -2,6 +2,7 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
@@ -293,6 +294,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		this.speakBreedingEasterEgg();
 		this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		this.level().explode(ageableMob, ageableMob.getX(), ageableMob.getY(), ageableMob.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		return null;
@@ -364,6 +366,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	public void aiStep() {
 		super.aiStep();
 		if (!this.level().isClientSide) {
+			this.updateEastBeastEasterEgg();
 			this.updatePersistentAnger((ServerLevel) this.level(), true);
 		}
 		//
@@ -430,6 +433,25 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		this.idleAnimationState.startIfStopped(this.tickCount);
 	}
 	//法术前提
+	/**
+	 * The Necromancer variant calls out the East Beast once per engagement. It may speak
+	 * again only after disengaging / losing that target, or after that East Beast dies.
+	 */
+	private void updateEastBeastEasterEgg() {
+		if (!this.isAlive()) {
+			return;
+		}
+		LivingEntity target = this.getTarget();
+		if (target instanceof LightningstoneEastBeastEntity eastBeast && eastBeast.isAlive()) {
+			if (!eastBeast.getUUID().equals(this.eastBeastEasterEggSpokenFor)) {
+				this.eastBeastEasterEggSpokenFor = eastBeast.getUUID();
+				this.speakEasterEgg("talk.toges.easter_egg_east_beast");
+			}
+		} else {
+			this.eastBeastEasterEggSpokenFor = null;
+		}
+	}
+
 	public boolean spellNeed(float min, float max, int time) {
 		return !this.specialAction() && this.isAlive() && !this.isNoAi() && this.getAttackTick() <= 0 && this.getTarget() != null && this.getTarget().isAlive()
 				&& this.getTarget().distanceTo(this) > min && this.getTarget().distanceTo(this) < max
@@ -522,6 +544,8 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
 	private int remainingPersistentAngerTime;
 	private UUID persistentAngerTarget;
+	@Nullable
+	private UUID eastBeastEasterEggSpokenFor;
 
 	@Override
 	public void startPersistentAngerTimer() {
