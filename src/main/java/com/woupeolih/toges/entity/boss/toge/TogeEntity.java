@@ -221,21 +221,13 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		this.entityData.set(ANIM_STATE, id);
 	}
 	public int getAnimationState(String animation) {
-		if (Objects.equals(animation, "start")){
-			return 1;
-		}
-		else if (Objects.equals(animation, "attack1")){
-			return 2;
-		}
-		else if (Objects.equals(animation, "attack2")){
-			return 3;
-		}
-		else if (Objects.equals(animation, "dead")){
-			return 4;
-		}
-		else {
-			return 0;
-		}
+        return switch (animation) {
+            case "start" -> 1;
+            case "attack1" -> 2;
+            case "attack2" -> 3;
+            case "dead" -> 4;
+            case null, default -> 0;
+        };
 	}
 	public List<AnimationState> getAllAnimations(){
 		List<AnimationState> list = new ArrayList<>();
