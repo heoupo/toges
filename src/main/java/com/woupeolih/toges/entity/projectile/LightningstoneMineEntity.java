@@ -141,12 +141,14 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
         AABB ownBox = this.getBoundingBox();
         Vec3 center = ownBox.getCenter();
 
+        // Trigger only inside the mine's own vertical band: either a same-plane horizontal
+        // circle trigger, or direct collision with the mine's bounding box.
         AABB searchBox = new AABB(
                 center.x - radius,
-                this.level().getMinBuildHeight(),
+                ownBox.minY,
                 center.z - radius,
                 center.x + radius,
-                this.level().getMaxBuildHeight(),
+                ownBox.maxY,
                 center.z + radius
         );
 
@@ -163,7 +165,9 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
             Vec3 targetCenter = target.getBoundingBox().getCenter();
             double dx = targetCenter.x - center.x;
             double dz = targetCenter.z - center.z;
-            boolean inHorizontalCircle = dx * dx + dz * dz <= radiusSqr;
+            boolean samePlane = target.getBoundingBox().maxY > ownBox.minY
+                    && target.getBoundingBox().minY < ownBox.maxY;
+            boolean inHorizontalCircle = samePlane && dx * dx + dz * dz <= radiusSqr;
 
             if (collides || inHorizontalCircle) {
                 this.explodeLikeHeadball();

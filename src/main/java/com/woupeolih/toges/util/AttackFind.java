@@ -22,6 +22,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
+import java.util.Objects;
+
 public class AttackFind {
     //伤害类型
     public static DamageSource findDamageType(Entity entity, ResourceKey<DamageType> damageTypeResourceKey) {
@@ -214,13 +216,13 @@ public class AttackFind {
         if (livingEntity instanceof Player player && livingEntity2 instanceof Player player2 && !(player2.canHarmPlayer(player))) {
             return false;
         }
-        if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null && (ownableTarget.getOwner() == mob || ownableTarget.getOwner() == ownable.getOwner() || ownableTarget.getOwnerUUID() == ownable.getOwnerUUID() || ownableTarget.getOwnerUUID() == mob.getUUID())) {
+        if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null && (ownableTarget.getOwner() == mob || ownableTarget.getOwner() == ownable.getOwner() || Objects.equals(ownableTarget.getOwnerUUID(), ownable.getOwnerUUID()) || Objects.equals(ownableTarget.getOwnerUUID(), mob.getUUID()))) {
             return false;
         }
         if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null && (ownableTarget.getOwner().isAlliedTo(livingEntity2) || ownableTarget.getOwner().isAlliedTo(mob))) {
             return false;
         }
-        return !livingEntity.isAlliedTo(livingEntity2) && !livingEntity.isAlliedTo(livingEntity2);
+        return !livingEntity.isAlliedTo(livingEntity2) && !livingEntity.isAlliedTo(mob);
     }
 
 }

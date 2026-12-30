@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.*;
@@ -59,6 +60,40 @@ public class BossBarEvent {
 	private static final Map<UUID, Component> CACHED_DESC = new HashMap<>();
 	private static final Map<UUID, Integer> CURRENT_DESC_INDEX = new HashMap<>();
 	private static final Random RANDOM = new Random();
+	private static int cacheCleanupTicker = 0;
+
+	/**
+	 * Keep a dying boss's entry until the entity is actually removed, then drop its cached
+	 * description state as well as the boss reference. The visible boss bar itself is removed
+	 * by the server when the entity stops being tracked, so this only cleans client caches.
+	 */
+	@SubscribeEvent
+	public static void onClientTick(ClientTickEvent.Post event) {
+		if (++cacheCleanupTicker < 20) {
+			return;
+		}
+		cacheCleanupTicker = 0;
+
+		if (Minecraft.getInstance().level == null) {
+			BOSSES.clear();
+			LAST_DESC_CHANGE.clear();
+			CACHED_DESC.clear();
+			CURRENT_DESC_INDEX.clear();
+			return;
+		}
+
+		Set<UUID> activeBossIds = new HashSet<>();
+		BOSSES.removeIf(boss -> {
+			if (boss.isRemoved()) {
+				return true;
+			}
+			activeBossIds.add(boss.getUUID());
+			return false;
+		});
+		LAST_DESC_CHANGE.keySet().retainAll(activeBossIds);
+		CACHED_DESC.keySet().retainAll(activeBossIds);
+		CURRENT_DESC_INDEX.keySet().retainAll(activeBossIds);
+	}
 
 	@SubscribeEvent
 	public static void onRenderBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {

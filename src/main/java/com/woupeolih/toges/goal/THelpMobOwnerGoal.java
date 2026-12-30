@@ -46,7 +46,7 @@ public class THelpMobOwnerGoal extends NearestAttackableTargetGoal<LivingEntity>
                     Mob var8 = this.mob;
                     if (var8 instanceof OwnableEntity) {
                         OwnableEntity ownable = (OwnableEntity)var8;
-                        if (mobOwner.getUUID() == ownable.getOwnerUUID() && !(this.mob.distanceToSqr(mobOwner) > d) && this.mob.getTarget() == null) {
+                        if (mobOwner.getUUID().equals(ownable.getOwnerUUID()) && !(this.mob.distanceToSqr(mobOwner) > d) && this.mob.getTarget() == null) {
                             if (mobOwner.getTarget() != null && this.mob.canAttack(mobOwner.getTarget()) && this.mob.canAttackType(mobOwner.getTarget().getType())) {
                                 if (!mobOwner.getTarget().isAlliedTo(this.mob) && !mobOwner.getTarget().isAlliedTo(mobOwner)) {
                                     this.attack = mobOwner.getTarget();

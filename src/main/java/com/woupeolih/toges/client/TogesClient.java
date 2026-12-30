@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -21,6 +22,7 @@ public final class TogesClient {
     private static float currentShakeIntensity = 0f;
 
     public static void register(IEventBus modBus) {
+        NeoForge.EVENT_BUS.addListener(TogesClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(TogesClient::onComputeCameraAngles);
         NeoForge.EVENT_BUS.addListener(TogesClient::onRenderLevelStage);
     }
@@ -36,9 +38,14 @@ public final class TogesClient {
         }
     }
 
-    private static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+    private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) {
+            LAST_SHAKE_TRIGGER.clear();
+            localShakeUntilMs = 0L;
+            currentShakeIntensity = 0f;
+            return;
+        }
 
         Player player = mc.player;
         long now = System.currentTimeMillis();
@@ -64,7 +71,13 @@ public final class TogesClient {
 
         LAST_SHAKE_TRIGGER.clear();
         LAST_SHAKE_TRIGGER.putAll(current);
+    }
 
+    private static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+
+        long now = System.currentTimeMillis();
         if (localShakeUntilMs > now && currentShakeIntensity > 0f) {
             float yawOffset   = (float)(Math.random() - 0.5) * 2.0f * currentShakeIntensity;
             float pitchOffset = (float)(Math.random() - 0.5) * 2.0f * currentShakeIntensity;

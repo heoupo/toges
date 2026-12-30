@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,6 +23,12 @@ import java.util.UUID;
 @EventBusSubscriber(modid = Toges.MODID)
 public class EffectEvent {
     private static final Set<UUID> PENDING_LIGHTNINGSTONE_CHARGE_DOWNGRADE = new HashSet<>();
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        PENDING_LIGHTNINGSTONE_CHARGE_DOWNGRADE.remove(event.getEntity().getUUID());
+    }
+
     @SubscribeEvent
     public static void LightningstoneEastChargeVictimHurtEvent(LivingDamageEvent.Pre event) {
         DamageSource src = event.getSource();

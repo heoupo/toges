@@ -399,8 +399,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	private List<Entity> findEntitiesOnRay(Vec3 start, Vec3 end, LivingEntity caster) {
-		List<Entity> result = new ArrayList<>();
-		HitResultContext hitContext = new HitResultContext(start, end);
+		List<RayHit> hits = new ArrayList<>();
 		List<Entity> allEntities = this.level().getEntities(
 				caster,
 				new AABB(start, end).inflate(2.5),
@@ -410,12 +409,15 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 			AABB entityBox = entity.getBoundingBox().inflate(2.5f);
 			Optional<Vec3> hitPoint = entityBox.clip(start, end);
 			if (hitPoint.isPresent()) {
-				result.add(entity);
-				hitContext.addHit(entity, hitPoint.get());
+				hits.add(new RayHit(entity, start.distanceToSqr(hitPoint.get())));
 			}
 		}
-		hitContext.sortByDistance();
-		return hitContext.getEntities();
+		hits.sort(Comparator.comparingDouble(RayHit::distanceSqr));
+		List<Entity> sorted = new ArrayList<>(hits.size());
+		for (RayHit hit : hits) {
+			sorted.add(hit.entity());
+		}
+		return sorted;
 	}
 
 	@Nullable
@@ -441,28 +443,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 		return 7.5F * getBeamScaleAdd();
 	}
 
-	private static class HitResultContext {
-		private final Vec3 start;
-		private final Map<Entity, Vec3> hits = new HashMap<>();
-		private final Map<Entity, Double> distances = new HashMap<>();
-
-		public HitResultContext(Vec3 start, Vec3 end) {
-			this.start = start;
-		}
-
-		public void addHit(Entity entity, Vec3 hitPoint) {
-			hits.put(entity, hitPoint);
-			distances.put(entity, start.distanceTo(hitPoint));
-		}
-
-		public void sortByDistance() {
-		}
-
-		public List<Entity> getEntities() {
-			List<Entity> sorted = new ArrayList<>(hits.keySet());
-			sorted.sort(Comparator.comparingDouble(e -> distances.get(e)));
-			return sorted;
-		}
+	private record RayHit(Entity entity, double distanceSqr) {
 	}
 
 	@Override

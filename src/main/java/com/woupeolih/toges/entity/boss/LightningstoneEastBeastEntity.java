@@ -534,6 +534,16 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
             this.setToSleepCooldown(3000);
             this.setAnimationState("wake_up");
         }
+        // Melee windups must keep getYRot() on the target too. The look/body controls can
+        // visually rotate while stationary without updating getYRot(), but exHurt() and the
+        // electricity rings place their hit areas from getYRot(); otherwise the slam lands
+        // in front of the old facing instead of where the model is looking.
+        if (!this.level().isClientSide() && target != null && this.isAlive()
+                && this.getAttackTick() > 0
+                && (this.getAttackUse() == 1 || this.getAttackUse() == 2)) {
+            this.getLookControl().setLookAt(target, 360.0f, 360.0f);
+            this.lookAt(target, 360.0f, 360.0f);
+        }
         //技能触发
         if (!this.isSleeping()&&this.getWakeTick()<=0&&this.isAlive()&&target != null && !this.isNoAi() && this.getSkillCooldown() <= 0 && this.getAttackTick() <= 0&& !this.getAttackBoundingBox().intersects(target.getBoundingBox())) {
             if (!this.level().isClientSide()) {
