@@ -17,9 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 public abstract class SigmaPigArmor extends ArmorItem {
-	/** Durability multiplier per armor slot, indexed by EquipmentSlot#getIndex (feet, legs, chest, head). */
 	private static final int[] DURABILITY_PER_SLOT = new int[]{7, 6, 5, 10};
-	/** Defense points per armor slot, indexed by EquipmentSlot#getIndex (feet, legs, chest, head). */
 	private static final int[] DEFENSE_PER_SLOT = new int[]{3, 5, 7, 2};
 	private static final int DURABILITY_MULTIPLIER = 25;
 

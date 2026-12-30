@@ -61,12 +61,6 @@ public class TogesWorldTeleporter {
 		this.entityEnterPos = entityEnterPos;
 	}
 
-	/**
-	 * Builds the 1.21.1 {@link DimensionTransition} that sends {@code entity} through the Toges portal at
-	 * {@code entityEnterPos} into {@code destinationLevel}. The actual entity move is performed by
-	 * {@link Entity#changeDimension(DimensionTransition)}, which also handles server players, passengers and
-	 * post-transition effects (sound, portal ticket, ...).
-	 */
 	@Nullable
 	public static DimensionTransition getPortalDestination(ServerLevel destinationLevel, Entity entity, BlockPos entityEnterPos) {
 		return new TogesWorldTeleporter(destinationLevel, entityEnterPos).getPortalDestination(entity);

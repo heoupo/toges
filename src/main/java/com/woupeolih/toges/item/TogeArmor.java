@@ -17,9 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 public abstract class TogeArmor extends ArmorItem {
-	/** Durability multiplier per armor slot, indexed by EquipmentSlot#getIndex (feet, legs, chest, head). */
 	private static final int[] DURABILITY_PER_SLOT = new int[]{10, 6, 5, 16};
-	/** Defense points per armor slot, indexed by EquipmentSlot#getIndex (feet, legs, chest, head). */
 	private static final int[] DEFENSE_PER_SLOT = new int[]{10, 5, 7, 10};
 	private static final int DURABILITY_MULTIPLIER = 187;
 

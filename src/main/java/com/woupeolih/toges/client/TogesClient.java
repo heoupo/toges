@@ -27,11 +27,6 @@ public final class TogesClient {
         NeoForge.EVENT_BUS.addListener(TogesClient::onRenderLevelStage);
     }
 
-    /**
-     * The shockwave particle render type sets additive blending in begin(), and 1.21.1's
-     * ParticleRenderType has no end() callback. Restore vanilla's blend function right after
-     * particles are drawn so other world-rendering stages do not inherit additive blending.
-     */
     private static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             RenderSystem.defaultBlendFunc();
