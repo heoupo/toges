@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkullBlockRendererMixin {
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void injectNewSkullType(CallbackInfo ci) {
-        SkullBlockRenderer.SKIN_BY_TYPE.put(ABaseBlock.Types.CHUCKLESKULL, new ResourceLocation(Toges.MODID, "textures/entity/chuckleskull_skull.png"));
-        SkullBlockRenderer.SKIN_BY_TYPE.put(ABaseBlock.Types.TOGE, new ResourceLocation(Toges.MODID, "textures/entity/toge.png"));
+        SkullBlockRenderer.SKIN_BY_TYPE.put(ABaseBlock.Types.CHUCKLESKULL, ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/chuckleskull_skull.png"));
+        SkullBlockRenderer.SKIN_BY_TYPE.put(ABaseBlock.Types.TOGE, ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/toge.png"));
     }
 }

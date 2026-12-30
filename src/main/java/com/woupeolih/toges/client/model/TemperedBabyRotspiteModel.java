@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 
 public class TemperedBabyRotspiteModel<T extends TemperedRotspiteEntity> extends TemperedRotspiteModel<T>{
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "tempered_baby_rotspite"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "tempered_baby_rotspite"), "main");
     public TemperedBabyRotspiteModel(ModelPart root){
     super(root);
 }

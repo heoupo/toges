@@ -1,23 +1,20 @@
 package com.woupeolih.toges.config;
 
-import com.electronwill.nightconfig.core.file.CommentedFileConfig;
-import com.electronwill.nightconfig.core.io.WritingMode;
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.google.common.collect.Lists;
 import com.woupeolih.toges.Toges;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
-import java.io.File;
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = Toges.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = Toges.MODID)
 public final class TogesConfig {
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
     public static final CommonConfig COMMON;
-    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
     public static final ClientConfig CLIENT;
 
     public static boolean EliteBossBarOnlyCombat;
@@ -68,19 +65,12 @@ public final class TogesConfig {
     public static double LightningstoneEastBeastDamageCap;
 
     static {
-        final Pair<CommonConfig, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(CommonConfig::new);
+        final Pair<CommonConfig, ModConfigSpec> pair = new ModConfigSpec.Builder().configure(CommonConfig::new);
         COMMON = pair.getLeft();
         COMMON_SPEC = pair.getRight();
-        final Pair<ClientConfig, ForgeConfigSpec> pair1 = new ForgeConfigSpec.Builder().configure(ClientConfig::new);
+        final Pair<ClientConfig, ModConfigSpec> pair1 = new ModConfigSpec.Builder().configure(ClientConfig::new);
         CLIENT = pair1.getLeft();
         CLIENT_SPEC = pair1.getRight();
-    }
-
-    public static void loadConfig(ForgeConfigSpec config, String path) {
-        final CommentedFileConfig file = CommentedFileConfig.builder(new File(path)).sync().autosave()
-                .writingMode(WritingMode.REPLACE).build();
-        file.load();
-        config.setConfig(file);
     }
 
     public static void bakeCommonConfig() {
@@ -142,7 +132,11 @@ public final class TogesConfig {
     }
 
     @SubscribeEvent
-    public static void onModConfigEvent(final ModConfigEvent.Loading configEvent) {
+    public static void onModConfigEvent(final ModConfigEvent configEvent) {
+        // Loading and Reloading both provide valid config values; Unloading does not.
+        if (configEvent instanceof ModConfigEvent.Unloading) {
+            return;
+        }
         if (configEvent.getConfig().getSpec() == TogesConfig.COMMON_SPEC) {
             bakeCommonConfig();
         } else if (configEvent.getConfig().getSpec() == TogesConfig.CLIENT_SPEC) {
@@ -151,56 +145,56 @@ public final class TogesConfig {
     }
 
     public static class CommonConfig {
-        public final ForgeConfigSpec.BooleanValue EliteBossBarOnlyCombat;
-        public final ForgeConfigSpec.ConfigValue<List<String>> EliteCanHasBossBar;
+        public final ModConfigSpec.BooleanValue EliteBossBarOnlyCombat;
+        public final ModConfigSpec.ConfigValue<List<String>> EliteCanHasBossBar;
 //物品
-        public final ForgeConfigSpec.DoubleValue TOGEHelmetDamageCap;
-        public final ForgeConfigSpec.DoubleValue TOGEStavesDamage;
-        public final ForgeConfigSpec.DoubleValue TOGEStavesPercentageDamage;
-        public final ForgeConfigSpec.DoubleValue LightningstoneBeamDispenserDamagePerTick;
+        public final ModConfigSpec.DoubleValue TOGEHelmetDamageCap;
+        public final ModConfigSpec.DoubleValue TOGEStavesDamage;
+        public final ModConfigSpec.DoubleValue TOGEStavesPercentageDamage;
+        public final ModConfigSpec.DoubleValue LightningstoneBeamDispenserDamagePerTick;
 
-        public final ForgeConfigSpec.BooleanValue BossBaseAttributeCanUseConfig;
-        public final ForgeConfigSpec.ConfigValue<List<String>> BossHasPercentageDamage;
-        public final ForgeConfigSpec.ConfigValue<List<String>> BossHasDamageCap;
+        public final ModConfigSpec.BooleanValue BossBaseAttributeCanUseConfig;
+        public final ModConfigSpec.ConfigValue<List<String>> BossHasPercentageDamage;
+        public final ModConfigSpec.ConfigValue<List<String>> BossHasDamageCap;
 
     //无敌宇宙领主
-        public final ForgeConfigSpec.DoubleValue TOGEMaxHealth;
-        public final ForgeConfigSpec.DoubleValue TOGEMeleeDamage;
-        public final ForgeConfigSpec.DoubleValue TOGEArmor;
-        public final ForgeConfigSpec.DoubleValue TOGEMovementSpeed;
-        public final ForgeConfigSpec.DoubleValue TOGEAttackKnockback;
-        public final ForgeConfigSpec.DoubleValue TOGEKnockbackResistance;
-        public final ForgeConfigSpec.DoubleValue TOGEAttackPercentage;
-        public final ForgeConfigSpec.DoubleValue TOGEDamageCap;
-        public final ForgeConfigSpec.DoubleValue TOGEAttackByPlayerMinDamage;
-        public final ForgeConfigSpec.DoubleValue TOGEAttackByPlayerMultiplier;
+        public final ModConfigSpec.DoubleValue TOGEMaxHealth;
+        public final ModConfigSpec.DoubleValue TOGEMeleeDamage;
+        public final ModConfigSpec.DoubleValue TOGEArmor;
+        public final ModConfigSpec.DoubleValue TOGEMovementSpeed;
+        public final ModConfigSpec.DoubleValue TOGEAttackKnockback;
+        public final ModConfigSpec.DoubleValue TOGEKnockbackResistance;
+        public final ModConfigSpec.DoubleValue TOGEAttackPercentage;
+        public final ModConfigSpec.DoubleValue TOGEDamageCap;
+        public final ModConfigSpec.DoubleValue TOGEAttackByPlayerMinDamage;
+        public final ModConfigSpec.DoubleValue TOGEAttackByPlayerMultiplier;
 
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerMaxHealth;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerMeleeDamage;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerArmor;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerMovementSpeed;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackKnockback;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerKnockbackResistance;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerBulletDamage;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackPercentage;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerDamageCap;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMinDamage;
-        public final ForgeConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMultiplier;
+        public final ModConfigSpec.DoubleValue TOGENecromancerMaxHealth;
+        public final ModConfigSpec.DoubleValue TOGENecromancerMeleeDamage;
+        public final ModConfigSpec.DoubleValue TOGENecromancerArmor;
+        public final ModConfigSpec.DoubleValue TOGENecromancerMovementSpeed;
+        public final ModConfigSpec.DoubleValue TOGENecromancerAttackKnockback;
+        public final ModConfigSpec.DoubleValue TOGENecromancerKnockbackResistance;
+        public final ModConfigSpec.DoubleValue TOGENecromancerBulletDamage;
+        public final ModConfigSpec.DoubleValue TOGENecromancerAttackPercentage;
+        public final ModConfigSpec.DoubleValue TOGENecromancerDamageCap;
+        public final ModConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMinDamage;
+        public final ModConfigSpec.DoubleValue TOGENecromancerAttackByPlayerMultiplier;
 
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMaxHealth;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMeleeDamage;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastArmor;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastArmorToughness;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastMovementSpeed;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastAttackKnockback;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastKnockbackResistance;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastElectricityRingDamage;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastRollingEastLightningstoneDamage;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastAttackPercentage;
-        public final ForgeConfigSpec.DoubleValue LightningstoneEastBeastDamageCap;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastMaxHealth;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastMeleeDamage;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastArmor;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastArmorToughness;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastMovementSpeed;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastAttackKnockback;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastKnockbackResistance;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastElectricityRingDamage;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastRollingEastLightningstoneDamage;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastAttackPercentage;
+        public final ModConfigSpec.DoubleValue LightningstoneEastBeastDamageCap;
 
 
-        public CommonConfig(ForgeConfigSpec.Builder builder) {
+        public CommonConfig(ModConfigSpec.Builder builder) {
             builder.push(" ");
             builder.pop();
             builder.push("Others");
@@ -314,7 +308,7 @@ public final class TogesConfig {
     }
 
     public static class ClientConfig {
-        public ClientConfig(ForgeConfigSpec.Builder builder) {
+        public ClientConfig(ModConfigSpec.Builder builder) {
         }
     }
 }

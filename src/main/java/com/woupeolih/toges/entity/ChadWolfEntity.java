@@ -6,7 +6,9 @@ import com.woupeolih.toges.init.TogesEntityType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -29,15 +31,15 @@ import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.hoglin.HoglinBase;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.Objects;
 
 public class ChadWolfEntity extends Wolf {
 	public ChadWolfEntity(EntityType<? extends ChadWolfEntity> p_28285_, Level p_28286_) {
@@ -75,7 +77,7 @@ public class ChadWolfEntity extends Wolf {
 				}
 			}
 		});
-		this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F, false));
+		this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F));
 		this.goalSelector.addGoal(7, new BreedGoal(this, 1.0D));
 		this.goalSelector.addGoal(8, new EatGoal());
 		this.goalSelector.addGoal(9, new WaterAvoidingRandomStrollGoal(this, 1.0D));
@@ -129,8 +131,7 @@ public class ChadWolfEntity extends Wolf {
 	}
 	@Override
 	public boolean isFood(ItemStack itemStack) {
-		Item item = itemStack.getItem();
-		return item.isEdible() && itemStack.getFoodProperties(this).isMeat();
+		return itemStack.has(DataComponents.FOOD) && itemStack.is(ItemTags.MEAT);
 	}
 
 	protected SoundEvent getAmbientSound() {
@@ -145,9 +146,9 @@ public class ChadWolfEntity extends Wolf {
 		return TogesEntityType.CHAD_WOLF.get().create(serverLevel);
 	}
 
-	public void setTame(boolean bl) {
-		super.setTame(bl);
-		if (bl) {
+	@Override
+	protected void applyTamingSideEffects() {
+		if (this.isTame()) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(50);
 			this.setHealth(50);
 			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(24f);
@@ -163,15 +164,16 @@ public class ChadWolfEntity extends Wolf {
 			this.getLookControl().setLookAt(this.getTarget(), 360f, 360f);
 			this.lookAt(this.getTarget(), 360f, 360f);
 		}
-		if (this.getMainHandItem().isEdible()) {
+		if (this.getMainHandItem().has(DataComponents.FOOD)) {
 			this.startUsingItem(InteractionHand.MAIN_HAND);
 		}
 	}
-	public ItemStack eat(Level level, ItemStack itemStack) {
-		this.heal(itemStack.getFoodProperties(this) != null ? Objects.requireNonNull(itemStack.getFoodProperties(this)).getNutrition() : 1f);
+	@Override
+	public ItemStack eat(Level level, ItemStack itemStack, FoodProperties foodProperties) {
+		this.heal(foodProperties != null ? foodProperties.nutrition() : 1f);
 		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
 		this.level().broadcastEntityEvent(this, (byte)6);
-		return super.eat(level, itemStack);
+		return super.eat(level, itemStack, foodProperties);
 	}
 	//获得攻击力数值
 	private float getAttackDamage() {
@@ -182,7 +184,7 @@ public class ChadWolfEntity extends Wolf {
 	public InteractionResult interactAt(Player player, Vec3 vec3, InteractionHand interactionHand) {
 		ItemStack itemstack = player.getItemInHand(interactionHand);
 		if(this.getOwner() == player && !player.isSpectator() && this.isTame() && !player.isShiftKeyDown() && (player.onGround() || player.isInWater())) {
-			EquipmentSlot equipmentSlot = Mob.getEquipmentSlotForItem(itemstack);
+			EquipmentSlot equipmentSlot = this.getEquipmentSlotForItem(itemstack);
 			if (itemstack.isEmpty()) {
 				EquipmentSlot equipmentSlot2;
 				EquipmentSlot equipmentSlot3 = this.getClickedSlot(vec3);

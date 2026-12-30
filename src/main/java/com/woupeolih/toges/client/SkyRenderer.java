@@ -17,15 +17,15 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
 public class SkyRenderer {
-    private static final ResourceLocation SUN_LOCATION = new ResourceLocation(Toges.MODID, "textures/environment/toges_sun.png");
-    private static final ResourceLocation MOON_LOCATION = new ResourceLocation(Toges.MODID, "textures/environment/toges_moon.png");
-    private static final ResourceLocation SKY_LOCATION = new ResourceLocation(Toges.MODID, "textures/environment/toges_sky.png");
+    private static final ResourceLocation SUN_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/environment/toges_sun.png");
+    private static final ResourceLocation MOON_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/environment/toges_moon.png");
+    private static final ResourceLocation SKY_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/environment/toges_sky.png");
     private static VertexBuffer starBuffer;
     private static VertexBuffer darkBuffer;
     private static VertexBuffer skyBuffer;
@@ -45,7 +45,7 @@ public class SkyRenderer {
         float f1 = (float)vec3.y;
         float f2 = (float)vec3.z;
         FogRenderer.levelFogColor();
-        BufferBuilder bufferbuilder = Tesselator.getInstance().getBuilder();
+        Tesselator tesselator = Tesselator.getInstance();
         RenderSystem.depthMask(false);
         RenderSystem.setShaderColor(f, f1, f2, 1.0F);
         ShaderInstance shaderinstance = RenderSystem.getShader();
@@ -66,15 +66,15 @@ public class SkyRenderer {
             float f5 = arrf[1];
             float f6 = arrf[2];
             Matrix4f matrix4f = stack.last().pose();
-            bufferbuilder.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-            bufferbuilder.vertex(matrix4f, 0.0F, 100.0F, 0.0F).color(f4, f5, f6, arrf[3]).endVertex();
+            BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
+            bufferbuilder.addVertex(matrix4f, 0.0F, 100.0F, 0.0F).setColor(f4, f5, f6, arrf[3]);
             for(int j = 0; j <= 16; ++j) {
                 float f7 = (float)j * 6.2831855f / 16.0F;
                 float f8 = Mth.sin(f7);
                 float f9 = Mth.cos(f7);
-                bufferbuilder.vertex(matrix4f, f8 * 120.0F, f9 * 120.0F, -f9 * 40.0F * arrf[3]).color(arrf[0], arrf[1], arrf[2], 0.0F).endVertex();
+                bufferbuilder.addVertex(matrix4f, f8 * 120.0F, f9 * 120.0F, -f9 * 40.0F * arrf[3]).setColor(arrf[0], arrf[1], arrf[2], 0.0F);
             }
-            BufferUploader.drawWithShader(bufferbuilder.end());
+            BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
             stack.popPose();
         }
 
@@ -90,12 +90,12 @@ public class SkyRenderer {
         float f11 = 30.0F;
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, SUN_LOCATION);
-        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferbuilder.vertex(matrix4f1, -f11, 100.0F, -f11).uv(0.0F, 0.0F).endVertex();
-        bufferbuilder.vertex(matrix4f1, f11, 100.0F, -f11).uv(1.0F, 0.0F).endVertex();
-        bufferbuilder.vertex(matrix4f1, f11, 100.0F, f11).uv(1.0F, 1.0F).endVertex();
-        bufferbuilder.vertex(matrix4f1, -f11, 100.0F, f11).uv(0.0F, 1.0F).endVertex();
-        BufferUploader.drawWithShader(bufferbuilder.end());
+        BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        bufferbuilder.addVertex(matrix4f1, -f11, 100.0F, -f11).setUv(0.0F, 0.0F);
+        bufferbuilder.addVertex(matrix4f1, f11, 100.0F, -f11).setUv(1.0F, 0.0F);
+        bufferbuilder.addVertex(matrix4f1, f11, 100.0F, f11).setUv(1.0F, 1.0F);
+        bufferbuilder.addVertex(matrix4f1, -f11, 100.0F, f11).setUv(0.0F, 1.0F);
+        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
 
         f11 = 20.0f;
         RenderSystem.setShaderTexture(0, MOON_LOCATION);
@@ -106,12 +106,12 @@ public class SkyRenderer {
         float f14 = (float)(n + 0) / 2.0f;
         float f15 = (float)(n3 + 1) / 4.0f;
         float f16 = (float)(n + 1) / 2.0f;
-        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferbuilder.vertex(matrix4f1, -f11, -100.0f, f11).uv(f15, f16).endVertex();
-        bufferbuilder.vertex(matrix4f1, f11, -100.0f, f11).uv(f12, f16).endVertex();
-        bufferbuilder.vertex(matrix4f1, f11, -100.0f, -f11).uv(f12, f14).endVertex();
-        bufferbuilder.vertex(matrix4f1, -f11, -100.0f, -f11).uv(f15, f14).endVertex();
-        BufferUploader.drawWithShader(bufferbuilder.end());
+        bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        bufferbuilder.addVertex(matrix4f1, -f11, -100.0f, f11).setUv(f15, f16);
+        bufferbuilder.addVertex(matrix4f1, f11, -100.0f, f11).setUv(f12, f16);
+        bufferbuilder.addVertex(matrix4f1, f11, -100.0f, -f11).setUv(f12, f14);
+        bufferbuilder.addVertex(matrix4f1, -f11, -100.0f, -f11).setUv(f15, f14);
+        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
 
         float f13 = level.getStarBrightness(f) * f2;
             RenderSystem.setShaderColor(f13, f13, f13, f13);
@@ -142,59 +142,54 @@ public class SkyRenderer {
 
     public void createStars() {
         Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferbuilder = tesselator.getBuilder();
         RenderSystem.setShader(GameRenderer::getPositionShader);
         if (starBuffer != null) {
             starBuffer.close();
         }
 
         starBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        BufferBuilder.RenderedBuffer renderedBuffer = this.drawStars(bufferbuilder);
+        MeshData meshData = this.drawStars(tesselator);
         starBuffer.bind();
-        starBuffer.upload(renderedBuffer);
+        starBuffer.upload(meshData);
         VertexBuffer.unbind();
     }
     public void createDarkSky() {
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.getBuilder();
         if (darkBuffer != null) {
             darkBuffer.close();
         }
         darkBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        BufferBuilder.RenderedBuffer renderedBuffer = buildSkyDisc(bufferBuilder, -16.0f);
+        MeshData meshData = buildSkyDisc(Tesselator.getInstance(), -16.0f);
         darkBuffer.bind();
-        darkBuffer.upload(renderedBuffer);
+        darkBuffer.upload(meshData);
         VertexBuffer.unbind();
     }
 
     public void createLightSky() {
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.getBuilder();
         if (skyBuffer != null) {
             skyBuffer.close();
         }
         skyBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        BufferBuilder.RenderedBuffer renderedBuffer = buildSkyDisc(bufferBuilder, 16.0f);
+        MeshData meshData = buildSkyDisc(Tesselator.getInstance(), 16.0f);
         skyBuffer.bind();
-        skyBuffer.upload(renderedBuffer);
+        skyBuffer.upload(meshData);
         VertexBuffer.unbind();
     }
 
-    private BufferBuilder.RenderedBuffer buildSkyDisc(BufferBuilder bufferBuilder, float f) {
+    private MeshData buildSkyDisc(Tesselator tesselator, float f) {
         float f2 = Math.signum(f) * 512.0f;
         float f3 = 512.0f;
         RenderSystem.setShader(GameRenderer::getPositionShader);
-        bufferBuilder.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
-        bufferBuilder.vertex(0.0, f, 0.0).endVertex();
+        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
+        bufferBuilder.addVertex(0.0F, f, 0.0F);
         for (int i = -180; i <= 180; i += 45) {
-            bufferBuilder.vertex(f2 * Mth.cos((float)i * 0.017453292f), f, 512.0f * Mth.sin((float)i * 0.017453292f)).endVertex();
+            bufferBuilder.addVertex(f2 * Mth.cos((float)i * 0.017453292f), f, 512.0f * Mth.sin((float)i * 0.017453292f));
         }
-        return bufferBuilder.end();
+        return bufferBuilder.buildOrThrow();
     }
 
-    private BufferBuilder.RenderedBuffer drawStars(BufferBuilder bufferBuilder) {
+    private MeshData drawStars(Tesselator tesselator) {
         RandomSource randomSource = RandomSource.create(10842L);
-        bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         for (int i = 0; i < 1500; ++i) {
             double d = randomSource.nextFloat() * 2.0f - 1.0f;
             double d2 = randomSource.nextFloat() * 2.0f - 1.0f;
@@ -228,9 +223,9 @@ public class SkyRenderer {
                 double d27 = d26 * d10 - d24 * d11;
                 double d28 = d25;
                 double d29 = d24 * d10 + d26 * d11;
-                bufferBuilder.vertex(d6 + d27, d7 + d28, d8 + d29).endVertex();
+                bufferBuilder.addVertex((float)(d6 + d27), (float)(d7 + d28), (float)(d8 + d29));
             }
         }
-        return bufferBuilder.end();
+        return bufferBuilder.buildOrThrow();
     }
 }

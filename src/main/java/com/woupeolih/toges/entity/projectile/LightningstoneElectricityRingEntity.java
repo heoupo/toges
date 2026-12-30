@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -24,7 +25,7 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
     public int life = 0;
 
     public LightningstoneElectricityRingEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-        super(TogesEntityType.LIGHTNINGSTONE_ELECTRICITY_RING.get(), livingEntity, d, d2, d3, level);
+        super(TogesEntityType.LIGHTNINGSTONE_ELECTRICITY_RING.get(), livingEntity, new Vec3(d, d2, d3), level);
         this.spellDamage = spellDamage;
     }
 
@@ -127,7 +128,6 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
         return 5657818;
     }
     public ResourceLocation TextureLocation() {
-        return new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_electricity_ring.png");
+        return ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_electricity_ring.png");
     }
 }
-

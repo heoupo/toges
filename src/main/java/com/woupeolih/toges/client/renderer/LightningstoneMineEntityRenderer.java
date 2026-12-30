@@ -18,14 +18,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 public class LightningstoneMineEntityRenderer extends EntityRenderer<LightningstoneMineEntity> {
 	private final MineModel model;
 	private static final ResourceLocation LOCATION =
-			new ResourceLocation(Toges.MODID, "textures/entity/projectiles/lightningstone_mine.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/lightningstone_mine.png");
 
 	private static final ResourceLocation WHITE =
-			new ResourceLocation(Toges.MODID,"textures/entity/projectiles/ray.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID,"textures/entity/projectiles/ray.png");
 
 	private static final int SPHERE_R = 0xB3;
 	private static final int SPHERE_G = 0xB3;
@@ -47,7 +48,7 @@ public class LightningstoneMineEntityRenderer extends EntityRenderer<Lightningst
 			poseStack.scale(0.0F, 0.0F, 0.0F);
 		}
 		else {poseStack.scale(1.0F, 1.2F, 1.0F);}
-		model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+		model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
 		poseStack.popPose();
 
 		// 爆炸动画：绘制与头球爆炸相近的光球，但颜色为 #B3B3FF
@@ -145,13 +146,13 @@ public class LightningstoneMineEntityRenderer extends EntityRenderer<Lightningst
 	private void addVertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normalMat,
 						   float x, float y, float z, int r, int g, int b, int a,
 						   float u, float v, Vec3 normal) {
-		consumer.vertex(matrix, x, y, z)
-				.color(r, g, b, a)
-				.uv(u, v)
-				.overlayCoords(OverlayTexture.NO_OVERLAY)
-				.uv2(0xF000F0) // 全亮
-				.normal(normalMat, (float) normal.x, (float) normal.y, (float) normal.z)
-				.endVertex();
+		Vector3f transformedNormal = normalMat.transform(new Vector3f((float) normal.x, (float) normal.y, (float) normal.z));
+		consumer.addVertex(matrix, x, y, z)
+				.setColor(r, g, b, a)
+				.setUv(u, v)
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(0xF000F0) // 全亮
+				.setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
 	}
 
 	@Override

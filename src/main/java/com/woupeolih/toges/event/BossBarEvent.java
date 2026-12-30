@@ -1,5 +1,6 @@
 package com.woupeolih.toges.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.boss.toge.TogeBaseEntity;
@@ -11,35 +12,34 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.*;
 
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = Toges.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Toges.MODID, value = Dist.CLIENT)
 public class BossBarEvent {
 	public static final Set<Mob> BOSSES = Collections.newSetFromMap(new WeakHashMap<>());
 
 	private static final ResourceLocation BORDER_BACKGROUND =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/toge_background.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/toge_background.png");
 	private static final ResourceLocation PROGRESS_BACKGROUND =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/toge_progress.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/toge_progress.png");
 	private static final ResourceLocation HEALTH_PROGRESS =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/toge_health_progress.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/toge_health_progress.png");
 	private static final ResourceLocation HURT_PROGRESS =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/toge_health_hurt_progress.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/toge_health_hurt_progress.png");
 
 	//雷石东野兽专属血条：background(底部) -> remnant_bar(中间，随血量缩短) -> progress(上方)
 	private static final ResourceLocation EAST_BEAST_BACKGROUND =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_background.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_background.png");
 	private static final ResourceLocation EAST_BEAST_REMNANT_BAR =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_remnant_bar.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_remnant_bar.png");
 	private static final ResourceLocation EAST_BEAST_PROGRESS =
-			new ResourceLocation(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_progress.png");
+			ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/gui/sprites/boss_bar/lightningstone_east_beast_progress.png");
 
 	private static final int TEXTURE_WIDTH = 200;
 	private static final int TEXTURE_HEIGHT = 20;

@@ -15,13 +15,13 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class TemperedRotspiteRenderer extends HumanoidMobRenderer<TemperedRotspiteEntity, TemperedRotspiteModel<TemperedRotspiteEntity>> {
-	private static final ResourceLocation ZOMBIE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/tempered/tempered_rotspite.png");
-	private static final ResourceLocation ZOMBIE_BABY_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/tempered/tempered_rotspite_baby.png");
+	private static final ResourceLocation ZOMBIE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/tempered/tempered_rotspite.png");
+	private static final ResourceLocation ZOMBIE_BABY_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/tempered/tempered_rotspite_baby.png");
 	private final TemperedRotspiteModel<TemperedRotspiteEntity> base;
 	private final TemperedBabyRotspiteModel<TemperedRotspiteEntity> baby;
 

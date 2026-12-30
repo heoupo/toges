@@ -129,9 +129,9 @@ public class RollingEastLightningstoneMudEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.getEntityData().define(ID_LOYALTY, (byte) 0);
-        this.getEntityData().define(ID_FOIL, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(ID_LOYALTY, (byte) 0);
+        builder.define(ID_FOIL, false);
     }
 
     @Override
@@ -145,7 +145,7 @@ public class RollingEastLightningstoneMudEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected float getGravity() {
-        return 0.03F;
+    protected double getDefaultGravity() {
+        return 0.03D;
     }
 }

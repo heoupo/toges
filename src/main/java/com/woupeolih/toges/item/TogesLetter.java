@@ -22,7 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,7 +36,7 @@ public class TogesLetter extends Item {
 	}
 
 	@Override
-	public int getUseDuration(ItemStack itemStack) {
+	public int getUseDuration(ItemStack itemStack, LivingEntity livingEntity) {
 		return 72000;
 	}
 
@@ -53,7 +52,7 @@ public class TogesLetter extends Item {
 		if (!(livingEntity instanceof Player player)) {
 			return;
 		}
-		int n2 = this.getUseDuration(itemStack) - n;
+		int n2 = this.getUseDuration(itemStack, livingEntity) - n;
 		if (n2 < 5) {
 			return;
 		}
@@ -117,8 +116,8 @@ public class TogesLetter extends Item {
 		return blockPos2;
 	}
 	@Override
-	public void appendHoverText(ItemStack itemStack, @Nullable Level level, List<Component> list, TooltipFlag tooltipFlag) {
-		super.appendHoverText(itemStack, level, list, tooltipFlag);
+	public void appendHoverText(ItemStack itemStack, Item.TooltipContext tooltipContext, List<Component> list, TooltipFlag tooltipFlag) {
+		super.appendHoverText(itemStack, tooltipContext, list, tooltipFlag);
 		list.add(this.getDisplayName_0().withStyle(ChatFormatting.GRAY));
 		list.add(this.getDisplayName_1().withStyle(ChatFormatting.GRAY));
 		list.add(this.getDisplayName_2().withStyle(ChatFormatting.GRAY));

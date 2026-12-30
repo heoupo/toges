@@ -37,7 +37,7 @@ public class GlowOtherBodyLayer<T extends LivingEntity, M extends EntityModel<T>
         this.model.prepareMobModel(t, f, f2, f3);
         this.model.setupAnim(t, f, f2, f4, f5, f6);
         VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.energySwirl(this.textureLocation, xOffset(f7), yOffset(f7)));
-        this.model.renderToBuffer(poseStack, vertexConsumer, n, LivingEntityRenderer.getOverlayCoords(t, 0.0f), 1.0f, 1.0f, 1.0f, 1.0f);
+        this.model.renderToBuffer(poseStack, vertexConsumer, n, LivingEntityRenderer.getOverlayCoords(t, 0.0f), -1);
     }}
     }
 
@@ -49,4 +49,3 @@ public class GlowOtherBodyLayer<T extends LivingEntity, M extends EntityModel<T>
         return f * 0.02f;
     }
 }
-

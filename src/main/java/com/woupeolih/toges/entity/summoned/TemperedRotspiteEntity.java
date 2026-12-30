@@ -10,21 +10,23 @@ import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 import com.woupeolih.toges.goal.HelpAlliesGoal;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -47,19 +49,21 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeConfig;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 public class TemperedRotspiteEntity extends MagicSummonedEntity{
-    private static final UUID SPEED_MODIFIER_BABY_UUID = UUID.fromString("B9766B59-9566-4402-BC1F-2EE2A276D836");
-    private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(SPEED_MODIFIER_BABY_UUID, "Baby speed boost", (double)0.5F, Operation.MULTIPLY_BASE);
+    private static final ResourceLocation SPEED_MODIFIER_BABY_ID = ResourceLocation.withDefaultNamespace("baby");
+    private static final AttributeModifier SPEED_MODIFIER_BABY = new AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.5, Operation.ADD_MULTIPLIED_BASE);
+    private static final ResourceLocation LEADER_ZOMBIE_BONUS_ID = ResourceLocation.withDefaultNamespace("leader_zombie_bonus");
+    private static final ResourceLocation ZOMBIE_RANDOM_SPAWN_BONUS_ID = ResourceLocation.withDefaultNamespace("zombie_random_spawn_bonus");
     private static final EntityDataAccessor<Boolean> DATA_BABY_ID= SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_SPECIAL_TYPE_ID = SynchedEntityData.defineId(TemperedRotspiteEntity.class, EntityDataSerializers.INT);
     private static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE= (p_34284_) -> p_34284_ == Difficulty.HARD;
@@ -73,7 +77,7 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     public TemperedRotspiteEntity(EntityType<? extends TemperedRotspiteEntity> p_34271_, Level p_34272_) {
         super(p_34271_, p_34272_);
         this.setCanPickUpLoot(true);
-        this.fixupDimensions();
+        this.refreshDimensions();
         this.breakDoorGoal = new BreakDoorGoal(this, DOOR_BREAKING_PREDICATE);
     }
 
@@ -159,8 +163,7 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         return ItemStack.EMPTY;
     }
     public boolean isFood(ItemStack itemStack) {
-        Item item = itemStack.getItem();
-        return item.isEdible();
+        return itemStack.has(DataComponents.FOOD);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -176,11 +179,12 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         return builder;
     }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(DATA_BABY_ID, false);
-        this.getEntityData().define(DATA_SPECIAL_TYPE_ID, 0);
-        this.getEntityData().define(NORMAL, false);
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_BABY_ID, false);
+        builder.define(DATA_SPECIAL_TYPE_ID, 0);
+        builder.define(NORMAL, false);
     }
 
     public boolean canBreakDoors() {
@@ -213,19 +217,20 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         return (Boolean)this.getEntityData().get(DATA_BABY_ID);
     }
 
-    public int getExperienceReward() {
+    @Override
+    protected int getBaseExperienceReward() {
         if (this.isBaby()) {
             this.xpReward = (int)((double)this.xpReward * (double)2.5F);
         }
 
-        return super.getExperienceReward();
+        return super.getBaseExperienceReward();
     }
 
     public void setBaby(boolean p_34309_) {
         this.getEntityData().set(DATA_BABY_ID, p_34309_);
         if (this.level() != null && !this.level().isClientSide) {
             AttributeInstance attributeinstance = this.getAttribute(Attributes.MOVEMENT_SPEED);
-            attributeinstance.removeModifier(SPEED_MODIFIER_BABY);
+            attributeinstance.removeModifier(SPEED_MODIFIER_BABY_ID);
             if (p_34309_) {
                 attributeinstance.addTransientModifier(SPEED_MODIFIER_BABY);
             }
@@ -249,20 +254,20 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
                 if (!itemstack.isEmpty()) {                     
                     itemstack.setDamageValue(itemstack.getDamageValue() + this.random.nextInt(2));
                     if (itemstack.getDamageValue() >= itemstack.getMaxDamage()) {
-                        this.broadcastBreakEvent(EquipmentSlot.HEAD);
+                        this.onEquippedItemBroken(itemstack.getItem(), EquipmentSlot.HEAD);
                         this.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);}
                     flag = false;
                 }
 
                 if (flag) {
-                    this.setSecondsOnFire(8);
+                    this.igniteForSeconds(8.0F);
                 }
             }
         }
-        if (this.getMainHandItem().isEdible()) {
+        if (this.getMainHandItem().has(DataComponents.FOOD)) {
             this.startUsingItem(InteractionHand.MAIN_HAND);
         }
-        if (this.getMainHandItem().isEdible()) {
+        if (this.getMainHandItem().has(DataComponents.FOOD)) {
             this.startUsingItem(InteractionHand.OFF_HAND);
         }
         //
@@ -271,28 +276,46 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
         this.updateSwingTime();
         this.updateNoActionTime();
     }
-    protected float getStandingEyeHeight(Pose p_34313_, EntityDimensions p_34314_) {
-        if (this.isNormal())
-            return this.isBaby() ? 0.93F : 1.74F;
-        return this.isBaby() ? 0.2f : 0.24f;
-    }
     protected void updateNoActionTime() {
-        float f = this.getLightLevelDependentMagicValue();
+        float f = this.getLightLevelDependentMagicValueForNoActionTime();
         if (f > 0.5F) {
             this.noActionTime = (int)((double)this.noActionTime + 1.1);
         }
 
     }
 
-    public ItemStack eat(Level level, ItemStack itemStack) {
-        this.heal(itemStack.getFoodProperties(this) != null ? Objects.requireNonNull(itemStack.getFoodProperties(this)).getNutrition() : 1f);
+    // Entity#getLightLevelDependentMagicValue() (and the LevelReader method it delegates to) are deprecated
+    // in 1.21.1. Reproduce the same formula locally to keep the old no-action-time behaviour.
+    private float getLightLevelDependentMagicValueForNoActionTime() {
+        if (!this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)) {
+            return 0.0F;
+        }
+
+        BlockPos blockPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
+        float f = (float)this.level().getMaxLocalRawBrightness(blockPos) / 15.0F;
+        float f1 = f / (4.0F - 3.0F * f);
+        return Mth.lerp(this.level().dimensionType().ambientLight(), f1, 1.0F);
+    }
+
+    @Override
+    public ItemStack eat(Level level, ItemStack itemStack, FoodProperties foodProperties) {
+        this.heal(foodProperties.nutrition());
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
         this.level().broadcastEntityEvent(this, (byte)6);
-        return super.eat(level, itemStack);
+        return super.eat(level, itemStack, foodProperties);
     }
+
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
-        return super.getDimensions(pose).scale(1f, this.isNormal() ? 1.3f : 1f);
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions dimensions = super.getDefaultDimensions(pose);
+        boolean normal = this.isNormal();
+        if (normal) {
+            dimensions = dimensions.scale(1f, 1.3f);
+        }
+        float eyeHeight = normal
+                ? (this.isBaby() ? 0.93F : 1.74F)
+                : (this.isBaby() ? 0.2F : 0.24F);
+        return dimensions.withEyeHeight(eyeHeight);
     }
     @Override
     public void refreshDimensions() {
@@ -345,10 +368,6 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
 
     protected void playStepSound(BlockPos p_34316_, BlockState p_34317_) {
         this.playSound(this.getStepSound(), 0.15F, 1.0F);
-    }
-
-    public MobType getMobType() {
-        return MobType.UNDEAD;
     }
 
     protected void populateDefaultEquipmentSlots(RandomSource p_219165_, DifficultyInstance p_219166_) {
@@ -411,7 +430,7 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     public boolean killedEntity(ServerLevel p_219160_, LivingEntity p_219161_) {
         boolean flag = super.killedEntity(p_219160_, p_219161_);
         if ((p_219160_.getDifficulty() == Difficulty.NORMAL || p_219160_.getDifficulty() == Difficulty.HARD) && p_219161_ instanceof Villager villager) {
-            if (ForgeEventFactory.canLivingConvert(p_219161_, EntityType.ZOMBIE_VILLAGER, (timer) -> {
+            if (EventHooks.canLivingConvert(p_219161_, EntityType.ZOMBIE_VILLAGER, (timer) -> {
             }) && p_219160_.getDifficulty() != Difficulty.HARD && this.random.nextBoolean()) {
                 return flag;
             }
@@ -429,13 +448,14 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData bl, @Nullable CompoundTag p_34301_) {
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData bl) {
         RandomSource randomsource = p_34297_.getRandom();
         if (!this.level().isClientSide()) {
             this.setAnimTick(20);
             this.setAnimationState("start");
         }
-        bl = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, bl, p_34301_);
+        bl = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, bl);
         float f = p_34298_.getSpecialMultiplier();
         this.setCanPickUpLoot(true);
         if (bl == null) {
@@ -451,7 +471,7 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
 
             this.setCanBreakDoors(this.supportsBreakDoorGoal() && randomsource.nextFloat() < f * 0.1F);
             this.populateDefaultEquipmentSlots(randomsource, p_34298_);
-            this.populateDefaultEquipmentEnchantments(randomsource, p_34298_);
+            this.populateDefaultEquipmentEnchantments(p_34297_, randomsource, p_34298_);
         }
 
         if (this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
@@ -469,33 +489,37 @@ public class TemperedRotspiteEntity extends MagicSummonedEntity{
     }
 
     public static boolean getSpawnAsBabyOdds(RandomSource p_219163_) {
-        return (double)p_219163_.nextFloat() < (Double)ForgeConfig.SERVER.zombieBabyChance.get();
+        // Forge 1.20.1 ForgeConfig.SERVER.zombieBabyChance default was 0.05; NeoForge 1.21.1 has no equivalent config.
+        return p_219163_.nextFloat() < 0.05F;
     }
 
     protected void handleAttributes(float p_34340_) {
         this.randomizeReinforcementsChance();
-        this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).addPermanentModifier(new AttributeModifier("Random spawn bonus", this.random.nextDouble() * (double)0.05F, Operation.ADDITION));
-        double d0 = this.random.nextDouble() * (double)1.5F * (double)p_34340_;
-        if (d0 > (double)1.0F) {
-            this.getAttribute(Attributes.FOLLOW_RANGE).addPermanentModifier(new AttributeModifier("Random zombie-spawn bonus", d0, Operation.MULTIPLY_TOTAL));
+        this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).addOrReplacePermanentModifier(new AttributeModifier(RANDOM_SPAWN_BONUS_ID, this.random.nextDouble() * 0.05F, Operation.ADD_VALUE));
+        double d0 = this.random.nextDouble() * 1.5 * (double)p_34340_;
+        if (d0 > 1.0) {
+            this.getAttribute(Attributes.FOLLOW_RANGE).addOrReplacePermanentModifier(new AttributeModifier(ZOMBIE_RANDOM_SPAWN_BONUS_ID, d0, Operation.ADD_MULTIPLIED_TOTAL));
         }
         if (this.random.nextFloat() < p_34340_ * 0.05F) {
-            this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE).addPermanentModifier(new AttributeModifier("Leader zombie bonus", this.random.nextDouble() * (double)0.25F + (double)0.5F, Operation.ADDITION));
-            this.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(new AttributeModifier("Leader zombie bonus", this.random.nextDouble() * (double)3.0F + (double)1.0F, Operation.MULTIPLY_TOTAL));
+            this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE).addOrReplacePermanentModifier(new AttributeModifier(LEADER_ZOMBIE_BONUS_ID, this.random.nextDouble() * 0.25 + 0.5, Operation.ADD_VALUE));
+            this.getAttribute(Attributes.MAX_HEALTH).addOrReplacePermanentModifier(new AttributeModifier(LEADER_ZOMBIE_BONUS_ID, this.random.nextDouble() * 3.0 + 1.0, Operation.ADD_MULTIPLIED_TOTAL));
             this.setCanBreakDoors(this.supportsBreakDoorGoal());
         }
     }
 
     protected void randomizeReinforcementsChance() {
-        this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE).setBaseValue(this.random.nextDouble() * (Double)ForgeConfig.SERVER.zombieBaseSummonChance.get());
+        // Forge 1.20.1 ForgeConfig.SERVER.zombieBaseSummonChance default was 0.1; NeoForge 1.21.1 has no equivalent config.
+        this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE).setBaseValue(this.random.nextDouble() * 0.1F);
     }
 
-    public double getMyRidingOffset() {
-        return this.isBaby() ? (double)0.0F : -0.45;
+    @Override
+    public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
+        return new Vec3(0.0, this.isBaby() ? 0.0 : 0.45, 0.0);
     }
 
-    protected void dropCustomDeathLoot(DamageSource p_34291_, int p_34292_, boolean p_34293_) {
-        super.dropCustomDeathLoot(p_34291_, p_34292_, p_34293_);
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource p_34291_, boolean p_34293_) {
+        super.dropCustomDeathLoot(serverLevel, p_34291_, p_34293_);
         Entity entity = p_34291_.getEntity();
         if (entity instanceof Creeper creeper) {
             if (creeper.canDropMobsSkull()) {

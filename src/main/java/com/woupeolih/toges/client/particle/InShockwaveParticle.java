@@ -8,8 +8,8 @@ import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
@@ -67,6 +67,8 @@ public class InShockwaveParticle extends TextureSheetParticle {
 	@Override
 	public void render(VertexConsumer vertexConsumer, Camera camera, float f) {
 		this.alpha = 1.0f - Mth.clamp(((float)this.age + f) / (float)this.lifetime, 0.0f, 1.0f);
+		// Keep the additive blend configured by the render type's begin() active until the
+		// ParticleEngine uploads this batch; TogesClient restores the default afterwards.
 		this.renderRotatedParticle(vertexConsumer, camera, f, quaternionf -> quaternionf.mul((Quaternionfc)new Quaternionf().rotationYXZ(0.0f, Mth.HALF_PI, 0.0f)));
 		this.renderRotatedParticleDown(vertexConsumer, camera, f, quaternionf -> quaternionf.mul((Quaternionfc)new Quaternionf().rotationYXZ(0.0f, -Mth.HALF_PI, 0.0f)));
 	}
@@ -116,7 +118,7 @@ public class InShockwaveParticle extends TextureSheetParticle {
 		this.makeCornerVertex(vertexConsumer, arrvector3f[3], this.getU0(), this.getV1(), n);
 	}
 	private void makeCornerVertex(VertexConsumer vertexConsumer, Vector3f vector3f, float f, float f2, int n) {
-		vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z()).uv(f, f2).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(n).endVertex();
+		vertexConsumer.addVertex(vector3f.x(), vector3f.y(), vector3f.z()).setUv(f, f2).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(n);
 	}
 
 	public static class Provider implements ParticleProvider<SimpleParticleType> {

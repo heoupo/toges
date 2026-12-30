@@ -12,7 +12,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 
 public class TemperedArmoredSpiteModel<T extends TemperedArmoredSpiteEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "tempered_armored_spite"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "tempered_armored_spite"), "main");
 
 	public TemperedArmoredSpiteModel(ModelPart root) {
 		super(root);

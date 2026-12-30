@@ -24,7 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -93,7 +93,7 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     }
 
     @Override
-    public Team getTeam() {
+    public PlayerTeam getTeam() {
         LivingEntity livingEntity;
         if (this.getOwner() != null && (livingEntity = this.getOwner()) != null) {
             return livingEntity.getTeam();
@@ -269,7 +269,7 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(DATA_EXPLODE_TICK, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_EXPLODE_TICK, -1);
     }
 }

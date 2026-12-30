@@ -43,8 +43,10 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
             SynchedEntityData.defineId(LightningstoneEastWestSouthNorthDispenserGolemEntity.class, EntityDataSerializers.INT);
     public LightningstoneEastWestSouthNorthDispenserGolemEntity(EntityType<? extends LightningstoneEastWestSouthNorthDispenserGolemEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(3.0f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(3.0f);
         this.xpReward = 80;
+        // Apply the eye height from getDefaultDimensions immediately; Entity caches eyeHeight in its constructor.
+        this.refreshDimensions();
     }
     private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10, false);
     public static AttributeSupplier.Builder createAttributes() {
@@ -65,8 +67,8 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
     public final AnimationState dieAnimationState = new AnimationState();
 
     @Override
-    public float getStandingEyeHeight(Pose pose, EntityDimensions entityDimensions) {
-        return 3.875f;
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return super.getDefaultDimensions(pose).withEyeHeight(3.875f);
     }
     //攻击触发
     @Override
@@ -440,13 +442,13 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
         this.setStartSpawnTick(compoundTag.getInt("StartSpawnTick"));
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(ATTACK_USE, 0);
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(SKILL_COOLDOWN, 0);
-        this.getEntityData().define(BEAM_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(START_SPAWN_TICK, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACK_USE, 0);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(SKILL_COOLDOWN, 0);
+        builder.define(BEAM_SKILL_COOLDOWN, 0);
+        builder.define(START_SPAWN_TICK, 0);
     }
     @Override
     public void tickDeath() {

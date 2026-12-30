@@ -36,7 +36,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -92,7 +92,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 	public TogeNecromancerEntity(EntityType<? extends TogeNecromancerEntity> entityType, Level level) {
 		super(entityType, level);
-		setMaxUpStep(1.1f);
+		this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.1);
 		xpReward = 300;
 		this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
 		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25f;
@@ -307,15 +307,15 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(ATTACK_WALK_ANIM, 0);
-		this.getEntityData().define(ATTACK_TICK, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_COOLDOWN, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_TICK, 0);
-		this.getEntityData().define(IS_TOGE_GLOW, true);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(ATTACK_WALK_ANIM, 0);
+		builder.define(ATTACK_TICK, 0);
+		builder.define(SPECIAL_ATTACK_COOLDOWN, 0);
+		builder.define(SPECIAL_ATTACK_TICK, 0);
+		builder.define(IS_TOGE_GLOW, true);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -488,7 +488,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		++this.deathTime;
 		if (this.deathTime >= 40 && !this.level().isClientSide() && !this.isRemoved()) {
 			SigmaPigEntity togeEntity = this.convertTo(TogesEntityType.SIGMA_PIG.get(), true);
-			ForgeEventFactory.onLivingConvert(this, togeEntity);
+			EventHooks.onLivingConvert(this, togeEntity);
             if (togeEntity != null) {
 				togeEntity.setTogeGlow(true);
             }
@@ -497,7 +497,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(40);
@@ -506,11 +506,11 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		if (!this.isSilent()) {
 			this.playSound(TogesSoundEvents.TOGE_START, 5.0f, 1.0F);
 		}
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		if (mobSpawnType != MobSpawnType.CONVERSION) {
 			if (newSpawn == 0) {
 				this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-				this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+				this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 				this.setItemSlot(EquipmentSlot.MAINHAND, TogesItems.TOGE_STAVES.get().getDefaultInstance());
 				newSpawn = 1;
 			}

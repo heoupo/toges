@@ -18,7 +18,7 @@ public class BaseMobEffect extends MobEffect {
         return this.getOrCreateDescriptionId();
     }
 
-    public void applyEffectTick(LivingEntity livingEntity, int n) {
-        super.applyEffectTick(livingEntity, n);
+    public boolean applyEffectTick(LivingEntity livingEntity, int n) {
+        return super.applyEffectTick(livingEntity, n);
     }
 }

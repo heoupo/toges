@@ -11,12 +11,12 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class ChuckleskullRenderer extends HumanoidMobRenderer<ChuckleskullEntity, ChuckleskullModel<ChuckleskullEntity>> {
-	private static final ResourceLocation SKELETON_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chuckleskull.png");
+	private static final ResourceLocation SKELETON_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/chuckleskull.png");
 
 	public ChuckleskullRenderer(EntityRendererProvider.Context p_174380_) {
 		this(p_174380_, ChuckleskullModel.LAYER_LOCATION, ModelLayers.PLAYER_INNER_ARMOR, ModelLayers.PLAYER_OUTER_ARMOR);

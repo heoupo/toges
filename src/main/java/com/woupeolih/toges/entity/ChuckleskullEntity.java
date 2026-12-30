@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Difficulty;
@@ -83,17 +84,17 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 		return SoundEvents.SKELETON_STEP;
 	}
 
-	protected AbstractArrow getArrow(ItemStack p_33846_, float p_33847_) {
-		AbstractArrow abstractarrow = super.getArrow(p_33846_, p_33847_);
+	protected AbstractArrow getArrow(ItemStack p_33846_, float p_33847_, @Nullable ItemStack weapon) {
+		AbstractArrow abstractarrow = super.getArrow(p_33846_, p_33847_, weapon);
 		if (abstractarrow instanceof Arrow arrow) {
 			arrow.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 10));
 		}
 		return abstractarrow;
 	}
 	@Override
-	protected void dropCustomDeathLoot(DamageSource damageSource, int n, boolean bl) {
+	protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource damageSource, boolean bl) {
 		Creeper creeper;
-		super.dropCustomDeathLoot(damageSource, n, bl);
+		super.dropCustomDeathLoot(serverLevel, damageSource, bl);
 		Entity entity = damageSource.getEntity();
 		if (entity instanceof Creeper && (creeper = (Creeper)entity).canDropMobsSkull()) {
 			creeper.increaseDroppedSkulls();
@@ -169,11 +170,11 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 		this.setNormal(compoundTag.getBoolean("Normal"));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(NORMAL, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(NORMAL, false);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -282,12 +283,12 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_) {
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(20);
 			this.setAnimationState("start");
 		}
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_);
 		this.setCanPickUpLoot(true);
 		return p_34300_;
 	}

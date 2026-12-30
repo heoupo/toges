@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public class TemperedChuckleVanguardShieldModel<T extends TemperedChuckleVanguardEntity> extends TemperedChuckleVanguardModel<T> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "tempered_chuckle_vanguard_shield"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "tempered_chuckle_vanguard_shield"), "main");
 	private final ModelPart head;
 	private final ModelPart head_main;
 	private final ModelPart jaw;

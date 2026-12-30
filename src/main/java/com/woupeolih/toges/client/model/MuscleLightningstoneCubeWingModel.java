@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 
 public class MuscleLightningstoneCubeWingModel<T extends MuscleLightningstoneCubeWingEntity> extends AnimHumanoidModel<T>  {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "muscle_lightningstone_cube_wing"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "muscle_lightningstone_cube_wing"), "main");
 	private final ModelPart head;
 	private final ModelPart body;
 	private final ModelPart right_arm;

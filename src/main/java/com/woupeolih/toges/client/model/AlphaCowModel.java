@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
 public class AlphaCowModel<T extends Entity> extends QuadrupedModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "alpha_cow"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "alpha_cow"), "main");
 	public AlphaCowModel(ModelPart p_170515_) {
 		super(p_170515_, false, 10.0F, 4.0F, 2.0F, 2.0F, 24);
 	}

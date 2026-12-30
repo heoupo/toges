@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 
 public class TogeNecromancerModel<T extends TogeNecromancerEntity> extends AnimHumanoidModel<T>  {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge_necromancer"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "toge_necromancer"), "main");
 	private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart headwear;

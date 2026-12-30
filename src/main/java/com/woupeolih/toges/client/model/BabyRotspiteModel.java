@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 
 public class BabyRotspiteModel <T extends RotspiteEntity> extends RotspiteModel<T>{
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "baby_rotspite"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "baby_rotspite"), "main");
     public BabyRotspiteModel(ModelPart root){
     super(root);
 }

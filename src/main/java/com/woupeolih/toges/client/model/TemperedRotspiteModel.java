@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 
 public class TemperedRotspiteModel<T extends TemperedRotspiteEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "tempered_rotspite"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "tempered_rotspite"), "main");
 
 	public TemperedRotspiteModel(ModelPart root) {
 		super(root);

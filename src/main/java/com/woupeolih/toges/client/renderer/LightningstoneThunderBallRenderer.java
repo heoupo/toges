@@ -14,16 +14,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
 public class LightningstoneThunderBallRenderer<T extends LightningstoneThunderBallEntity> extends EntityRenderer<T> {
-    private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/ray.png");
+    private static final ResourceLocation GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/ray.png");
     private final BlockEntityModel model;
 
     public LightningstoneThunderBallRenderer(EntityRendererProvider.Context context) {
@@ -38,7 +39,7 @@ public class LightningstoneThunderBallRenderer<T extends LightningstoneThunderBa
     public void render(T entityIn, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
         poseStack.pushPose();
         VertexConsumer vb = bufferIn.getBuffer(TogesRenderType.glowDoubleSidedTranslucent(this.getTextureLocation(entityIn)));
-        this.model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        this.model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
         poseStack.popPose();
         poseStack.pushPose();
         this.renderTrail(entityIn, partialTicks, poseStack, bufferIn);
@@ -210,7 +211,8 @@ public class LightningstoneThunderBallRenderer<T extends LightningstoneThunderBa
     }
 
     private void addVertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, Vec3 pos, int r, int g, int b, int a, float u, float v) {
-        consumer.vertex(matrix, (float)pos.x, (float)pos.y, (float)pos.z).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(normal, 0.0F, 1.0F, 0.0F).endVertex();
+        Vector3f transformedNormal = normal.transform(new Vector3f(0.0F, 1.0F, 0.0F));
+        consumer.addVertex(matrix, (float)pos.x, (float)pos.y, (float)pos.z).setColor(r, g, b, a).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
     }
 
     public ResourceLocation getTextureLocation(T t) {

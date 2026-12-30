@@ -24,7 +24,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     protected LivingEntityRendererMixin(EntityRendererProvider.Context context) {
         super(context);
     }
-    private static final ResourceLocation TOGE_GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer_glow.png");
+    private static final ResourceLocation TOGE_GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/toge_necromancer_glow.png");
 
     @Shadow
     @Final

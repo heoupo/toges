@@ -7,8 +7,8 @@ import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
@@ -88,7 +88,7 @@ public class ReachAttackParticle extends TextureSheetParticle {
 	}
 
 	private void makeCornerVertex(VertexConsumer vertexConsumer, Vector3f vector3f, float f, float f2, int n) {
-		vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z()).uv(f, f2).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(n).endVertex();
+		vertexConsumer.addVertex(vector3f.x(), vector3f.y(), vector3f.z()).setUv(f, f2).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(n);
 	}
 
 	@Override

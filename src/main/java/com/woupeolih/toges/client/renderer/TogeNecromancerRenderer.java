@@ -14,13 +14,13 @@ import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class TogeNecromancerRenderer extends MobRenderer<TogeNecromancerEntity, TogeNecromancerModel<TogeNecromancerEntity>> {
-	private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer.png");
-	private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/toge_necromancer_glow.png");
+	private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/toge_necromancer.png");
+	private static final ResourceLocation GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/toge_necromancer_glow.png");
 
 	public TogeNecromancerRenderer(EntityRendererProvider.Context context) {
 		super(context, new TogeNecromancerModel<>(context.bakeLayer(TogeNecromancerModel.LAYER_LOCATION)), 0.35F);

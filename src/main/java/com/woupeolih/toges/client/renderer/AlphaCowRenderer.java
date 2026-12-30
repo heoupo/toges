@@ -6,13 +6,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Cow;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class AlphaCowRenderer extends MobRenderer<Cow, AlphaCowModel<Cow>> {
-	private static final ResourceLocation COW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/alpha_cow.png");
-	private static final ResourceLocation BABY_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/alpha_cow_baby.png");
+	private static final ResourceLocation COW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/alpha_cow.png");
+	private static final ResourceLocation BABY_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/alpha_cow_baby.png");
 
 	public AlphaCowRenderer(EntityRendererProvider.Context context) {
 		super(context, new AlphaCowModel<>(context.bakeLayer(AlphaCowModel.LAYER_LOCATION)), 0.7F);

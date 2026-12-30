@@ -1,7 +1,6 @@
 package com.woupeolih.toges.entity.summoned;
 
 import com.woupeolih.toges.entity.RotspiteEntity;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
@@ -40,8 +39,9 @@ public class TemperedArmoredSpiteEntity extends TemperedRotspiteEntity {
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+	@Override
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_) {
+		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_);
 		this.setCanPickUpLoot(false);
 		return p_34300_;
 	}

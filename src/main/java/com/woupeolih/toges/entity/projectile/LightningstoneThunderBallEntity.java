@@ -28,7 +28,7 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
     public int life = 0;
 
     public LightningstoneThunderBallEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-        super(TogesEntityType.LIGHTNINGSTONE_THUNDER_BALL.get(), livingEntity, d, d2, d3, level);
+        super(TogesEntityType.LIGHTNINGSTONE_THUNDER_BALL.get(), livingEntity, new Vec3(d, d2, d3), level);
         this.spellDamage = spellDamage;
     }
     @Override
@@ -103,7 +103,7 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
         return 0x63c3ff;
     }
     public ResourceLocation TextureLocation() {
-        return new ResourceLocation(Toges.MODID,
+        return ResourceLocation.fromNamespaceAndPath(Toges.MODID,
                 "textures/entity/projectiles/lightningstone_thunder_ball.png");
     }
     public List<TrailPoint> getTrailPoints() {

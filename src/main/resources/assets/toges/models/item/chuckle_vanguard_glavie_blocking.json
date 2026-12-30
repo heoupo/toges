@@ -1,5 +1,5 @@
 {
-  "loader": "forge:separate_transforms",
+  "loader": "neoforge:separate_transforms",
   "gui_light": "front",
   "textures": {
     "layer0": "toges:item/chuckle_vanguard_glavie",
@@ -39,20 +39,20 @@
     "gui": {
       "parent": "item/generated",
       "textures": {
-        "layer0": "toges:item/chuckl_vanguard_glavie"
+        "layer0": "toges:item/chuckle_vanguard_glavie"
       },
       "gui_light": "front"
     },
     "ground": {
       "parent": "item/generated",
       "textures": {
-        "layer0": "toges:item/chuckl_vanguard_glavie"
+        "layer0": "toges:item/chuckle_vanguard_glavie"
       }
     },
     "fixed": {
       "parent": "item/generated",
       "textures": {
-        "layer0": "toges:item/chuckl_vanguard_glavie"
+        "layer0": "toges:item/chuckle_vanguard_glavie"
       }
     }
   }

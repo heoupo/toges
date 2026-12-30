@@ -36,8 +36,8 @@ public abstract class LivingEntityMixin extends Entity implements ITogeGlowEntit
         return Component.translatable(this.getType().getDescriptionId());
     }
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
-    private void defineSynchedData(CallbackInfo ci) {
-        ((LivingEntity) (Object) this).getEntityData().define(IS_TOGE_GLOW, false);
+    private void defineSynchedData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(IS_TOGE_GLOW, false);
     }
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void addAdditionalSaveData(CompoundTag compoundTag, CallbackInfo ci) {

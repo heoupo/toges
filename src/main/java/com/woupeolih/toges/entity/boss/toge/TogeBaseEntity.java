@@ -10,12 +10,14 @@ import com.woupeolih.toges.event.TogesBossEvent;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
@@ -40,7 +42,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.fluids.FluidType;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -130,7 +135,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		return false;
 	}
 	@Override
-	public boolean isPushedByFluid() {
+	public boolean isPushedByFluid(FluidType fluidType) {
 		return false;
 	}
 	//	@Override
@@ -139,7 +144,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 //	}
 	//禁用拴绳拴住
 	@Override
-	public boolean canBeLeashed(Player player) {
+	public boolean canBeLeashed() {
 		return false;
 	}
 	@Override
@@ -256,7 +261,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		this.hurtAboutTick = Math.max(0, this.hurtAboutTick - 1);
 	}
 	public void heal(float p_21116_) {
-		p_21116_ = net.minecraftforge.event.ForgeEventFactory.onLivingHeal(this, p_21116_);
+		p_21116_ = net.neoforged.neoforge.event.EventHooks.onLivingHeal(this, p_21116_);
 		if (p_21116_ <= 0) return;
 		float f = this.getHealth();
 		if (f > 0.0F) {
@@ -276,7 +281,6 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 
 
 	public boolean togeHurt(DamageSource source, float amount) {
-		if (!ForgeHooks.onLivingAttack(this, source, amount)) return false;
 		if (this.isInvulnerableTo(source)) {
 			return false;
 		} else if (this.level().isClientSide) {
@@ -286,19 +290,26 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		} else if (source.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
 			return false;
 		} else {
+			this.damageContainers.push(new DamageContainer(source, amount));
+			if (CommonHooks.onEntityIncomingDamage(this, this.damageContainers.peek())) {
+				this.damageContainers.pop();
+				return false;
+			}
 			if (this.isSleeping() && !this.level().isClientSide) {
 				this.stopSleeping();
 			}
 			this.noActionTime = 0;
+			amount = this.damageContainers.peek().getNewDamage();
 			float f = amount;
 			boolean flag = false;
 			float f1 = 0.0F;
 			if (amount > 0.0F && this.isDamageSourceBlocked(source)) {
-				net.minecraftforge.event.entity.living.ShieldBlockEvent ev = ForgeHooks.onShieldBlock(this, source, amount);
-				if(!ev.isCanceled()) {
-					if(ev.shieldTakesDamage()) this.hurtCurrentlyUsedShield(amount);
+				LivingShieldBlockEvent ev = CommonHooks.onDamageBlock(this, this.damageContainers.peek(), true);
+				if (ev.getBlocked()) {
+					this.damageContainers.peek().setBlockedDamage(ev);
+					if (ev.shieldDamage() > 0) this.hurtCurrentlyUsedShield(ev.shieldDamage());
 					f1 = ev.getBlockedDamage();
-					amount -= ev.getBlockedDamage();
+					amount = this.damageContainers.peek().getNewDamage();
 					if (!source.is(DamageTypeTags.IS_PROJECTILE)) {
 						Entity entity = source.getDirectEntity();
 						if (entity instanceof LivingEntity) {
@@ -323,12 +334,16 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 				float cap = this.TDamageCap(source, source.getEntity());
 				if (amount > cap) amount = cap;
 			}
-			if (amount <= 0.0F) return false;
+			if (amount <= 0.0F) {
+				this.damageContainers.pop();
+				return false;
+			}
 
 			this.walkAnimation.setSpeed(1.5F);
 			boolean flag1 = true;
 			if ((float)this.invulnerableTime > 10.0F && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
 				if (amount <= this.lastHurt) {
+					this.damageContainers.pop();
 					return false;
 				}
 
@@ -414,6 +429,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 			if (entity1 instanceof ServerPlayer) {
 				CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)entity1, this, source, f, amount, flag);
 			}
+			this.damageContainers.pop();
 			return flag2;
 		}
 	}
@@ -465,7 +481,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 
 			for(InteractionHand interactionhand : InteractionHand.values()) {
 				ItemStack itemstack1 = this.getItemInHand(interactionhand);
-				if (itemstack1.is(Items.TOTEM_OF_UNDYING) && net.minecraftforge.common.ForgeHooks.onLivingUseTotem(this, p_21263_, itemstack1, interactionhand)) {
+				if (itemstack1.is(Items.TOTEM_OF_UNDYING) && net.neoforged.neoforge.common.CommonHooks.onLivingUseTotem(this, p_21263_, itemstack1, interactionhand)) {
 					itemstack = itemstack1.copy();
 					itemstack1.shrink(1);
 					break;
@@ -486,36 +502,45 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
+		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		this.setHealthTrue(getMaxHealth());
 		return spawnGroupData;
 	}
 
 
 
-	public boolean canChangeDimensions() {
+	@Override
+	public boolean canChangeDimensions(Level p_352904_, Level p_352909_) {
 		return false;
 	}
+	@Override
 	public boolean addEffect(MobEffectInstance p_182397_, @Nullable Entity p_182398_) {
 		return false;
 	}
+	@Override
+	@SuppressWarnings("deprecation")
 	public boolean canBeAffected(MobEffectInstance p_31495_) {
 		return false;
 	}
+	@Override
 	public Collection<MobEffectInstance> getActiveEffects() {
 		return new ArrayList<>();
 	}
-	public Map<MobEffect, MobEffectInstance> getActiveEffectsMap() {
+	@Override
+	public Map<Holder<MobEffect>, MobEffectInstance> getActiveEffectsMap() {
 		return Maps.newHashMap();
 	}
-	public boolean hasEffect(MobEffect p_21024_) {
+	@Override
+	public boolean hasEffect(Holder<MobEffect> p_21024_) {
 		return false;
 	}
+	@Override
 	@Nullable
-	public MobEffectInstance getEffect(MobEffect p_21125_) {
+	public MobEffectInstance getEffect(Holder<MobEffect> p_21125_) {
 		return null;
 	}
+	@Override
 	protected void onEffectUpdated(MobEffectInstance p_147192_, boolean p_147193_, @Nullable Entity p_147194_) {
 	}
 
@@ -541,9 +566,9 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 	@Override
-	protected void dropCustomDeathLoot(DamageSource damageSource, int n, boolean bl) {
+	protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource damageSource, boolean bl) {
 		Creeper creeper;
-		super.dropCustomDeathLoot(damageSource, n, bl);
+		super.dropCustomDeathLoot(serverLevel, damageSource, bl);
 		Entity entity = damageSource.getEntity();
 		if (entity instanceof Creeper && (creeper = (Creeper)entity).canDropMobsSkull()) {
 			creeper.increaseDroppedSkulls();

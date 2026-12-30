@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public class AnimHumanoidModel <T extends LivingEntity> extends PlayerModel<T> {
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "special_action"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "special_action"), "main");
     final ModelPart root;
     public final ModelPart head;
     public final ModelPart hat;

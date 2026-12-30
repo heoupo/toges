@@ -17,14 +17,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 @OnlyIn(Dist.CLIENT)
 public class LightningstoneElectricityRingRenderer<T extends LightningstoneElectricityRingEntity> extends EntityRenderer<T> {
-    private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/ray.png");
+    private static final ResourceLocation GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/ray.png");
     private static final int SEGMENTS = 48;
     private static final int TUBE_SEGMENTS = 16;
     private static final float RADIUS_SCALE = 0.8F;
@@ -285,13 +286,13 @@ public class LightningstoneElectricityRingRenderer<T extends LightningstoneElect
                            float x, float y, float z,
                            float nx, float ny, float nz,
                            int r, int g, int b, int alpha, float u, float v) {
-        consumer.vertex(matrix, x, y, z)
-                .color(r, g, b, alpha)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LIGHT)
-                .normal(normal, nx, ny, nz)
-                .endVertex();
+        Vector3f transformedNormal = normal.transform(new Vector3f(nx, ny, nz));
+        consumer.addVertex(matrix, x, y, z)
+                .setColor(r, g, b, alpha)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LIGHT)
+                .setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
     }
 
     public ResourceLocation getTextureLocation(T t) {

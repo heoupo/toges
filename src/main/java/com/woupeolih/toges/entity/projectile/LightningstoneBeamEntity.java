@@ -15,7 +15,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -148,7 +148,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	@Override
-	public Team getTeam() {
+	public PlayerTeam getTeam() {
 		LivingEntity livingEntity;
 		if (this.getOwner() != null && (livingEntity = this.getOwner()) != null) {
 			return livingEntity.getTeam();
@@ -192,16 +192,16 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		this.getEntityData().define(LIGHT_LOCK_X, 0f);
-		this.getEntityData().define(LIGHT_LOCK_Y, 0f);
-		this.getEntityData().define(LIGHT_LOCK_Z, 0f);
-		this.getEntityData().define(SELF_X, 0f);
-		this.getEntityData().define(SELF_Y, 0f);
-		this.getEntityData().define(SELF_Z, 0f);
-		this.getEntityData().define(TARGET_X, 0f);
-		this.getEntityData().define(TARGET_Y, 0f);
-		this.getEntityData().define(TARGET_Z, 0f);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(LIGHT_LOCK_X, 0f);
+		builder.define(LIGHT_LOCK_Y, 0f);
+		builder.define(LIGHT_LOCK_Z, 0f);
+		builder.define(SELF_X, 0f);
+		builder.define(SELF_Y, 0f);
+		builder.define(SELF_Z, 0f);
+		builder.define(TARGET_X, 0f);
+		builder.define(TARGET_Y, 0f);
+		builder.define(TARGET_Z, 0f);
 	}
 
 	public int getMaxTick() {
@@ -471,6 +471,6 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	public ResourceLocation getBeamLocation() {
-		return new ResourceLocation(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
+		return ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
 	}
 }

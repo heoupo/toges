@@ -10,12 +10,12 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class ArmoredSpiteRenderer extends HumanoidMobRenderer<ArmoredSpiteEntity, ArmoredSpiteModel<ArmoredSpiteEntity>> {
-	private static final ResourceLocation ZOMBIE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/armored_spite.png");
+	private static final ResourceLocation ZOMBIE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/armored_spite.png");
 
 	public ArmoredSpiteRenderer(EntityRendererProvider.Context context) {
 		super(context, new ArmoredSpiteModel<>(context.bakeLayer(ArmoredSpiteModel.LAYER_LOCATION)), 0.5F);

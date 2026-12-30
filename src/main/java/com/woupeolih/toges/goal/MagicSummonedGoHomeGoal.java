@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 public class MagicSummonedGoHomeGoal extends Goal {
@@ -84,8 +84,8 @@ public class MagicSummonedGoHomeGoal extends Goal {
         }
     }
     private boolean canTeleportTo(BlockPos blockPos) {
-        BlockPathTypes pathType = WalkNodeEvaluator.getBlockPathTypeStatic(this.magicSummoned.level(), blockPos.mutable());
-        if (pathType != BlockPathTypes.WALKABLE) {
+        PathType pathType = WalkNodeEvaluator.getPathTypeStatic(this.magicSummoned, blockPos);
+        if (pathType != PathType.WALKABLE) {
             return false;
         } else {
             BlockState blockState = this.magicSummoned.level().getBlockState(blockPos.below());

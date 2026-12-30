@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -171,12 +171,12 @@ public class TogesPortalShape {
 	}
 
 	public static Vec3 getRelativePosition(BlockUtil.FoundRectangle foundRectangle, Direction.Axis axis, Vec3 vec3, EntityDimensions entityDimensions) {
-		double d0 = (double) foundRectangle.axis1Size - (double) entityDimensions.width;
-		double d1 = (double) foundRectangle.axis2Size - (double) entityDimensions.height;
+		double d0 = (double) foundRectangle.axis1Size - (double) entityDimensions.width();
+		double d1 = (double) foundRectangle.axis2Size - (double) entityDimensions.height();
 		BlockPos blockpos = foundRectangle.minCorner;
 		double d2;
 		if (d0 > 0.0D) {
-			float f = (float) blockpos.get(axis) + entityDimensions.width / 2.0F;
+			float f = (float) blockpos.get(axis) + entityDimensions.width() / 2.0F;
 			d2 = Mth.clamp(Mth.inverseLerp(vec3.get(axis) - (double) f, 0.0D, d0), 0.0D, 1.0D);
 		} else {
 			d2 = 0.5D;
@@ -193,7 +193,7 @@ public class TogesPortalShape {
 		return new Vec3(d2, d4, d3);
 	}
 
-	public static PortalInfo createPortalInfo(ServerLevel level, BlockUtil.FoundRectangle foundRectangle, Direction.Axis axis, Vec3 v, Entity entity, Vec3 v2, float f, float f2) {
+	public static DimensionTransition createDimensionTransition(ServerLevel level, BlockUtil.FoundRectangle foundRectangle, Direction.Axis axis, Vec3 v, Entity entity, Vec3 v2, float f, float f2, DimensionTransition.PostDimensionTransition postDimensionTransition) {
 		BlockPos blockpos = foundRectangle.minCorner;
 		BlockState blockstate = level.getBlockState(blockpos);
 		Direction.Axis direction$axis = blockstate.getOptionalValue(BlockStateProperties.HORIZONTAL_AXIS).orElse(Direction.Axis.X);
@@ -202,21 +202,21 @@ public class TogesPortalShape {
 		EntityDimensions entitydimensions = entity.getDimensions(entity.getPose());
 		int i = axis == direction$axis ? 0 : 90;
 		Vec3 vec3 = axis == direction$axis ? v2 : new Vec3(v2.z, v2.y, -v2.x);
-		double d2 = (double) entitydimensions.width / 2.0D + (d0 - (double) entitydimensions.width) * v.x();
-		double d3 = (d1 - (double) entitydimensions.height) * v.y();
+		double d2 = (double) entitydimensions.width() / 2.0D + (d0 - (double) entitydimensions.width()) * v.x();
+		double d3 = (d1 - (double) entitydimensions.height()) * v.y();
 		double d4 = 0.5D + v.z();
 		boolean flag = direction$axis == Direction.Axis.X;
 		Vec3 vec31 = new Vec3((double) blockpos.getX() + (flag ? d2 : d4), (double) blockpos.getY() + d3, (double) blockpos.getZ() + (flag ? d4 : d2));
 		Vec3 vec32 = findCollisionFreePosition(vec31, level, entity, entitydimensions);
-		return new PortalInfo(vec32, vec3, f + (float) i, f2);
+		return new DimensionTransition(level, vec32, vec3, f + (float) i, f2, postDimensionTransition);
 	}
 
 	private static Vec3 findCollisionFreePosition(Vec3 v, ServerLevel level, Entity entity, EntityDimensions entityDimensions) {
-		if (!(entityDimensions.width > 4.0F) && !(entityDimensions.height > 4.0F)) {
-			double d0 = (double) entityDimensions.height / 2.0D;
+		if (!(entityDimensions.width() > 4.0F) && !(entityDimensions.height() > 4.0F)) {
+			double d0 = (double) entityDimensions.height() / 2.0D;
 			Vec3 vec3 = v.add(0.0D, d0, 0.0D);
-			VoxelShape voxelshape = Shapes.create(AABB.ofSize(vec3, (double) entityDimensions.width, 0.0D, (double) entityDimensions.width).expandTowards(0.0D, 1.0D, 0.0D).inflate(1.0E-6D));
-			Optional<Vec3> optional = level.findFreePosition(entity, voxelshape, vec3, (double) entityDimensions.width, (double) entityDimensions.height, (double) entityDimensions.width);
+			VoxelShape voxelshape = Shapes.create(AABB.ofSize(vec3, (double) entityDimensions.width(), 0.0D, (double) entityDimensions.width()).expandTowards(0.0D, 1.0D, 0.0D).inflate(1.0E-6D));
+			Optional<Vec3> optional = level.findFreePosition(entity, voxelshape, vec3, (double) entityDimensions.width(), (double) entityDimensions.height(), (double) entityDimensions.width());
 			Optional<Vec3> optional1 = optional.map((p_259019_) -> {
 				return p_259019_.subtract(0.0D, d0, 0.0D);
 			});

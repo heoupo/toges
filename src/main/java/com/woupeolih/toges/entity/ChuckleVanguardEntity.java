@@ -33,6 +33,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -81,10 +82,11 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 	}
 	@Override
 	public void performRangedAttack(LivingEntity p_32141_, float p_32142_) {
-		ItemStack itemstack = this.getProjectile(this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem)));
-		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_);
-		if (this.getMainHandItem().getItem() instanceof BowItem) {
-			abstractarrow = ((BowItem)this.getMainHandItem().getItem()).customArrow(abstractarrow);
+		ItemStack weapon = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem));
+		ItemStack itemstack = this.getProjectile(weapon);
+		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_, weapon);
+		if (weapon.getItem() instanceof ProjectileWeaponItem projectileWeaponItem) {
+			abstractarrow = projectileWeaponItem.customArrow(abstractarrow, itemstack, weapon);
 		}
 
 		double d0 = p_32141_.getX() - this.getX();
@@ -196,21 +198,21 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 		this.setAttackTick(compoundTag.getInt("AttackTick"));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(SHIELD, true);
-		this.getEntityData().define(ATTACK_TICK, 0);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(SHIELD, true);
+		builder.define(ATTACK_TICK, 0);
 	}
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
-		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		this.setCanPickUpLoot(false);
 		if (mobSpawnType != MobSpawnType.CONVERSION) {
 			this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
 			float weaponRandom = this.random.nextFloat();
 			this.setItemSlot(EquipmentSlot.MAINHAND, this.createSpawnWeapon(weaponRandom));
-			this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+			this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 		}
 		return spawnGroupData2;
 	}

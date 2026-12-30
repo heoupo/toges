@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public class LightningstoneEastWestSouthNorthDispenserModel<T extends LightningstoneEastWestSouthNorthDispenserEntity> extends HierarchicalModel<T> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "lightningstone_east_west_south_north_dispenser"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "lightningstone_east_west_south_north_dispenser"), "main");
 	private final ModelPart root;
 	private final ModelPart pedestal;
 	private final ModelPart block;

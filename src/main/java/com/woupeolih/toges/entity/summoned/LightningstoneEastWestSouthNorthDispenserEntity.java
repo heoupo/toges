@@ -20,7 +20,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -35,8 +36,10 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
             SynchedEntityData.defineId(LightningstoneEastWestSouthNorthDispenserEntity.class, EntityDataSerializers.INT);
     public LightningstoneEastWestSouthNorthDispenserEntity(EntityType<? extends LightningstoneEastWestSouthNorthDispenserEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(2.0f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0f);
         this.xpReward = 15;
+        // Apply the eye height from getDefaultDimensions immediately; Entity caches eyeHeight in its constructor.
+        this.refreshDimensions();
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -98,12 +101,12 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
     }
 
     @Override
-    public float getStandingEyeHeight(Pose pose, EntityDimensions entityDimensions) {
-        return 0.75f;
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return super.getDefaultDimensions(pose).withEyeHeight(0.75f);
     }
     //固定朝向
     @Override
-    public boolean isPushedByFluid() {
+    public boolean isPushedByFluid(FluidType fluidType) {
         return false;
     }
     @Override
@@ -140,7 +143,7 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
     }
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
         float faces = serverLevelAccessor.getRandom().nextFloat();
         this.faces = faces;
         float facing = 0f;
@@ -158,7 +161,7 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
         this.setYBodyRot(facing);
         this.yBodyRotO = facing;
         this.yBodyRot = facing;
-        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+        return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
     }
     @Override
     public void tick() {
@@ -178,7 +181,7 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
                 if (this.getConvertTick()<=-1800){
                     PlayerTeam teams = (PlayerTeam) this.getTeam();
                     LightningstoneEastWestSouthNorthDispenserGolemEntity golemEntity = this.convertTo(TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM.get(), true);
-                    ForgeEventFactory.onLivingConvert(this, golemEntity);
+                    EventHooks.onLivingConvert(this, golemEntity);
                     if (this.level() instanceof ServerLevel serverLevel) {
                     if (golemEntity != null) {
                         golemEntity.setStartSpawnTick(60);
@@ -220,10 +223,10 @@ public class LightningstoneEastWestSouthNorthDispenserEntity extends MagicSummon
         this.setConvertTick(compoundTag.getInt("ConvertTick"));
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(CONVERT_TICK, 0);
-        this.getEntityData().define(ATTACK_TICK, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CONVERT_TICK, 0);
+        builder.define(ATTACK_TICK, 0);
     }
     //可以站上去
     @Override

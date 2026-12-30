@@ -13,13 +13,13 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class ChuckleVanguardRenderer extends MobRenderer<ChuckleVanguardEntity, ChuckleVanguardModel<ChuckleVanguardEntity>> {
-	private static final ResourceLocation SKELETON_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chuckle_vanguard.png");
-	private static final ResourceLocation SHIELD_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chuckle_vanguard_shield.png");
+	private static final ResourceLocation SKELETON_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/chuckle_vanguard.png");
+	private static final ResourceLocation SHIELD_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/chuckle_vanguard_shield.png");
 
 	public ChuckleVanguardRenderer(EntityRendererProvider.Context p_174380_) {
 		this(p_174380_, ChuckleVanguardModel.LAYER_LOCATION, ModelLayers.PLAYER_INNER_ARMOR, ModelLayers.PLAYER_OUTER_ARMOR);

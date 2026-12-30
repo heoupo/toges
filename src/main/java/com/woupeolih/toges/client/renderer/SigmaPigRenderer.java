@@ -13,16 +13,16 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.SaddleLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class SigmaPigRenderer extends MobRenderer<SigmaPigEntity, SigmaPigModel<SigmaPigEntity>> {
-	private static final ResourceLocation PIG_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/sigma_pig.png");
+	private static final ResourceLocation PIG_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/sigma_pig.png");
 
 	public SigmaPigRenderer(EntityRendererProvider.Context context) {
 		super(context, new SigmaPigModel<>(context.bakeLayer(SigmaPigModel.LAYER_LOCATION)), 0.7F);
-		this.addLayer(new SaddleLayer<>(this, new SigmaPigModel<>(context.bakeLayer(SigmaPigModel.LAYER_LOCATION)), new ResourceLocation(Toges.MODID, "textures/entity/sigma_pig_saddle.png")));
+		this.addLayer(new SaddleLayer<>(this, new SigmaPigModel<>(context.bakeLayer(SigmaPigModel.LAYER_LOCATION)), ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/sigma_pig_saddle.png")));
 		this.addLayer(new HumanoidArmorLayer(this, new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)), new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));;
 		this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
 	}

@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 public class TogeNecromancerBulletModel extends Model {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge_necromancer_bullet"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "toge_necromancer_bullet"), "main");
 	private final ModelPart root;
 	protected final ModelPart cube;
 
@@ -37,7 +37,7 @@ public class TogeNecromancerBulletModel extends Model {
 		this.cube.xRot = p_103813_ * ((float)Math.PI / 180F);
 	}
 
-	public void renderToBuffer(PoseStack p_103815_, VertexConsumer p_103816_, int p_103817_, int p_103818_, float p_103819_, float p_103820_, float p_103821_, float p_103822_) {
-		this.root.render(p_103815_, p_103816_, p_103817_, p_103818_, p_103819_, p_103820_, p_103821_, p_103822_);
+	public void renderToBuffer(PoseStack p_103815_, VertexConsumer p_103816_, int p_103817_, int p_103818_, int color) {
+		this.root.render(p_103815_, p_103816_, p_103817_, p_103818_, color);
 	}
 }

@@ -1,21 +1,20 @@
 package com.woupeolih.toges.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.entity.boss.in.IBossEntity;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid = Toges.MODID)
+@EventBusSubscriber(modid = Toges.MODID)
 public class BossAboutEvent {
 	@SubscribeEvent
-	public static void BossHurt(LivingHurtEvent event) {
+	public static void BossHurt(LivingDamageEvent.Pre event) {
 		Entity entity = event.getSource().getEntity();
-		float damage = event.getAmount();
+		float damage = event.getNewDamage();
 		if (entity instanceof LivingEntity bossAttacker) {
 			//百分比伤害
 			//系列
@@ -23,8 +22,8 @@ public class BossAboutEvent {
 				if (tBoss.ThasPercentageDamage() && damage > 0) {
 					float damageAdd = tBoss.TPercentageDamage(event.getSource());
 					if (bossAttacker.getAttribute(Attributes.ATTACK_DAMAGE) != null &&
-							event.getAmount() < bossAttacker.getAttributeValue(Attributes.ATTACK_DAMAGE) / 0.75f) {
-						damageAdd = (float) Math.max(damageAdd / 5, damageAdd * event.getAmount() / bossAttacker.getAttributeValue(Attributes.ATTACK_DAMAGE));
+							event.getNewDamage() < bossAttacker.getAttributeValue(Attributes.ATTACK_DAMAGE) / 0.75f) {
+						damageAdd = (float) Math.max(damageAdd / 5, damageAdd * event.getNewDamage() / bossAttacker.getAttributeValue(Attributes.ATTACK_DAMAGE));
 					}
 					damage = damage + (damageAdd / 100 * event.getEntity().getMaxHealth());
 				}
@@ -43,12 +42,12 @@ public class BossAboutEvent {
 				}
 			}
 		}
-		event.setAmount(damage);
+		event.setNewDamage(damage);
 	}
 	@SubscribeEvent
-	public static void BossDamage(LivingDamageEvent event) {
+	public static void BossDamage(LivingDamageEvent.Pre event) {
 		Entity entity = event.getSource().getEntity();
-		float damage = event.getAmount();
+		float damage = event.getNewDamage();
 		LivingEntity boss = event.getEntity();
 		if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !boss.isInvulnerableTo(event.getSource())) {
 			//限伤
@@ -61,6 +60,6 @@ public class BossAboutEvent {
 				}
 			}
 		}
-		event.setAmount(damage);
+		event.setNewDamage(damage);
 	}
 }

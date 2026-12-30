@@ -13,12 +13,12 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class TemperedChuckleskullRenderer extends HumanoidMobRenderer<TemperedChuckleskullEntity, TemperedChuckleskullModel<TemperedChuckleskullEntity>> {
-	private static final ResourceLocation SKELETON_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/tempered/tempered_chuckleskull.png");
+	private static final ResourceLocation SKELETON_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/tempered/tempered_chuckleskull.png");
 
 	public TemperedChuckleskullRenderer(EntityRendererProvider.Context p_174380_) {
 		this(p_174380_, TemperedChuckleskullModel.LAYER_LOCATION, ModelLayers.PLAYER_INNER_ARMOR, ModelLayers.PLAYER_OUTER_ARMOR);

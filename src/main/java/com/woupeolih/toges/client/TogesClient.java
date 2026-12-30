@@ -1,12 +1,14 @@
 package com.woupeolih.toges.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.woupeolih.toges.entity.boss.in.IScreenShakeEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,10 +21,20 @@ public final class TogesClient {
     private static float currentShakeIntensity = 0f;
 
     public static void register(IEventBus modBus) {
-        MinecraftForge.EVENT_BUS.addListener(TogesClient::onComputeCameraAngles);
+        NeoForge.EVENT_BUS.addListener(TogesClient::onComputeCameraAngles);
+        NeoForge.EVENT_BUS.addListener(TogesClient::onRenderLevelStage);
     }
 
-
+    /**
+     * The shockwave particle render type sets additive blending in begin(), and 1.21.1's
+     * ParticleRenderType has no end() callback. Restore vanilla's blend function right after
+     * particles are drawn so other world-rendering stages do not inherit additive blending.
+     */
+    private static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            RenderSystem.defaultBlendFunc();
+        }
+    }
 
     private static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();

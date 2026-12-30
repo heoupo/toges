@@ -1,61 +1,59 @@
 package com.woupeolih.toges.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.init.TogesMobEffects;
 import com.woupeolih.toges.util.AttackFind;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = Toges.MODID)
+@EventBusSubscriber(modid = Toges.MODID)
 public class EffectEvent {
     private static final Set<UUID> PENDING_LIGHTNINGSTONE_CHARGE_DOWNGRADE = new HashSet<>();
     @SubscribeEvent
-    public static void LightningstoneEastChargeVictimHurtEvent(LivingHurtEvent event) {
+    public static void LightningstoneEastChargeVictimHurtEvent(LivingDamageEvent.Pre event) {
         DamageSource src = event.getSource();
         Entity victim   = event.getEntity();
         Entity attacker = src.getEntity();
         Entity direct   = src.getDirectEntity();
-        float amount    = event.getAmount();
+        float amount    = event.getNewDamage();
 
         if (victim.level().isClientSide) return;
-        if (event.isCanceled()) return;
 
         if (!(attacker instanceof LivingEntity livingAttacker)) return;
         if (livingAttacker != direct) return;
         if (AttackFind.FindCanNotAttack(livingAttacker, victim)) return;
 
-        MobEffect effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE.get();
+        Holder<MobEffect> effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE;
         MobEffectInstance effect = livingAttacker.getEffect(effectType);
         if (effect == null) return;
 
         int amplifier = effect.getAmplifier();
         int effectLevel = amplifier + 1;
         
-        event.setAmount((float) (amount * (1 + effectLevel * 3.3)));
+        event.setNewDamage((float) (amount * (1 + effectLevel * 3.3)));
 
         PENDING_LIGHTNINGSTONE_CHARGE_DOWNGRADE.add(livingAttacker.getUUID());
     }
     @SubscribeEvent
-    public static void LightningstoneEastChargeDowngradeTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity living = event.getEntity();
+    public static void LightningstoneEastChargeDowngradeTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity living)) return;
         if (living.level().isClientSide) return;
         if (!PENDING_LIGHTNINGSTONE_CHARGE_DOWNGRADE.remove(living.getUUID())) return;
 
-        MobEffect effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE.get();
+        Holder<MobEffect> effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE;
         MobEffectInstance effect = living.getEffect(effectType);
         if (effect == null) return;
 
@@ -75,15 +73,15 @@ public class EffectEvent {
         }
     }
     @SubscribeEvent
-    public static void LightningstoneEastChargeHurtEvent(LivingHurtEvent event) {
+    public static void LightningstoneEastChargeHurtEvent(LivingDamageEvent.Pre event) {
         DamageSource src = event.getSource();
         Entity victim   = event.getEntity();
-        float amount    = event.getAmount();
-        MobEffect effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE.get();
+        float amount    = event.getNewDamage();
+        Holder<MobEffect> effectType = TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE;
         if (!(victim instanceof LivingEntity livingVictim)) return;
         MobEffectInstance effect = livingVictim.getEffect(effectType);
-        if (effect != null&&!src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            event.setAmount(amount*0.5f);
+        if (effect != null && !src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setNewDamage(amount * 0.5f);
         }
     }
 }

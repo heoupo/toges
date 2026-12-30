@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public class RollingEastLightningstoneMudEntityRenderer extends EntityRenderer<RollingEastLightningstoneMudEntity> {
 	private final BlockEntityModel model;
-	private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/rolling_east_lightningstone_mud.png");
+	private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/rolling_east_lightningstone_mud.png");
 
 	public RollingEastLightningstoneMudEntityRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -32,7 +32,7 @@ public class RollingEastLightningstoneMudEntityRenderer extends EntityRenderer<R
 			float spinAngle = (entityIn.tickCount + partialTicks) * 10.0f * (float) velocity;
 			poseStack.mulPose(Axis.YP.rotationDegrees(spinAngle));
 		}
-		model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+		model.renderToBuffer(poseStack, vb, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
 		poseStack.popPose();
 		super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
 	}

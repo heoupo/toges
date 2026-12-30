@@ -15,7 +15,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 import java.util.EnumSet;
@@ -89,14 +89,14 @@ public class TTameMobFollowOwnerGoal extends Goal {
 
     public void start() {
         this.timeToRecalcPath = 0;
-        this.oldWaterCost = ((Mob)this.tameMob).getPathfindingMalus(BlockPathTypes.WATER);
-        ((Mob)this.tameMob).setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+        this.oldWaterCost = ((Mob)this.tameMob).getPathfindingMalus(PathType.WATER);
+        ((Mob)this.tameMob).setPathfindingMalus(PathType.WATER, 0.0F);
     }
 
     public void stop() {
         this.owner = null;
         this.navigation.stop();
-        ((Mob)this.tameMob).setPathfindingMalus(BlockPathTypes.WATER, this.oldWaterCost);
+        ((Mob)this.tameMob).setPathfindingMalus(PathType.WATER, this.oldWaterCost);
     }
 
     public void tick() {
@@ -140,8 +140,8 @@ public class TTameMobFollowOwnerGoal extends Goal {
     }
 
     private boolean canTeleportTo(BlockPos blockPos) {
-        BlockPathTypes pathType = WalkNodeEvaluator.getBlockPathTypeStatic(this.level, blockPos.mutable());
-        if (pathType != BlockPathTypes.WALKABLE) {
+        PathType pathType = WalkNodeEvaluator.getPathTypeStatic((Mob)this.tameMob, blockPos);
+        if (pathType != PathType.WALKABLE) {
             return false;
         } else {
             BlockState blockState = this.level.getBlockState(blockPos.below());

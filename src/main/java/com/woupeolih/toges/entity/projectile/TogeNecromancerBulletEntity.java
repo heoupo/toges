@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.*;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -37,7 +38,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 		super(p_37598_, p_37599_);
 	}
 	public TogeNecromancerBulletEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), livingEntity, d, d2, d3, level);
+		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), livingEntity, new Vec3(d, d2, d3), level);
 		this.spellDamage = spellDamage;
 	}
 
@@ -162,9 +163,12 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 			boolean flag;
 			if (entity1 instanceof LivingEntity livingentity) {
 				entity.invulnerableTime = 0;
-				flag = entity.hurt(this.damageSources().indirectMagic(this, livingentity), (float) spellDamage * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth()* (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0));
+				DamageSource damageSource = this.damageSources().indirectMagic(this, livingentity);
+				flag = entity.hurt(damageSource, (float) spellDamage * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth()* (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0));
 				if (flag) {
-					this.doEnchantDamageEffects(livingentity, entity);
+					if (this.level() instanceof ServerLevel serverLevel) {
+						EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
+					}
 				}
 			} else {
                 entity.hurt(this.damageSources().magic(), (float) spellDamage);
@@ -247,9 +251,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 					if (!this.level().isClientSide) {
 						Vec3 vec3 = entity.getLookAngle();
 						this.setDeltaMovement(vec3);
-						this.xPower = vec3.x * 0.1D;
-						this.yPower = vec3.y * 0.1D;
-						this.zPower = vec3.z * 0.1D;
+						this.accelerationPower = 0.1D;
 						this.setOwner(entity);
 					}
 

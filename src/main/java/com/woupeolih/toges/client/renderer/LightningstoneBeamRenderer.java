@@ -25,7 +25,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class LightningstoneBeamRenderer<T extends LightningstoneBeamEntity> extends EntityRenderer<T> {
-    private static final ResourceLocation TEXTURE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
+    private static final ResourceLocation TEXTURE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
 
     public LightningstoneBeamRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -425,10 +425,11 @@ public class LightningstoneBeamRenderer<T extends LightningstoneBeamEntity> exte
     }
 
     private static void emitQuad(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, Vector3f fixedNormal, int light, float x0, float y0, float z0, float u0, float v0, float x1, float y1, float z1, float u1, float v1, float x2, float y2, float z2, float u2, float v2, float x3, float y3, float z3, float u3, float v3, int r, int g, int b, int a) {
-        consumer.vertex(matrix, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, fixedNormal.x, fixedNormal.y, fixedNormal.z).endVertex();
-        consumer.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, fixedNormal.x, fixedNormal.y, fixedNormal.z).endVertex();
-        consumer.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, fixedNormal.x, fixedNormal.y, fixedNormal.z).endVertex();
-        consumer.vertex(matrix, x3, y3, z3).color(r, g, b, a).uv(u3, v3).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, fixedNormal.x, fixedNormal.y, fixedNormal.z).endVertex();
+        Vector3f transformedNormal = normal.transform(new Vector3f(fixedNormal));
+        consumer.addVertex(matrix, x0, y0, z0).setColor(r, g, b, a).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
+        consumer.addVertex(matrix, x1, y1, z1).setColor(r, g, b, a).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
+        consumer.addVertex(matrix, x2, y2, z2).setColor(r, g, b, a).setUv(u2, v2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
+        consumer.addVertex(matrix, x3, y3, z3).setColor(r, g, b, a).setUv(u3, v3).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
     }
 
     private static void addDoubleSidedQuad(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, int light, Vec3 p0, int r0, int g0, int b0, int a0, float u0, float v0, Vec3 p1, int r1, int g1, int b1, int a1, float u1, float v1, Vec3 p2, int r2, int g2, int b2, int a2, float u2, float v2, Vec3 p3, int r3, int g3, int b3, int a3, float u3, float v3) {
@@ -443,7 +444,8 @@ public class LightningstoneBeamRenderer<T extends LightningstoneBeamEntity> exte
     }
 
     private static void addVertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, Vec3 pos, int r, int g, int b, int a, float u, float v, int light) {
-        consumer.vertex(matrix, (float)pos.x, (float)pos.y, (float)pos.z).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, 0.0F, 0.0F, 1.0F).endVertex();
+        Vector3f transformedNormal = normal.transform(new Vector3f(0.0F, 0.0F, 1.0F));
+        consumer.addVertex(matrix, (float)pos.x, (float)pos.y, (float)pos.z).setColor(r, g, b, a).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
     }
 
     private static float hash(float seed) {

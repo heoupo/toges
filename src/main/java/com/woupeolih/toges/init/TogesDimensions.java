@@ -7,5 +7,5 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 public class TogesDimensions {
-    public static final ResourceKey<Level> TOGES = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(Toges.MODID, "toges"));
+    public static final ResourceKey<Level> TOGES = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Toges.MODID, "toges"));
 }

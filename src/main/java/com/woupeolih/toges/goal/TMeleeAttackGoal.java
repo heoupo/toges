@@ -38,7 +38,7 @@ public class TMeleeAttackGoal extends MeleeAttackGoal {
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
+    protected void checkAndPerformAttack(LivingEntity target) {
         if (this.AttackCooldown > 0) {
             --this.AttackCooldown;
         }
@@ -54,11 +54,6 @@ public class TMeleeAttackGoal extends MeleeAttackGoal {
     @Override
     protected void resetAttackCooldown() {
         this.AttackCooldown = this.adjustedTickDelay(this.attackIntervalTicks);
-    }
-
-    @Override
-    protected double getAttackReachSqr(LivingEntity target) {
-        return this.attackReach * this.attackReach;
     }
 
     @Override

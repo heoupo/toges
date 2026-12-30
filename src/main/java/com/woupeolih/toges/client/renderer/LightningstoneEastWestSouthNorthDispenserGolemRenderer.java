@@ -10,8 +10,8 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class LightningstoneEastWestSouthNorthDispenserGolemRenderer extends MobRenderer<LightningstoneEastWestSouthNorthDispenserGolemEntity, LightningstoneEastWestSouthNorthDispenserGolemModel<LightningstoneEastWestSouthNorthDispenserGolemEntity>> {
-    private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser_golem/lightningstone_east_west_south_north_dispenser_golem.png");
-    private static final ResourceLocation REDSTONE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser_golem/redstone_east_west_south_north_dispenser_golem.png");
+    private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser_golem/lightningstone_east_west_south_north_dispenser_golem.png");
+    private static final ResourceLocation REDSTONE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser_golem/redstone_east_west_south_north_dispenser_golem.png");
     public LightningstoneEastWestSouthNorthDispenserGolemRenderer(EntityRendererProvider.Context context) {
         super(context, new LightningstoneEastWestSouthNorthDispenserGolemModel(context.bakeLayer(LightningstoneEastWestSouthNorthDispenserGolemModel.LAYER_LOCATION)), 1.0f);
         this.addLayer(new LightningstoneEastWestSouthNorthDispenserGolemEyeLayer<>(this));

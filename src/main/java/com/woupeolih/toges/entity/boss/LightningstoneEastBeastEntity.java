@@ -42,8 +42,8 @@ import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.BLUE, false);
     public LightningstoneEastBeastEntity(EntityType<? extends LightningstoneEastBeastEntity> entityType, Level level) {
         super(entityType, level);
-        this.setMaxUpStep(2.61f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.61);
         xpReward = 300;
         this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
         this.setCanPickUpLoot(true);
@@ -638,15 +638,15 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
                     }
                     if (this.getAttackTick() % 5 == 0) {
                         if (!this.level().isClientSide()) {
-                            if (this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && ForgeEventFactory.getMobGriefingEvent(this.level(), this)) {
+                            if (this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && EventHooks.canEntityGrief(this.level(), this)) {
                                 boolean bl = this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
                                 AABB aABB = this.getBoundingBox().inflate(1).move(0, 1, 0);
                                 for (BlockPos blockPos : BlockPos.betweenClosed(Mth.floor(aABB.minX), Mth.floor(aABB.minY), Mth.floor(aABB.minZ), Mth.floor(aABB.maxX), Mth.floor(aABB.maxY), Mth.floor(aABB.maxZ))) {
                                     BlockState blockState = this.level().getBlockState(blockPos);
                                     float block = blockState.getDestroySpeed(this.level(), blockPos);
                                     if (block >= 20f || block < 0f) continue;
-                                    if (!ForgeEventFactory.onEntityDestroyBlock(this, blockPos, blockState)) continue;
-                                    if (!ForgeHooks.canEntityDestroy(this.level(), blockPos, this)) continue;
+                                    if (!EventHooks.onEntityDestroyBlock(this, blockPos, blockState)) continue;
+                                    if (!CommonHooks.canEntityDestroy(this.level(), blockPos, this)) continue;
                                     if ((blockState.is(BlockTags.REPLACEABLE_BY_TREES) || blockState.is(BlockTags.DIRT) || blockState.is(BlockTags.SCULK_REPLACEABLE) || blockState.is(BlockTags.STONE_ORE_REPLACEABLES)) && this.getRandom().nextFloat() > 0.05) {
                                         bl = this.level().destroyBlock(blockPos, false, this) || bl;
                                     } else {
@@ -744,19 +744,19 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
         this.bossEvent.setId(this.getUUID());
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(ATTACK_USE, 0);
-        this.getEntityData().define(TO_SLEEP_COOLDOWN, 3000);
-        this.getEntityData().define(IS_SLEEPING, false);
-        this.getEntityData().define(SKILL_COOLDOWN, 0);
-        this.getEntityData().define(ROAR_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(RUSH_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(SUMMON_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(WAKE_TICK, 0);
-        this.getEntityData().define(MOVE_ABOUT, 0);
-        this.getEntityData().define(DATA_SHAKE_TRIGGER, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(ATTACK_USE, 0);
+        builder.define(TO_SLEEP_COOLDOWN, 3000);
+        builder.define(IS_SLEEPING, false);
+        builder.define(SKILL_COOLDOWN, 0);
+        builder.define(ROAR_SKILL_COOLDOWN, 0);
+        builder.define(RUSH_SKILL_COOLDOWN, 0);
+        builder.define(SUMMON_SKILL_COOLDOWN, 0);
+        builder.define(WAKE_TICK, 0);
+        builder.define(MOVE_ABOUT, 0);
+        builder.define(DATA_SHAKE_TRIGGER, 0);
     }
     //可以站上去
     @Override

@@ -9,13 +9,14 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.animal.Wolf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
 public class ChadWolfRenderer extends MobRenderer<ChadWolfEntity, ChadWolfModel<ChadWolfEntity>> {
-	private static final ResourceLocation WOLF_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chad_wolf.png");
+	private static final ResourceLocation WOLF_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/chad_wolf.png");
 
 	public ChadWolfRenderer(EntityRendererProvider.Context context) {
 		super(context, new ChadWolfModel<>(context.bakeLayer(ChadWolfModel.LAYER_LOCATION)), 0.5F);
@@ -29,12 +30,12 @@ public class ChadWolfRenderer extends MobRenderer<ChadWolfEntity, ChadWolfModel<
 	public void render(ChadWolfEntity p_116531_, float p_116532_, float p_116533_, PoseStack p_116534_, MultiBufferSource p_116535_, int p_116536_) {
 		if (p_116531_.isWet()) {
 			float f = p_116531_.getWetShade(p_116533_);
-			this.model.setColor(f, f, f);
+			this.model.setColor(FastColor.ARGB32.colorFromFloat(1.0F, f, f, f));
 		}
 
 		super.render(p_116531_, p_116532_, p_116533_, p_116534_, p_116535_, p_116536_);
 		if (p_116531_.isWet()) {
-			this.model.setColor(1.0F, 1.0F, 1.0F);
+			this.model.setColor(-1);
 		}
 
 	}

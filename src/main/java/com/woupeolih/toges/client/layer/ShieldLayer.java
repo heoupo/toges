@@ -46,7 +46,6 @@ public class ShieldLayer extends RenderLayer<ChuckleVanguardEntity, ChuckleVangu
         this.model.prepareMobModel(t, f, f2, f3);
         this.model.setupAnim(t, f, f2, f4, f5, f6);
         VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.entityCutout(this.textureLocation));
-        this.model.renderToBuffer(poseStack, vertexConsumer, n, LivingEntityRenderer.getOverlayCoords(t, 0.0f), 1.0f, 1.0f, 1.0f, 1.0f);
+        this.model.renderToBuffer(poseStack, vertexConsumer, n, LivingEntityRenderer.getOverlayCoords(t, 0.0f), -1);
     }
 }
-

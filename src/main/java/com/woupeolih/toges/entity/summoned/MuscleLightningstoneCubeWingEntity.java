@@ -48,7 +48,7 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
 
     public MuscleLightningstoneCubeWingEntity(EntityType<? extends MuscleLightningstoneCubeWingEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(2.0f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0f);
         this.xpReward = 50;
     }
 
@@ -315,11 +315,11 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
         this.bossEvent.setName(this.getDisplayName());
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(SEE_TICK, 0);
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(ATTACK_USE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SEE_TICK, 0);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(ATTACK_USE, 0);
     }
 
     @Override

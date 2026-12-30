@@ -15,8 +15,8 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public class MuscleLightningstoneCubeWingRenderer extends MobRenderer<MuscleLightningstoneCubeWingEntity, MuscleLightningstoneCubeWingModel<MuscleLightningstoneCubeWingEntity>> {
-    private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/muscle_lightningstone_cube_wing/muscle_lightningstone_cube_wing.png");
-    private static final ResourceLocation REDSTONE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/muscle_lightningstone_cube_wing/muscle_redstone_cube_wing.png");
+    private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/muscle_lightningstone_cube_wing/muscle_lightningstone_cube_wing.png");
+    private static final ResourceLocation REDSTONE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/muscle_lightningstone_cube_wing/muscle_redstone_cube_wing.png");
     public MuscleLightningstoneCubeWingRenderer(EntityRendererProvider.Context context) {
         super(context, new MuscleLightningstoneCubeWingModel(context.bakeLayer(MuscleLightningstoneCubeWingModel.LAYER_LOCATION)), 1.0f);
         this.addLayer(new CustomHeadLayer(this, context.getModelSet(), 2.0F, 2.0F, 2.0F, context.getItemInHandRenderer()));

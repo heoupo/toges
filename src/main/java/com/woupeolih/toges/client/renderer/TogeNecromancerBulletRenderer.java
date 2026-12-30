@@ -16,19 +16,21 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.List;
 
 public class TogeNecromancerBulletRenderer extends EntityRenderer<TogeNecromancerBulletEntity> {
-	private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet.png");
-	private static final ResourceLocation OUT_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_out.png");
-	private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_glow.png");
+	private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet.png");
+	private static final ResourceLocation OUT_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_out.png");
+	private static final ResourceLocation GLOW_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/toge_necromancer_bullet_glow.png");
 	private final TogeNecromancerBulletModel model;
 
 
@@ -56,14 +58,14 @@ public class TogeNecromancerBulletRenderer extends EntityRenderer<TogeNecromance
 		float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
 		this.model.setupAnim(0.0F, yaw, pitch);
 		VertexConsumer consumer = buffer.getBuffer(this.model.renderType(this.getTextureLocation(entity)));
-		this.model.renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 0.3F);
+		this.model.renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(0.3F, 1.0F, 1.0F, 1.0F));
 		poseStack.popPose();
 
 		poseStack.pushPose();
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
 		consumer = buffer.getBuffer(RenderType.entityCutout(this.getGlowTextureLocation(entity)));
 		this.model.setupAnim(0.0F, yaw, pitch);
-		this.model.renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+		this.model.renderToBuffer(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY, -1);
 		poseStack.popPose();
 
 		// 渲染拖尾（使用传入的 poseStack，此时已处于实体局部坐标系）
@@ -137,13 +139,13 @@ public class TogeNecromancerBulletRenderer extends EntityRenderer<TogeNecromance
 	}
 	private void addVertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, Vec3 pos,
 						   int r, int g, int b, int a, float u, float v) {
-		consumer.vertex(matrix, (float) pos.x, (float) pos.y, (float) pos.z)
-				.color(r, g, b, a)
-				.uv(u, v)
-				.overlayCoords(OverlayTexture.NO_OVERLAY)
-				.uv2(15728880)  // 最大亮度
-				.normal(normal, 0, 1, 0)
-				.endVertex();
+		Vector3f transformedNormal = normal.transform(new Vector3f(0.0F, 1.0F, 0.0F));
+		consumer.addVertex(matrix, (float) pos.x, (float) pos.y, (float) pos.z)
+				.setColor(r, g, b, a)
+				.setUv(u, v)
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(15728880)  // 最大亮度
+				.setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
 	}
 
 	@Override

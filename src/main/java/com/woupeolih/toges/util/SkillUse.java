@@ -266,7 +266,7 @@ public class SkillUse {
             }
             if (!caster.level().isClientSide()) {
                 caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3), caster);
-                caster.addEffect(new MobEffectInstance(TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE.get(), 180 * skillEffectTime, skillEffectLevel - 1), caster);
+                caster.addEffect(new MobEffectInstance(TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE, 180 * skillEffectTime, skillEffectLevel - 1), caster);
             }
             if (!caster.isInvisible()) {
                 serverLevel.sendParticles(TogesParticleTypes.LIGHTNINGSTONE_EAST_BEAST_SOUND_SHOCKWAVE.get(), caster.getX(), caster.getY() + caster.getEyeHeight(), caster.getZ(), 0, 0, 0, 0, 0);

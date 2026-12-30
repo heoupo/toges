@@ -15,7 +15,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
-import org.apache.logging.log4j.core.jmx.Server;
 
 public class LightningstoneBeamDispenser extends Item implements Equipable {
     public LightningstoneBeamDispenser() {
@@ -43,7 +42,7 @@ public class LightningstoneBeamDispenser extends Item implements Equipable {
         return InteractionResultHolder.consume(itemStack);
     }
     @Override
-    public int getUseDuration(ItemStack itemStack) {
+    public int getUseDuration(ItemStack itemStack, LivingEntity livingEntity) {
         return 72000;
     }
     @Override
@@ -53,7 +52,7 @@ public class LightningstoneBeamDispenser extends Item implements Equipable {
             if (livingEntity instanceof ServerPlayer player && !player.getAbilities().instabuild) {
                 player.getCooldowns().addCooldown(this, 110);
             }
-            itemStack.hurtAndBreak(1, livingEntity, livingEntitys -> livingEntitys.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+            itemStack.hurtAndBreak(1, livingEntity, EquipmentSlot.MAINHAND);
             level.playSound(null,livingEntity.getX(),livingEntity.getY(),livingEntity.getZ(), TogesSoundEvents.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER_GOLEM_BEAM, SoundSource.NEUTRAL,1,1);
             livingEntity.stopUsingItem();
             this.releaseUsing(itemStack, level, livingEntity, count);

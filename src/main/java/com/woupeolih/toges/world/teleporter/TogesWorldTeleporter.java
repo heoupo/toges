@@ -1,13 +1,16 @@
 package com.woupeolih.toges.world.teleporter;
 
 import com.google.common.collect.ImmutableSet;
+import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.init.TogesBlocks;
 import net.minecraft.BlockUtil;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -24,29 +27,29 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.ITeleporter;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegisterEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
+import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.Optional;
-import java.util.function.Function;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
-public class TogesWorldTeleporter implements ITeleporter {
+@EventBusSubscriber
+public class TogesWorldTeleporter {
 	public static final TicketType<BlockPos> CUSTOM_PORTAL = TicketType.create("toges_portal", Vec3i::compareTo, 300);
+	public static final ResourceLocation TOGES_PORTAL_POI_ID = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "toges_portal");
+	@Nullable
 	public static Holder<PoiType> poi = null;
 
 	@SubscribeEvent
 	public static void registerPointOfInterest(RegisterEvent event) {
-		event.register(ForgeRegistries.Keys.POI_TYPES, registerHelper -> {
+		event.register(Registries.POINT_OF_INTEREST_TYPE, helper -> {
 			PoiType poiType = new PoiType(ImmutableSet.copyOf(TogesBlocks.TOGES_PORTAL_BLOCK.get().getStateDefinition().getPossibleStates()), 0, 1);
-			registerHelper.register("toges_portal", poiType);
-			poi = ForgeRegistries.POI_TYPES.getHolder(poiType).get();
+			helper.register(TOGES_PORTAL_POI_ID, poiType);
+			poi = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolder(TOGES_PORTAL_POI_ID).orElse(null);
 		});
 	}
 
@@ -56,6 +59,46 @@ public class TogesWorldTeleporter implements ITeleporter {
 	public TogesWorldTeleporter(ServerLevel worldServer, BlockPos entityEnterPos) {
 		this.level = worldServer;
 		this.entityEnterPos = entityEnterPos;
+	}
+
+	/**
+	 * Builds the 1.21.1 {@link DimensionTransition} that sends {@code entity} through the Toges portal at
+	 * {@code entityEnterPos} into {@code destinationLevel}. The actual entity move is performed by
+	 * {@link Entity#changeDimension(DimensionTransition)}, which also handles server players, passengers and
+	 * post-transition effects (sound, portal ticket, ...).
+	 */
+	@Nullable
+	public static DimensionTransition getPortalDestination(ServerLevel destinationLevel, Entity entity, BlockPos entityEnterPos) {
+		return new TogesWorldTeleporter(destinationLevel, entityEnterPos).getPortalDestination(entity);
+	}
+
+	@Nullable
+	private DimensionTransition getPortalDestination(Entity entity) {
+		WorldBorder worldborder = this.level.getWorldBorder();
+		double d0 = DimensionType.getTeleportationScale(entity.level().dimensionType(), this.level.dimensionType());
+		BlockPos blockpos1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
+		Optional<BlockUtil.FoundRectangle> optional = this.getExitPortal(entity, blockpos1, worldborder);
+		if (optional.isEmpty()) {
+			// Preserve the old ITeleporter fallback: entities that have no exit portal (and are not players, since
+			// players get one created above) are moved to the same coordinates in the destination dimension.
+			return new DimensionTransition(this.level, entity.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot(), DimensionTransition.PLAY_PORTAL_SOUND);
+		}
+		BlockUtil.FoundRectangle repositioner = optional.get();
+		BlockPos exitPortalPos = repositioner.minCorner;
+		DimensionTransition.PostDimensionTransition postDimensionTransition = DimensionTransition.PLAY_PORTAL_SOUND
+				.then(transitioned -> transitioned.placePortalTicket(exitPortalPos));
+		BlockState blockstate = entity.level().getBlockState(this.entityEnterPos);
+		Direction.Axis direction$axis;
+		Vec3 vector3d;
+		if (blockstate.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
+			direction$axis = blockstate.getValue(BlockStateProperties.HORIZONTAL_AXIS);
+			BlockUtil.FoundRectangle teleportationrepositioner$result = BlockUtil.getLargestRectangleAround(this.entityEnterPos, direction$axis, 21, Direction.Axis.Y, 21, pos -> entity.level().getBlockState(pos) == blockstate);
+			vector3d = TogesPortalShape.getRelativePosition(teleportationrepositioner$result, direction$axis, entity.position(), entity.getDimensions(entity.getPose()));
+		} else {
+			direction$axis = Direction.Axis.X;
+			vector3d = new Vec3(0.5, 0, 0);
+		}
+		return TogesPortalShape.createDimensionTransition(this.level, repositioner, direction$axis, vector3d, entity, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), postDimensionTransition);
 	}
 
 	public Optional<BlockUtil.FoundRectangle> findPortalAround(BlockPos blockPos, boolean bl, WorldBorder worldBorder) {
@@ -172,8 +215,8 @@ public class TogesWorldTeleporter implements ITeleporter {
 		Direction direction1 = direction.getClockWise();
 		for (int i = -1; i < 3; ++i) {
 			for (int j = -1; j < 4; ++j) {
-				mutableBlockPos.setWithOffset(blockPos, direction.getStepX() * i + direction1.getStepX() * p_77665_, j, direction.getStepZ() * i + direction.getStepZ() * p_77665_);
-				if (j < 0 && !this.level.getBlockState(mutableBlockPos).isSolid()) {
+				mutableBlockPos.setWithOffset(blockPos, direction.getStepX() * i + direction1.getStepX() * p_77665_, j, direction.getStepZ() * i + direction1.getStepZ() * p_77665_);
+				if (j < 0 && this.level.getBlockState(mutableBlockPos).getCollisionShape(this.level, mutableBlockPos).isEmpty()) {
 					return false;
 				}
 				if (j >= 0 && !this.canPortalReplaceBlock(mutableBlockPos)) {
@@ -182,49 +225,6 @@ public class TogesWorldTeleporter implements ITeleporter {
 			}
 		}
 		return true;
-	}
-
-	@Override
-	public Entity placeEntity(Entity entity, ServerLevel currentWorld, ServerLevel server, float yaw, Function<Boolean, Entity> repositionEntity) {
-		PortalInfo portalinfo = getPortalInfo(entity, server);
-		if (entity instanceof ServerPlayer player) {
-			player.setServerLevel(server);
-			server.addDuringPortalTeleport(player);
-			player.connection.teleport(portalinfo.pos.x, portalinfo.pos.y, portalinfo.pos.z, portalinfo.yRot, portalinfo.xRot);
-			player.connection.resetPosition();
-			CriteriaTriggers.CHANGED_DIMENSION.trigger(player, currentWorld.dimension(), server.dimension());
-			return entity;
-		}
-		else {
-			Entity entityNew = entity.getType().create(server);
-			if (entityNew != null) {
-				entityNew.restoreFrom(entity);
-				entityNew.moveTo(portalinfo.pos.x, portalinfo.pos.y, portalinfo.pos.z, portalinfo.yRot, entityNew.getXRot());
-				entityNew.setDeltaMovement(portalinfo.speed);
-				server.addDuringTeleport(entityNew);
-			}
-			return entityNew;
-		}
-	}
-
-	private PortalInfo getPortalInfo(Entity entity, ServerLevel server) {
-		WorldBorder worldborder = server.getWorldBorder();
-		double d0 = DimensionType.getTeleportationScale(entity.level().dimensionType(), server.dimensionType());
-		BlockPos blockpos1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
-		return this.getExitPortal(entity, blockpos1, worldborder).map(repositioner -> {
-			BlockState blockstate = entity.level().getBlockState(this.entityEnterPos);
-			Direction.Axis direction$axis;
-			Vec3 vector3d;
-			if (blockstate.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
-				direction$axis = blockstate.getValue(BlockStateProperties.HORIZONTAL_AXIS);
-				BlockUtil.FoundRectangle teleportationrepositioner$result = BlockUtil.getLargestRectangleAround(this.entityEnterPos, direction$axis, 21, Direction.Axis.Y, 21, pos -> entity.level().getBlockState(pos) == blockstate);
-				vector3d = TogesPortalShape.getRelativePosition(teleportationrepositioner$result, direction$axis, entity.position(), entity.getDimensions(entity.getPose()));
-			} else {
-				direction$axis = Direction.Axis.X;
-				vector3d = new Vec3(0.5, 0, 0);
-			}
-			return TogesPortalShape.createPortalInfo(server, repositioner, direction$axis, vector3d, entity, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
-		}).orElse(new PortalInfo(entity.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot()));
 	}
 
 	protected Optional<BlockUtil.FoundRectangle> getExitPortal(Entity entity, BlockPos pos, WorldBorder worldBorder) {

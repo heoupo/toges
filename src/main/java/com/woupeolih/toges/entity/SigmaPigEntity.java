@@ -64,9 +64,9 @@ public class SigmaPigEntity extends Pig implements ITogeGlowEntity {
 		this.setTogeGlow(compoundTag.getBoolean("IsTogeGlow"));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(IS_TOGE_GLOW, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(IS_TOGE_GLOW, false);
 	}
 	@Nullable
 	public Pig getBreedOffspring(ServerLevel p_148890_, AgeableMob p_148891_) {

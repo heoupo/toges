@@ -1,7 +1,9 @@
 package com.woupeolih.toges.util;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -16,7 +18,9 @@ import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class AttackFind {
     //伤害类型
@@ -31,9 +35,9 @@ public class AttackFind {
     }
     //非常规攻击触发效果
     public static void attackBegin(LivingEntity attacker, Entity hurt) {
-        int i = EnchantmentHelper.getFireAspect(attacker);
+        int i = getEnchantmentLevel(attacker, Enchantments.FIRE_ASPECT);
         if (i > 0) {
-            hurt.setSecondsOnFire(i * 4);
+            hurt.igniteForSeconds(i * 4);
         }
     }
     //攻击
@@ -49,9 +53,14 @@ public class AttackFind {
         if (attacker.getAttribute(Attributes.ATTACK_KNOCKBACK) != null) {
             f1 = (float)attacker.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
         }
+        DamageSource damageSource = attacker instanceof Player player
+                ? attacker.damageSources().playerAttack(player)
+                : attacker.damageSources().mobAttack(attacker);
         if (hurt instanceof LivingEntity livingEntity) {
-            f += EnchantmentHelper.getDamageBonus(attacker.getMainHandItem(),livingEntity.getMobType());
-            f1 += (float)EnchantmentHelper.getKnockbackBonus(attacker);
+            if (attacker.level() instanceof ServerLevel serverLevel) {
+                f = EnchantmentHelper.modifyDamage(serverLevel, attacker.getMainHandItem(), livingEntity, damageSource, f);
+                f1 = EnchantmentHelper.modifyKnockback(serverLevel, attacker.getMainHandItem(), livingEntity, damageSource, f1);
+            }
         }
         if (useCustomNumber) {
             f = customNumber;
@@ -60,21 +69,10 @@ public class AttackFind {
             return false;
         }
         boolean bl;
-        if (attacker instanceof Player player) {
-            if (useCustomNumber) {
-                bl = hurt.hurt(attacker.damageSources().playerAttack(player), f);
-            }
-            else {
-                bl = hurt.hurt(attacker.damageSources().playerAttack(player), f * damageBase);
-            }
-        }
-        else {
-            if (useCustomNumber) {
-                bl = hurt.hurt(attacker.damageSources().mobAttack(attacker), f);
-            }
-            else {
-                bl = hurt.hurt(attacker.damageSources().mobAttack(attacker), f * damageBase);
-            }
+        if (useCustomNumber) {
+            bl = hurt.hurt(damageSource, f);
+        } else {
+            bl = hurt.hurt(damageSource, f * damageBase);
         }
         if (bl) {
             if (f1 > 0.0F && hurt instanceof LivingEntity livingEntity) {
@@ -84,20 +82,26 @@ public class AttackFind {
             if (hurt instanceof Player player) {
                 maybeDisableShield(player, attacker.getMainHandItem(), player.isUsingItem() ? player.getUseItem() : ItemStack.EMPTY, attacker);
             }
-            attacker.doEnchantDamageEffects(attacker, hurt);
+            if (attacker.level() instanceof ServerLevel serverLevel) {
+                EnchantmentHelper.doPostAttackEffects(serverLevel, hurt, damageSource);
+            }
             attacker.setLastHurtMob(hurt);
         }
         return bl;
     }
     //破盾
     public  static void maybeDisableShield(Player player, ItemStack itemStack, ItemStack itemStack2, LivingEntity attacker) {
-        if (!itemStack.isEmpty() && !itemStack2.isEmpty() && itemStack.getItem().canDisableShield(itemStack2,itemStack2,player,attacker) && itemStack2.getItem() instanceof ShieldItem) {
-            float f = 0.25F + (float)EnchantmentHelper.getBlockEfficiency(attacker) * 0.05F;
+        if (!itemStack.isEmpty() && !itemStack2.isEmpty() && itemStack.canDisableShield(itemStack2, player, attacker) && itemStack2.getItem() instanceof ShieldItem) {
+            float f = 0.25F + (float)getEnchantmentLevel(attacker, Enchantments.EFFICIENCY) * 0.05F;
             if (attacker.getRandom().nextFloat() < f) {
                 player.getCooldowns().addCooldown(itemStack2.getItem(), 100);
                 attacker.level().broadcastEntityEvent(player, (byte)30);
             }
         }
+    }
+    private static int getEnchantmentLevel(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
+        Holder<Enchantment> holder = entity.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(enchantment);
+        return EnchantmentHelper.getEnchantmentLevel(holder, entity);
     }
     //判断主仆
     public static LivingEntity getOwnerTrue(Entity entity) {

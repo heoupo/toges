@@ -18,8 +18,8 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 @OnlyIn(Dist.CLIENT)
@@ -121,6 +121,7 @@ public class LightningstoneSummonParticle extends Particle {
 
 	@Override
 	public void render(VertexConsumer consumer, Camera camera, float partialTick) {
+		RenderSystem.disableCull();          //双面渲染
 		Vec3 camPos = camera.getPosition();
 		final float px = (float) (Mth.lerp(partialTick, this.xo, this.x) - camPos.x());
 		final float py = (float) (Mth.lerp(partialTick, this.yo, this.y) - camPos.y());
@@ -141,6 +142,7 @@ public class LightningstoneSummonParticle extends Particle {
 				renderOuterCylinder(consumer, px, py, pz, outerHeight, outerRadius, globalAlpha);
 			}
 		}
+		RenderSystem.enableCull();
 	}
 
 	private float getGlobalAlpha(int age, int lifespan, float partialTick) {
@@ -169,7 +171,7 @@ public class LightningstoneSummonParticle extends Particle {
 				float g = G_BOTTOM + (G_TOP - G_BOTTOM) * t;
 				float b = B_BOTTOM + (B_TOP - B_BOTTOM) * t;
 				float a = (ALPHA_BOTTOM + (ALPHA_TOP - ALPHA_BOTTOM) * t) * globalAlpha;
-				consumer.vertex(v.x(), v.y(), v.z()).color(r, g, b, a).uv2(light).endVertex();
+				consumer.addVertex(v.x(), v.y(), v.z()).setColor(r, g, b, a).setLight(light);
 			}
 		};
 
@@ -219,10 +221,10 @@ public class LightningstoneSummonParticle extends Particle {
 			float[] c3 = getColor.apply(t3);
 			float[] c4 = getColor.apply(t4);
 
-			consumer.vertex(v1.x(), v1.y(), v1.z()).color(c1[0], c1[1], c1[2], c1[3]).uv2(light).endVertex();
-			consumer.vertex(v2.x(), v2.y(), v2.z()).color(c2[0], c2[1], c2[2], c2[3]).uv2(light).endVertex();
-			consumer.vertex(v3.x(), v3.y(), v3.z()).color(c3[0], c3[1], c3[2], c3[3]).uv2(light).endVertex();
-			consumer.vertex(v4.x(), v4.y(), v4.z()).color(c4[0], c4[1], c4[2], c4[3]).uv2(light).endVertex();
+			consumer.addVertex(v1.x(), v1.y(), v1.z()).setColor(c1[0], c1[1], c1[2], c1[3]).setLight(light);
+			consumer.addVertex(v2.x(), v2.y(), v2.z()).setColor(c2[0], c2[1], c2[2], c2[3]).setLight(light);
+			consumer.addVertex(v3.x(), v3.y(), v3.z()).setColor(c3[0], c3[1], c3[2], c3[3]).setLight(light);
+			consumer.addVertex(v4.x(), v4.y(), v4.z()).setColor(c4[0], c4[1], c4[2], c4[3]).setLight(light);
 		}
 	}
 
@@ -233,21 +235,12 @@ public class LightningstoneSummonParticle extends Particle {
 
 	private static final ParticleRenderType CUSTOM_RENDER_TYPE = new ParticleRenderType() {
 		@Override
-		public void begin(BufferBuilder builder, TextureManager textureManager) {
+		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
 			RenderSystem.setShader(GameRenderer::getPositionColorShader);
 			RenderSystem.enableBlend();
 			RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-			RenderSystem.disableCull();          //双面渲染
 			RenderSystem.depthMask(false);
-			builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
-		}
-
-		@Override
-		public void end(Tesselator tesselator) {
-			tesselator.end();
-			RenderSystem.depthMask(true);
-			RenderSystem.enableCull();
-			RenderSystem.disableBlend();
+			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
 		}
 
 		@Override

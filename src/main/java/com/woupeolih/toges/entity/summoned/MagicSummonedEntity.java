@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -272,7 +272,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return null;
 	}
 	@Override
-	public Team getTeam() {
+	public PlayerTeam getTeam() {
 		if (this.isTame()) {
 			LivingEntity livingentity = this.getOwner();
 			if (livingentity != null) {
@@ -357,25 +357,25 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		this.readPersistentAngerSaveData((Level)this.level(), compoundTag);
 	}
 	@Override
-	public boolean canChangeDimensions() {
-		return super.canChangeDimensions() && this.getChangeType() != 3;
+	public boolean canChangeDimensions(Level from, Level to) {
+		return super.canChangeDimensions(from, to) && this.getChangeType() != 3;
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ATTACK_ANIM, 0);
-		this.getEntityData().define(START_TICK, 0);
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(IS_WANDER, false);
-		this.getEntityData().define(DATA_OWNER_ID, -1);
-		this.getEntityData().define(DATA_FLAGS_ID, (byte)0);
-		this.getEntityData().define(DATA_OWNER_UUID_ID, Optional.empty());
-		this.getEntityData().define(HOME_POS, BlockPos.ZERO);
-		this.getEntityData().define(GOING_HOME, false);
-		this.getEntityData().define(LIFE_TICK, 0);
-		this.getEntityData().define(MAX_LIFE_TICK, 1800);
-		this.getEntityData().define(NOT_PERSISTENT, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ATTACK_ANIM, 0);
+		builder.define(START_TICK, 0);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(IS_WANDER, false);
+		builder.define(DATA_OWNER_ID, -1);
+		builder.define(DATA_FLAGS_ID, (byte)0);
+		builder.define(DATA_OWNER_UUID_ID, Optional.empty());
+		builder.define(HOME_POS, BlockPos.ZERO);
+		builder.define(GOING_HOME, false);
+		builder.define(LIFE_TICK, 0);
+		builder.define(MAX_LIFE_TICK, 1800);
+		builder.define(NOT_PERSISTENT, false);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -602,11 +602,14 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return !this.isOwnedBy(livingEntity) && super.canAttack(livingEntity);
 	}
 
+	// NeoForge 1.21.1 marks Mob#finalizeSpawn as @Deprecated @ApiStatus.OverrideOnly: overriding it and calling
+	// super is still the supported mob spawn hook; the deprecation only targets external callers.
+	@SuppressWarnings("deprecation")
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
 		this.setHomePos(this.blockPosition());
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 	}
 
 	@Override

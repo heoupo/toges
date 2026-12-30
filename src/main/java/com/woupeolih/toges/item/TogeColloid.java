@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.List;
 
 public class TogeColloid extends Item {
@@ -23,7 +22,7 @@ public class TogeColloid extends Item {
 	}
 
 	@Override
-	public int getUseDuration(ItemStack itemStack) {
+	public int getUseDuration(ItemStack itemStack, LivingEntity livingEntity) {
 		return 32;
 	}
 
@@ -56,9 +55,9 @@ public class TogeColloid extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack itemStack, @Nullable Level level, List<Component> list, TooltipFlag tooltipFlag) {
+	public void appendHoverText(ItemStack itemStack, Item.TooltipContext tooltipContext, List<Component> list, TooltipFlag tooltipFlag) {
 		list.add(this.getDisplayName().withStyle(ChatFormatting.GRAY));
-		super.appendHoverText(itemStack, level, list, tooltipFlag);
+		super.appendHoverText(itemStack, tooltipContext, list, tooltipFlag);
 	}
 	public MutableComponent getDisplayName() {
 		return Component.translatable(this.getDescriptionId() + ".desc");

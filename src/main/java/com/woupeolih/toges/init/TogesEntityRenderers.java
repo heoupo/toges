@@ -1,14 +1,14 @@
 package com.woupeolih.toges.init;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.client.renderer.*;
 import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(value = Dist.CLIENT)
 public class TogesEntityRenderers {
 
     @SubscribeEvent

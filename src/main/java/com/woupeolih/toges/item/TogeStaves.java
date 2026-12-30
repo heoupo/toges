@@ -68,8 +68,8 @@ public class TogeStaves extends Item {
 
 
     public void damageMagicItem(LivingEntity livingEntity, ItemStack itemStack) {
-        if (livingEntity instanceof Player player) {
-            itemStack.hurtAndBreak(1, player, player2 -> player2.broadcastBreakEvent(livingEntity.getUsedItemHand()));
+        if (livingEntity instanceof Player) {
+            itemStack.hurtAndBreak(1, livingEntity, LivingEntity.getSlotForHand(livingEntity.getUsedItemHand()));
         }
     }
 }

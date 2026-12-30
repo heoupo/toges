@@ -10,8 +10,8 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class LightningstoneEastWestSouthNorthDispenserRenderer extends MobRenderer<LightningstoneEastWestSouthNorthDispenserEntity, LightningstoneEastWestSouthNorthDispenserModel<LightningstoneEastWestSouthNorthDispenserEntity>> {
-    private static final ResourceLocation LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser/lightningstone_east_west_south_north_dispenser.png");
-    private static final ResourceLocation REDSTONE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser/redstone_east_west_south_north_dispenser.png");
+    private static final ResourceLocation LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser/lightningstone_east_west_south_north_dispenser.png");
+    private static final ResourceLocation REDSTONE_LOCATION = ResourceLocation.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_east_west_south_north_dispenser/redstone_east_west_south_north_dispenser.png");
     public LightningstoneEastWestSouthNorthDispenserRenderer(EntityRendererProvider.Context context) {
         super(context, new LightningstoneEastWestSouthNorthDispenserModel(context.bakeLayer(LightningstoneEastWestSouthNorthDispenserModel.LAYER_LOCATION)), 1.0f);
         this.addLayer(new LightningstoneEastWestSouthNorthDispenserEyeLayer<>(this));

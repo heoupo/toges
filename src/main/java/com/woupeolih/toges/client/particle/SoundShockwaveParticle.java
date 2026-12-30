@@ -7,8 +7,8 @@ import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -86,11 +86,10 @@ public class SoundShockwaveParticle extends TextureSheetParticle {
 
 	private void makeCornerVertex(VertexConsumer vertexConsumer, Vector3f vector3f,
 								  float u, float v, int light) {
-		vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z())
-				.uv(u, v)
-				.color(this.rCol, this.gCol, this.bCol, this.alpha)
-				.uv2(light)
-				.endVertex();
+		vertexConsumer.addVertex(vector3f.x(), vector3f.y(), vector3f.z())
+				.setUv(u, v)
+				.setColor(this.rCol, this.gCol, this.bCol, this.alpha)
+				.setLight(light);
 	}
 
 	public static class Provider implements ParticleProvider<SimpleParticleType> {

@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
-import net.minecraftforge.common.util.Lazy;
+import net.neoforged.neoforge.common.util.Lazy;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -27,10 +27,9 @@ public class TogesBiomeSource extends BiomeSource {
     private static final MapCodec<Holder<MultiNoiseBiomeSourceParameterList>> PRESET_CODEC =
             MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("preset");
 
-    public static final Codec<TogesBiomeSource> CODEC =
+    public static final MapCodec<TogesBiomeSource> CODEC =
             Codec.mapEither(DIRECT_CODEC, PRESET_CODEC)
-                    .xmap(TogesBiomeSource::new, source -> source.parameters)
-                    .codec();
+                    .xmap(TogesBiomeSource::new, source -> source.parameters);
 
     private final Either<Climate.ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters;
 
@@ -78,7 +77,7 @@ public class TogesBiomeSource extends BiomeSource {
     }
 
     @Override
-    protected Codec<? extends BiomeSource> codec() {
+    protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
     }
 

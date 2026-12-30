@@ -13,7 +13,7 @@ import net.minecraft.client.model.geom.builders.*;
 
 public class ChuckleVanguardShieldModel<T extends ChuckleVanguardEntity> extends ChuckleVanguardModel<T> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "chuckle_vanguard_shield"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Toges.MODID, "chuckle_vanguard_shield"), "main");
 	private final ModelPart head;
 	private final ModelPart head_main;
 	private final ModelPart jaw;

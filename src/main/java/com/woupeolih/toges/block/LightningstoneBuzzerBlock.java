@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,10 +36,8 @@ public class LightningstoneBuzzerBlock extends Block {
         builder.add(POWERED);
     }
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos,
-                                 Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack stack = player.getItemInHand(hand);
-
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() && stack.is(TogesItems.LIGHTNINGSTONE.get())) {
             AABB checkArea = AABB.ofSize(Vec3.atCenterOf(pos), 127, 127, 127);
             boolean hasNearbyBeast = !level.getEntitiesOfClass(
@@ -51,7 +49,7 @@ public class LightningstoneBuzzerBlock extends Block {
                         Component.translatable("message.toges.lightningstone_east_beast_summon_lose")
                                 .withStyle(ChatFormatting.RED),
                         true);
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return ItemInteractionResult.sidedSuccess(level.isClientSide());
             }
 
             LightningstoneEastBeastEntity beast =
@@ -76,10 +74,10 @@ public class LightningstoneBuzzerBlock extends Block {
                     stack.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
 
-        return InteractionResult.PASS;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
