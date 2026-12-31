@@ -4,46 +4,60 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.layer.ChadWolfHeldItemLayer;
 import com.woupeolih.toges.client.model.ChadWolfModel;
+import com.woupeolih.toges.client.model.TogesWolfRenderState;
 import com.woupeolih.toges.entity.ChadWolfEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class ChadWolfRenderer extends MobRenderer<ChadWolfEntity, ChadWolfModel<ChadWolfEntity>> {
-	private static final ResourceLocation WOLF_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chad_wolf.png");
+/**
+ * 26.4.1 RenderPearl：`Wolf` 的风化深色、尾巴角度等都改由 {@link TogesWolfRenderState}（继承
+ * {@code WolfRenderState}）承载；旧的 `getBob` 覆写已随渲染状态化移除。
+ * 旧 `render()` 里 `model.setColor(wetShade)` 改由 {@link #getModelTint} 实现（与原版 WolfRenderer 一致）。
+ */
+public class ChadWolfRenderer extends MobRenderer<ChadWolfEntity, TogesWolfRenderState, ChadWolfModel<TogesWolfRenderState>> {
+	private static final Identifier WOLF_LOCATION = Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/chad_wolf.png");
 
 	public ChadWolfRenderer(EntityRendererProvider.Context context) {
 		super(context, new ChadWolfModel<>(context.bakeLayer(ChadWolfModel.LAYER_LOCATION)), 0.5F);
-		this.addLayer(new ChadWolfHeldItemLayer(this, context.getItemInHandRenderer()));
+		this.addLayer(new ChadWolfHeldItemLayer<>(this));
 	}
 
-	protected float getBob(ChadWolfEntity p_116528_, float p_116529_) {
-		return p_116528_.getTailAngle();
+	@Override
+	public TogesWolfRenderState createRenderState() {
+		return new TogesWolfRenderState();
 	}
 
-	public void render(ChadWolfEntity p_116531_, float p_116532_, float p_116533_, PoseStack p_116534_, MultiBufferSource p_116535_, int p_116536_) {
-		if (p_116531_.isWet()) {
-			float f = p_116531_.getWetShade(p_116533_);
-			this.model.setColor(f, f, f);
-		}
-
-		super.render(p_116531_, p_116532_, p_116533_, p_116534_, p_116535_, p_116536_);
-		if (p_116531_.isWet()) {
-			this.model.setColor(1.0F, 1.0F, 1.0F);
-		}
-
+	@Override
+	public void extractRenderState(ChadWolfEntity entity, TogesWolfRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isAngry = entity.isAngry();
+		state.isSitting = entity.isInSittingPose();
+		state.tailAngle = entity.getTailAngle();
+		state.headRollAngle = entity.getHeadRollAngle(partialTicks);
+		state.shakeAnim = entity.getShakeAnim(partialTicks);
+		state.wetShade = entity.getWetShade(partialTicks);
+		state.mainArm = entity.getMainArm();
+		state.mainHandItemStack = entity.getMainHandItem();
+		state.offHandItemStack = entity.getOffhandItem();
 	}
 
-	protected void scale(ChadWolfEntity entity, PoseStack poseStack, float f) {
+	@Override
+	protected int getModelTint(TogesWolfRenderState state) {
+		float wetShade = state.wetShade;
+		return wetShade == 1.0F ? -1 : ARGB.colorFromFloat(1.0F, wetShade, wetShade, wetShade);
+	}
+
+	@Override
+	protected void scale(TogesWolfRenderState state, PoseStack poseStack) {
 		poseStack.scale(1.2F, 1.2F, 1.2F);
-		super.scale(entity, poseStack, f);
+		super.scale(state, poseStack);
 	}
-	public ResourceLocation getTextureLocation(ChadWolfEntity p_116526_) {
+
+	@Override
+	public Identifier getTextureLocation(TogesWolfRenderState state) {
 		return WOLF_LOCATION;
 	}
 }

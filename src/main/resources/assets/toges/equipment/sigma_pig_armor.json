@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "toges:sigma_pig_armor"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "toges:sigma_pig_armor"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package com.woupeolih.toges.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -48,7 +49,9 @@ public class OnlyMeleeAttackGoal extends Goal {
             return;
         }
         this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
-        this.mob.doHurtTarget(target);
+        if (this.mob.level() instanceof ServerLevel serverLevel) {
+            this.mob.doHurtTarget(serverLevel, target);
+        }
     }
 
     @Override

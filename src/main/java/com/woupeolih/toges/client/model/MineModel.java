@@ -1,21 +1,24 @@
 package com.woupeolih.toges.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class MineModel<T extends Entity> extends EntityModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "mine"), "main");
+/**
+ * 26.4.1: 地雷模型无动画数据，直接用 {@code EntityModel<EntityRenderState>}。
+ * 旧 {@code renderToBuffer} 覆写已删除（Model#renderToBuffer 现在为 final，默认就渲染 root/block）。
+ */
+public class MineModel extends EntityModel<EntityRenderState> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "mine"), "main");
 	private final ModelPart block;
 
 	public MineModel(ModelPart root) {
+		super(root);
 		this.block = root.getChild("block");
 	}
 
@@ -30,11 +33,6 @@ public class MineModel<T extends Entity> extends EntityModel<T> {
 	}
 
 	@Override
-	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-	}
-
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-		block.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
+	public void setupAnim(EntityRenderState state) {
 	}
 }

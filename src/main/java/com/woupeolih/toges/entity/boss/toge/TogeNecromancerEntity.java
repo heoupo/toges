@@ -2,6 +2,7 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
@@ -13,7 +14,6 @@ import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.Main;
 import com.woupeolih.toges.util.SkillUse;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -30,13 +30,16 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -57,14 +60,13 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	private static final EntityDataAccessor<Integer> ATTACK_TICK = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_COOLDOWN = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_TICK = SynchedEntityData.defineId(TogeNecromancerEntity.class, EntityDataSerializers.INT);
-	public final Predicate<LivingEntity> PREY_SELECTOR = (living) -> {
-		EntityType<?> entitytype = living.getType();
+	public final TargetingConditions.Selector PREY_SELECTOR = (living, level) -> {
 		return !AttackFind.hasMasterServantRelation(this, living);
 	};
 
 	@Override
-	public boolean isAlliedTo(Entity other) {
-		if (super.isAlliedTo(other)) {
+	protected boolean considersEntityAsAlly(Entity other) {
+		if (super.considersEntityAsAlly(other)) {
 			return true;
 		}
 
@@ -92,10 +94,10 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 	public TogeNecromancerEntity(EntityType<? extends TogeNecromancerEntity> entityType, Level level) {
 		super(entityType, level);
-		setMaxUpStep(1.1f);
+		this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.1);
 		xpReward = 300;
-		this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
-		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25f;
+		this.setDropChance(EquipmentSlot.HEAD, 0.25f);
+		this.setDropChance(EquipmentSlot.MAINHAND, 0.25f);
 		this.setCanPickUpLoot(true);
 		if (TogesConfig.BossBaseAttributeCanUseConfig) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TogesConfig.TOGENecromancerMaxHealth);
@@ -106,7 +108,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 			this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(TogesConfig.TOGENecromancerAttackKnockback);
 			this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(TogesConfig.TOGENecromancerKnockbackResistance);
 		}
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			BossBarEvent.BOSSES.add(this);
 		}
 	}
@@ -125,7 +127,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new BreedGoal(this, 1.0D));
-		this.goalSelector.addGoal(1, new RangedAttackGoal(this, 1.2f, 30, 30, 16));
+		this.goalSelector.addGoal(1, new RangedAttackGoal(this, 1.2f, 30, 16));
 		this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
 		this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, TogeNecromancerEntity.class, 8.0F));
 		this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, LivingEntity.class, 8.0F));
@@ -269,36 +271,37 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		super.setTogeGlow(bl);
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("AnimTick", this.getAnimTick());
-		compoundTag.putInt("AttackWalkAnim", this.getAttackWalkAnim());
-		compoundTag.putInt("AttackTick", this.getAttackTick());
-		compoundTag.putInt("SpecialAttackCooldown", this.getSpecialAttackCooldown());
-		compoundTag.putInt("SpecialAttackTick", this.getSpecialAttackTick());
-		this.addPersistentAngerSaveData(compoundTag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("AnimTick", this.getAnimTick());
+		output.putInt("AttackWalkAnim", this.getAttackWalkAnim());
+		output.putInt("AttackTick", this.getAttackTick());
+		output.putInt("SpecialAttackCooldown", this.getSpecialAttackCooldown());
+		output.putInt("SpecialAttackTick", this.getSpecialAttackTick());
+		this.addPersistentAngerSaveData(output);
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setAnimTick(compoundTag.getInt("AnimTick"));
-		this.setAttackTick(compoundTag.getInt("AttackTick"));
-		this.setAttackWalkAnim(compoundTag.getInt("AttackWalkAnim"));
-		this.setSpecialAttackCooldown(compoundTag.getInt("SpecialAttackCooldown"));
-		this.setSpecialAttackTick(compoundTag.getInt("SpecialAttackTick"));
-		this.setHealthTrue(compoundTag.getFloat("Health"));
-		this.readPersistentAngerSaveData(this.level(), compoundTag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setAnimTick(input.getIntOr("AnimTick", 0));
+		this.setAttackTick(input.getIntOr("AttackTick", 0));
+		this.setAttackWalkAnim(input.getIntOr("AttackWalkAnim", 0));
+		this.setSpecialAttackCooldown(input.getIntOr("SpecialAttackCooldown", 0));
+		this.setSpecialAttackTick(input.getIntOr("SpecialAttackTick", 0));
+		this.setHealthTrue(input.getFloatOr("Health", 0.0F));
+		this.readPersistentAngerSaveData(this.level(), input);
 	}
 
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		this.speakBreedingEasterEgg();
 		this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		this.level().explode(ageableMob, ageableMob.getX(), ageableMob.getY(), ageableMob.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		return null;
 	}
 	@Override
-	public boolean isBaby() {
+	public boolean canBeABaby() {
 		return false;
 	}
 	@Override
@@ -307,15 +310,15 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(ATTACK_WALK_ANIM, 0);
-		this.getEntityData().define(ATTACK_TICK, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_COOLDOWN, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_TICK, 0);
-		this.getEntityData().define(IS_TOGE_GLOW, true);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(ATTACK_WALK_ANIM, 0);
+		builder.define(ATTACK_TICK, 0);
+		builder.define(SPECIAL_ATTACK_COOLDOWN, 0);
+		builder.define(SPECIAL_ATTACK_TICK, 0);
+		builder.define(IS_TOGE_GLOW, true);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -363,7 +366,8 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
+			this.updateEastBeastEasterEgg();
 			this.updatePersistentAnger((ServerLevel) this.level(), true);
 		}
 		//
@@ -430,6 +434,21 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		this.idleAnimationState.startIfStopped(this.tickCount);
 	}
 	//法术前提
+	private void updateEastBeastEasterEgg() {
+		if (!this.isAlive()) {
+			return;
+		}
+		LivingEntity target = this.getTarget();
+		if (target instanceof LightningstoneEastBeastEntity eastBeast && eastBeast.isAlive()) {
+			if (!eastBeast.getUUID().equals(this.eastBeastEasterEggSpokenFor)) {
+				this.eastBeastEasterEggSpokenFor = eastBeast.getUUID();
+				this.speakEasterEgg("talk.toges.easter_egg_east_beast");
+			}
+		} else {
+			this.eastBeastEasterEggSpokenFor = null;
+		}
+	}
+
 	public boolean spellNeed(float min, float max, int time) {
 		return !this.specialAction() && this.isAlive() && !this.isNoAi() && this.getAttackTick() <= 0 && this.getTarget() != null && this.getTarget().isAlive()
 				&& this.getTarget().distanceTo(this) > min && this.getTarget().distanceTo(this) < max
@@ -459,10 +478,10 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 	}
 	//限伤机制×玩家增伤机制
 	@Override
-	public boolean hurt(DamageSource damagesource, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource damagesource, float amount) {
 		Entity attackBy = damagesource.getEntity();
-		if (isInvulnerableTo(damagesource)) {
-			return super.hurt(damagesource, amount);
+		if (this.isInvulnerableTo(level, damagesource)) {
+			return super.hurtServer(level, damagesource, amount);
 		}
 		if (this.hurtAboutTick > 0 && !(attackBy instanceof Player)) {
 			return false;
@@ -470,10 +489,10 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		if (attackBy instanceof Player){
 			amount *= (float) TogesConfig.TOGENecromancerAttackByPlayerMultiplier;
 			amount = Math.max((float) TogesConfig.TOGENecromancerAttackByPlayerMinDamage, amount);
-			this.invulnerableTime = 0;
+			this.damageCooldownTime = 0;
 		}
 		this.hurtAboutTick = 10;
-		return togeHurt(damagesource, amount);
+		return togeHurt(level, damagesource, amount);
 	}
 
 
@@ -487,8 +506,8 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		}
 		++this.deathTime;
 		if (this.deathTime >= 40 && !this.level().isClientSide() && !this.isRemoved()) {
-			SigmaPigEntity togeEntity = this.convertTo(TogesEntityType.SIGMA_PIG.get(), true);
-			ForgeEventFactory.onLivingConvert(this, togeEntity);
+			SigmaPigEntity togeEntity = this.convertTo(TogesEntityType.SIGMA_PIG.get(),
+					ConversionParams.single(this, true, true), converted -> EventHooks.onLivingConvert(this, converted));
             if (togeEntity != null) {
 				togeEntity.setTogeGlow(true);
             }
@@ -497,7 +516,7 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(40);
@@ -506,11 +525,11 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 		if (!this.isSilent()) {
 			this.playSound(TogesSoundEvents.TOGE_START, 5.0f, 1.0F);
 		}
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
-		if (mobSpawnType != MobSpawnType.CONVERSION) {
+		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
+		if (mobSpawnType != EntitySpawnReason.CONVERSION) {
 			if (newSpawn == 0) {
 				this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-				this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+				this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 				this.setItemSlot(EquipmentSlot.MAINHAND, TogesItems.TOGE_STAVES.get().getDefaultInstance());
 				newSpawn = 1;
 			}
@@ -520,31 +539,34 @@ public class TogeNecromancerEntity extends TogeBaseEntity implements NeutralMob,
 
 
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-	private int remainingPersistentAngerTime;
-	private UUID persistentAngerTarget;
+	private long persistentAngerEndTime = -1L;
+	private EntityReference<LivingEntity> persistentAngerTarget;
+	@Nullable
+	private UUID eastBeastEasterEggSpokenFor;
 
 	@Override
 	public void startPersistentAngerTimer() {
-		this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
+		this.setTimeToRemainAngry(PERSISTENT_ANGER_TIME.sample(this.random));
 	}
 
 	@Override
-	public void setRemainingPersistentAngerTime(int n) {
-		this.remainingPersistentAngerTime = n;
+	public long getPersistentAngerEndTime() {
+		return this.persistentAngerEndTime;
 	}
 
 	@Override
-	public int getRemainingPersistentAngerTime() {
-		return this.remainingPersistentAngerTime;
+	public void setPersistentAngerEndTime(long endTime) {
+		this.persistentAngerEndTime = endTime;
 	}
 
 	@Override
-	public void setPersistentAngerTarget(UUID uUID) {
+	public void setPersistentAngerTarget(@Nullable EntityReference<LivingEntity> uUID) {
 		this.persistentAngerTarget = uUID;
 	}
 
 	@Override
-	public UUID getPersistentAngerTarget() {
+	@Nullable
+	public EntityReference<LivingEntity> getPersistentAngerTarget() {
 		return this.persistentAngerTarget;
 	}
 }

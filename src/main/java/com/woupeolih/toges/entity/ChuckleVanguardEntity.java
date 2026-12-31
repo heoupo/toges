@@ -7,13 +7,14 @@ import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.util.AttackFind;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,19 +24,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.animal.Turtle;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,7 +69,7 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 		return new TMeleeAttackGoal(this, 1.25, false, 1.25, 21);
 	}
 	@Override
-	public boolean doHurtTarget(Entity entity) {
+	public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
 		if (this.getAttackTick() > 0) {
 			return false;
 		}
@@ -81,24 +82,32 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 	}
 	@Override
 	public void performRangedAttack(LivingEntity p_32141_, float p_32142_) {
-		ItemStack itemstack = this.getProjectile(this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem)));
-		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_);
-		if (this.getMainHandItem().getItem() instanceof BowItem) {
-			abstractarrow = ((BowItem)this.getMainHandItem().getItem()).customArrow(abstractarrow);
+		ItemStack weapon = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem));
+		ItemStack itemstack = this.getProjectile(weapon);
+		// 26.4: an empty pickup stack is rejected when Arrow NBT is encoded; use a normal arrow item.
+		if (itemstack.isEmpty()) {
+			itemstack = new ItemStack(net.minecraft.world.item.Items.ARROW);
+		}
+		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_, weapon);
+		if (weapon.getItem() instanceof ProjectileWeaponItem projectileWeaponItem) {
+			abstractarrow = projectileWeaponItem.customArrow(abstractarrow, itemstack, weapon);
 		}
 
 		double d0 = p_32141_.getX() - this.getX();
 		double d1 = p_32141_.getY(0.3333333333333333) - abstractarrow.getY();
 		double d2 = p_32141_.getZ() - this.getZ();
 		double d3 = Math.sqrt(d0 * d0 + d2 * d2);
-		abstractarrow.shoot(d0, d1 + d3 * (double)0.2F, d2, 4.8F, (float)(14 - this.level().getDifficulty().getId() * 4));
+		if (this.level() instanceof ServerLevel serverLevel) {
+			Projectile.spawnProjectileUsingShoot(abstractarrow, serverLevel, itemstack, d0, d1 + d3 * abstractarrow.getTrajectoryCorrectionFactor(), d2, 4.8F, this.rangedAttackUncertainty(serverLevel));
+		}
 		this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
-		this.level().addFreshEntity(abstractarrow);
 	}
 
 	@Override
-	protected boolean isSunBurnTick() {
-		return false;
+	public boolean is(TagKey<EntityType<?>> tag) {
+		// TODO 26.4: Mob#isSunBurnTick() is private now and sunlight burning is driven by EntityTypeTags.BURN_IN_DAYLIGHT.
+		// Keep this mob immune to sunlight, like the old isSunBurnTick() override that returned false.
+		return tag != EntityTypeTags.BURN_IN_DAYLIGHT && super.is(tag);
 	}
 	//实际的造成伤害类
 	private boolean isInFrontArc(LivingEntity target, double totalAngleDeg) {
@@ -182,35 +191,33 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 		return this.getEntityData().get(SHIELD);
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putBoolean("IsShield", this.isShield());
-		compoundTag.putInt("AttackTick", this.getAttackTick());
+	public void addAdditionalSaveData(ValueOutput valueOutput) {
+		super.addAdditionalSaveData(valueOutput);
+		valueOutput.putBoolean("IsShield", this.isShield());
+		valueOutput.putInt("AttackTick", this.getAttackTick());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		if (compoundTag.contains("IsShield")) {
-			this.setShield(compoundTag.getBoolean("IsShield"));
-		}
-		this.setAttackTick(compoundTag.getInt("AttackTick"));
+	public void readAdditionalSaveData(ValueInput valueInput) {
+		super.readAdditionalSaveData(valueInput);
+		this.setShield(valueInput.getBooleanOr("IsShield", this.isShield()));
+		this.setAttackTick(valueInput.getIntOr("AttackTick", 0));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(SHIELD, true);
-		this.getEntityData().define(ATTACK_TICK, 0);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(SHIELD, true);
+		builder.define(ATTACK_TICK, 0);
 	}
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
-		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		this.setCanPickUpLoot(false);
-		if (mobSpawnType != MobSpawnType.CONVERSION) {
+		if (mobSpawnType != EntitySpawnReason.CONVERSION) {
 			this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
 			float weaponRandom = this.random.nextFloat();
 			this.setItemSlot(EquipmentSlot.MAINHAND, this.createSpawnWeapon(weaponRandom));
-			this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+			this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 		}
 		return spawnGroupData2;
 	}
@@ -222,23 +229,19 @@ public class ChuckleVanguardEntity extends ChuckleskullEntity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource damagesource, float amount) {
-		if (isInvulnerableTo(damagesource)) {
-			return super.hurt(damagesource, amount);
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource damagesource, float amount) {
+		if (this.isInvulnerableTo(serverLevel, damagesource)) {
+			return super.hurtServer(serverLevel, damagesource, amount);
 		}
-		if (amount > 0 && !damagesource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.isShield() && isDamageSourceBlockedShield(damagesource)) {
-			if (!this.level().isClientSide()) {
-				this.setShield(false);
-			}
+		if (amount > 0 && !damagesource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.isShield() && this.isDamageSourceBlockedShield(damagesource)) {
+			this.setShield(false);
 			this.playSound(SoundEvents.SHIELD_BREAK);
-			if (this.level() instanceof ServerLevel serverLevel) {
-				for (int i = 0; i < 20; ++i) {
-					serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DARK_OAK_LOG.defaultBlockState()), this.getRandomX(1.0), this.getRandomY(), this.getRandomZ(1.0), 1, 0, -0.25, 0, 0.125);
-				}
+			for (int i = 0; i < 20; ++i) {
+				serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DARK_OAK_LOG.defaultBlockState()), this.getRandomX(1.0), this.getRandomY(), this.getRandomZ(1.0), 1, 0, -0.25, 0, 0.125);
 			}
 			return false;
 		}
-		return super.hurt(damagesource, amount);
+		return super.hurtServer(serverLevel, damagesource, amount);
 	}
 	public boolean isDamageSourceBlockedShield(DamageSource p_21276_) {
 		Entity entity = p_21276_.getDirectEntity();

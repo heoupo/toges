@@ -16,7 +16,6 @@ import com.woupeolih.toges.util.SkillUse;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -35,15 +34,17 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -68,9 +69,9 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.BLUE, false);
     public LightningstoneEastBeastEntity(EntityType<? extends LightningstoneEastBeastEntity> entityType, Level level) {
         super(entityType, level);
-        this.setMaxUpStep(2.61f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.61);
         xpReward = 300;
-        this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
+        this.setDropChance(EquipmentSlot.HEAD, 0.25f);
         this.setCanPickUpLoot(true);
         if (TogesConfig.BossBaseAttributeCanUseConfig) {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TogesConfig.LightningstoneEastBeastMaxHealth);
@@ -82,7 +83,7 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
             this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(TogesConfig.LightningstoneEastBeastAttackKnockback);
             this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(TogesConfig.LightningstoneEastBeastKnockbackResistance);
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             BossBarEvent.BOSSES.add(this);
         }
     }
@@ -124,9 +125,9 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
         return (float) TogesConfig.LightningstoneEastBeastDamageCap;
     }
     @Override
-    public boolean hurt(DamageSource damagesource, float amount) {
-        if (isInvulnerableTo(damagesource)) {
-            return super.hurt(damagesource, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource damagesource, float amount) {
+        if (this.isInvulnerableTo(level, damagesource)) {
+            return super.hurtServer(level, damagesource, amount);
         }
         //叫醒
         if (this.IsSleeping()){
@@ -137,11 +138,11 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
             this.setAnimationState("wake_up");
             amount *= 2;
         }
-        return super.hurt(damagesource, amount);
+        return super.hurtServer(level, damagesource, amount);
     }
     //造成伤害效果
     @Override
-    public boolean doHurtTarget(Entity entity) {
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
         int attackRandom = this.getRandom().nextInt(100);
         if (!this.level().isClientSide()) {
             if (this.getAttackTick()>-10||this.getWakeTick()>0){
@@ -337,7 +338,7 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
                 }
                 return super.canUse();}
         });
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, EnderMan.class, false));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Enderman.class, false));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this){
             @Override
             public boolean canUse() {
@@ -534,6 +535,16 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
             this.setToSleepCooldown(3000);
             this.setAnimationState("wake_up");
         }
+        // Melee windups must keep getYRot() on the target too. The look/body controls can
+        // visually rotate while stationary without updating getYRot(), but exHurt() and the
+        // electricity rings place their hit areas from getYRot(); otherwise the slam lands
+        // in front of the old facing instead of where the model is looking.
+        if (!this.level().isClientSide() && target != null && this.isAlive()
+                && this.getAttackTick() > 0
+                && (this.getAttackUse() == 1 || this.getAttackUse() == 2)) {
+            this.getLookControl().setLookAt(target, 360.0f, 360.0f);
+            this.lookAt(target, 360.0f, 360.0f);
+        }
         //技能触发
         if (!this.isSleeping()&&this.getWakeTick()<=0&&this.isAlive()&&target != null && !this.isNoAi() && this.getSkillCooldown() <= 0 && this.getAttackTick() <= 0&& !this.getAttackBoundingBox().intersects(target.getBoundingBox())) {
             if (!this.level().isClientSide()) {
@@ -637,20 +648,20 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
                         this.rushFindYRot = this.getYHeadRot();
                     }
                     if (this.getAttackTick() % 5 == 0) {
-                        if (!this.level().isClientSide()) {
-                            if (this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && ForgeEventFactory.getMobGriefingEvent(this.level(), this)) {
-                                boolean bl = this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+                        if (this.level() instanceof ServerLevel serverLevel) {
+                            if (serverLevel.getGameRules().get(GameRules.MOB_GRIEFING) && EventHooks.canEntityGrief(serverLevel, this)) {
+                                boolean bl = serverLevel.getGameRules().get(GameRules.MOB_GRIEFING);
                                 AABB aABB = this.getBoundingBox().inflate(1).move(0, 1, 0);
                                 for (BlockPos blockPos : BlockPos.betweenClosed(Mth.floor(aABB.minX), Mth.floor(aABB.minY), Mth.floor(aABB.minZ), Mth.floor(aABB.maxX), Mth.floor(aABB.maxY), Mth.floor(aABB.maxZ))) {
-                                    BlockState blockState = this.level().getBlockState(blockPos);
-                                    float block = blockState.getDestroySpeed(this.level(), blockPos);
+                                    BlockState blockState = serverLevel.getBlockState(blockPos);
+                                    float block = blockState.getDestroySpeed(serverLevel, blockPos);
                                     if (block >= 20f || block < 0f) continue;
-                                    if (!ForgeEventFactory.onEntityDestroyBlock(this, blockPos, blockState)) continue;
-                                    if (!ForgeHooks.canEntityDestroy(this.level(), blockPos, this)) continue;
+                                    if (!EventHooks.onEntityDestroyBlock(this, blockPos, blockState)) continue;
+                                    if (!CommonHooks.canEntityDestroy(serverLevel, blockPos, this)) continue;
                                     if ((blockState.is(BlockTags.REPLACEABLE_BY_TREES) || blockState.is(BlockTags.DIRT) || blockState.is(BlockTags.SCULK_REPLACEABLE) || blockState.is(BlockTags.STONE_ORE_REPLACEABLES)) && this.getRandom().nextFloat() > 0.05) {
-                                        bl = this.level().destroyBlock(blockPos, false, this) || bl;
+                                        bl = serverLevel.destroyBlock(blockPos, false, this) || bl;
                                     } else {
-                                        bl = this.level().destroyBlock(blockPos, true, this) || bl;
+                                        bl = serverLevel.destroyBlock(blockPos, true, this) || bl;
                                     }
                                 }
                             }
@@ -689,8 +700,8 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
     }
 
     @Override
-    public void customServerAiStep() {
-        super.customServerAiStep();
+    public void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
@@ -706,61 +717,61 @@ public class LightningstoneEastBeastEntity extends MagicSummonedEntity implement
         this.bossEvent.setName(this.getDisplayName());
     }
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("AttackTick", this.getAttackTick());
-        compoundTag.putInt("AttackUse", this.getAttackUse());
-        compoundTag.putInt("ToSleepCooldown", this.getToSleepCooldown());
-        compoundTag.putBoolean("IsSleeping", this.IsSleeping());
-        compoundTag.putInt("WakeTick", this.getWakeTick());
-        compoundTag.putInt("SkillCooldown", this.getSkillCooldown());
-        compoundTag.putInt("RoarSkillCooldown", this.getRoarSkillCooldown());
-        compoundTag.putInt("RushSkillCooldown", this.getRushSkillCooldown());
-        compoundTag.putInt("SummonSkillCooldown", this.getSummonSkillCooldown());
-        compoundTag.putInt("MoveAbout", this.getMoveAbout());
-        compoundTag.putDouble("RushFindXRot", this.rushFindXRot);
-        compoundTag.putDouble("RushFindYRot", this.rushFindYRot);
-        compoundTag.putDouble("BlockDestroyTick", this.blockDestroyTick);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("AttackTick", this.getAttackTick());
+        output.putInt("AttackUse", this.getAttackUse());
+        output.putInt("ToSleepCooldown", this.getToSleepCooldown());
+        output.putBoolean("IsSleeping", this.IsSleeping());
+        output.putInt("WakeTick", this.getWakeTick());
+        output.putInt("SkillCooldown", this.getSkillCooldown());
+        output.putInt("RoarSkillCooldown", this.getRoarSkillCooldown());
+        output.putInt("RushSkillCooldown", this.getRushSkillCooldown());
+        output.putInt("SummonSkillCooldown", this.getSummonSkillCooldown());
+        output.putInt("MoveAbout", this.getMoveAbout());
+        output.putDouble("RushFindXRot", this.rushFindXRot);
+        output.putDouble("RushFindYRot", this.rushFindYRot);
+        output.putDouble("BlockDestroyTick", this.blockDestroyTick);
     }
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
         }
-        this.setAttackTick(compoundTag.getInt("AttackTick"));
-        this.setAttackUse(compoundTag.getInt("AttackUse"));
-        this.setToSleepCooldown(compoundTag.getInt("ToSleepCooldown"));
-        this.setSleeping(compoundTag.getBoolean("IsSleeping"));
-        this.setWakeTick(compoundTag.getInt("WakeTick"));
-        this.setSkillCooldown(compoundTag.getInt("SkillCooldown"));
-        this.setRoarSkillCooldown(compoundTag.getInt("RoarSkillCooldown"));
-        this.setRushSkillCooldown(compoundTag.getInt("RushSkillCooldown"));
-        this.setSummonSkillCooldown(compoundTag.getInt("RushTick"));
-        this.setMoveAbout(compoundTag.getInt("MoveAbout"));
-        this.rushFindXRot = compoundTag.getFloat("RushFindXRot");
-        this.rushFindYRot = compoundTag.getFloat("RushFindYRot");
-        this.blockDestroyTick = compoundTag.getDouble("BlockDestroyTick");
+        this.setAttackTick(input.getIntOr("AttackTick", 0));
+        this.setAttackUse(input.getIntOr("AttackUse", 0));
+        this.setToSleepCooldown(input.getIntOr("ToSleepCooldown", 0));
+        this.setSleeping(input.getBooleanOr("IsSleeping", false));
+        this.setWakeTick(input.getIntOr("WakeTick", 0));
+        this.setSkillCooldown(input.getIntOr("SkillCooldown", 0));
+        this.setRoarSkillCooldown(input.getIntOr("RoarSkillCooldown", 0));
+        this.setRushSkillCooldown(input.getIntOr("RushSkillCooldown", 0));
+        this.setSummonSkillCooldown(input.getIntOr("RushTick", 0));
+        this.setMoveAbout(input.getIntOr("MoveAbout", 0));
+        this.rushFindXRot = input.getFloatOr("RushFindXRot", 0.0F);
+        this.rushFindYRot = input.getFloatOr("RushFindYRot", 0.0F);
+        this.blockDestroyTick = input.getDoubleOr("BlockDestroyTick", 0.0D);
         this.bossEvent.setId(this.getUUID());
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(ATTACK_USE, 0);
-        this.getEntityData().define(TO_SLEEP_COOLDOWN, 3000);
-        this.getEntityData().define(IS_SLEEPING, false);
-        this.getEntityData().define(SKILL_COOLDOWN, 0);
-        this.getEntityData().define(ROAR_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(RUSH_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(SUMMON_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(WAKE_TICK, 0);
-        this.getEntityData().define(MOVE_ABOUT, 0);
-        this.getEntityData().define(DATA_SHAKE_TRIGGER, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(ATTACK_USE, 0);
+        builder.define(TO_SLEEP_COOLDOWN, 3000);
+        builder.define(IS_SLEEPING, false);
+        builder.define(SKILL_COOLDOWN, 0);
+        builder.define(ROAR_SKILL_COOLDOWN, 0);
+        builder.define(RUSH_SKILL_COOLDOWN, 0);
+        builder.define(SUMMON_SKILL_COOLDOWN, 0);
+        builder.define(WAKE_TICK, 0);
+        builder.define(MOVE_ABOUT, 0);
+        builder.define(DATA_SHAKE_TRIGGER, 0);
     }
     //可以站上去
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return this.isAlive();
     }
     //推不动

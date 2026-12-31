@@ -2,22 +2,26 @@ package com.woupeolih.toges.entity;
 
 import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
 import com.woupeolih.toges.init.TogesEntityType;
-import net.minecraft.nbt.CompoundTag;
+import com.woupeolih.toges.util.TogeGlow;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import javax.annotation.Nullable;
 
@@ -44,6 +48,7 @@ public class SigmaPigEntity extends Pig implements ITogeGlowEntity {
 		builder = builder.add(Attributes.MAX_HEALTH, 15);
 		builder = builder.add(Attributes.MOVEMENT_SPEED, 0.22);
 		builder = builder.add(Attributes.FOLLOW_RANGE, 16);
+		builder = builder.add(Attributes.TEMPT_RANGE, 10.0);
 		return builder;
 	}
 	public boolean isTogeGlow() {
@@ -54,22 +59,28 @@ public class SigmaPigEntity extends Pig implements ITogeGlowEntity {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putBoolean("IsTogeGlow", this.isTogeGlow());
+	protected Component getTypeName() {
+		Component base = Component.translatable(this.getType().getDescriptionId());
+		return this.isTogeGlow() ? TogeGlow.withPrefix(base) : base;
+	}
+
+	@Override
+	public void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsTogeGlow", this.isTogeGlow());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setTogeGlow(compoundTag.getBoolean("IsTogeGlow"));
+	public void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setTogeGlow(input.getBooleanOr("IsTogeGlow", false));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(IS_TOGE_GLOW, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(IS_TOGE_GLOW, false);
 	}
 	@Nullable
 	public Pig getBreedOffspring(ServerLevel p_148890_, AgeableMob p_148891_) {
-		return TogesEntityType.SIGMA_PIG.get().create(p_148890_);
+		return TogesEntityType.SIGMA_PIG.get().create(p_148890_, EntitySpawnReason.BREEDING);
 	}
 }

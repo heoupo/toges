@@ -6,8 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.Vec3;
 
 public class MagicSummonedGoHomeGoal extends Goal {
     private final MagicSummonedEntity magicSummoned;
@@ -79,13 +80,13 @@ public class MagicSummonedGoHomeGoal extends Goal {
         } else if (!this.canTeleportTo(new BlockPos(n, n2, n3))) {
             return false;
         } else {
-            ((Mob)this.magicSummoned).moveTo((double)n + 0.5, (double)n2, (double)n3 + 0.5, ((Mob)this.magicSummoned).getYRot(), ((Mob)this.magicSummoned).getXRot());
+            ((Mob)this.magicSummoned).snapTo((double)n + 0.5, (double)n2, (double)n3 + 0.5, ((Mob)this.magicSummoned).getYRot(), ((Mob)this.magicSummoned).getXRot());
             return true;
         }
     }
     private boolean canTeleportTo(BlockPos blockPos) {
-        BlockPathTypes pathType = WalkNodeEvaluator.getBlockPathTypeStatic(this.magicSummoned.level(), blockPos.mutable());
-        if (pathType != BlockPathTypes.WALKABLE) {
+        PathType pathType = WalkNodeEvaluator.getPathTypeStatic(this.magicSummoned, blockPos);
+        if (pathType != PathType.WALKABLE) {
             return false;
         } else {
             BlockState blockState = this.magicSummoned.level().getBlockState(blockPos.below());
@@ -97,8 +98,8 @@ public class MagicSummonedGoHomeGoal extends Goal {
     @Override
     public void tick() {
         BlockPos blockPos = this.magicSummoned.getHomePos();
-        if (blockPos.distToCenterSqr(this.magicSummoned.getOnPos().getCenter()) <= 1024) {
-            if (this.magicSummoned.distanceToSqr(blockPos.getCenter()) >= 144.0) {
+        if (blockPos.distToCenterSqr(Vec3.atCenterOf(this.magicSummoned.getOnPos())) <= 1024) {
+            if (this.magicSummoned.distanceToSqr(Vec3.atCenterOf(blockPos)) >= 144.0) {
                 this.teleportTo();
             } else {
                 this.magicSummoned.getNavigation().moveTo(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, this.speedModifier);

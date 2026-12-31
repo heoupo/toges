@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -56,7 +56,7 @@ public class Main {
     public static BlockPos findSpawnPositionNearFill(LevelReader levelReader, BlockPos blockPos, int n) {
         if (levelReader instanceof ServerLevel serverLevel) {
             PoiManager poiManager = serverLevel.getPoiManager();
-            Optional<BlockPos> optional = poiManager.find((holder) -> holder.is(PoiTypes.MEETING), (blockPos1) -> true, blockPos, n, PoiManager.Occupancy.ANY);
+            Optional<BlockPos> optional = poiManager.find((holder) -> holder.is(PoiTypeIds.MEETING), (blockPos1) -> true, blockPos, n, PoiManager.Occupancy.ANY);
             BlockPos blockPos3 = (BlockPos)optional.orElse(blockPos);
             return findSpawnPositionNear(serverLevel, blockPos3, n);
         } else {

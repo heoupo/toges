@@ -1,36 +1,38 @@
 package com.woupeolih.toges.client.layer;
+
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.model.LightningstoneEastBeastModel;
-import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.woupeolih.toges.client.model.TogesRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class LightningstoneEastBeastEyeLayer<T extends LightningstoneEastBeastEntity, M extends LightningstoneEastBeastModel<T>> extends RenderLayer<T, M> {
-    private static final RenderType LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_beast/lightningstone_east_beast_glow.png"));
-    private static final RenderType REDSTONE_LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/lightningstone_east_beast/redstone_east_beast_glow.png"));
-    public LightningstoneEastBeastEyeLayer(RenderLayerParent<T, M> p_117507_) {
+/**
+ * 26.4.1: 眼睛发光层改为提交式；按自定义名切换红石贴图的数据来自 {@code state.togeName}
+ * （渲染器 extractRenderState 里填 ChatFormatting.stripFormatting(entity.getName().getString())）。
+ */
+public class LightningstoneEastBeastEyeLayer<S extends TogesRenderState, M extends LightningstoneEastBeastModel<S>> extends RenderLayer<S, M> {
+    private static final RenderType LIGHT_EYE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(Toges.MODID,"textures/entity/lightningstone_east_beast/lightningstone_east_beast_glow.png"));
+    private static final RenderType REDSTONE_LIGHT_EYE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(Toges.MODID,"textures/entity/lightningstone_east_beast/redstone_east_beast_glow.png"));
+    public LightningstoneEastBeastEyeLayer(RenderLayerParent<S, M> p_117507_) {
         super(p_117507_);
     }
-    public void render(@NotNull PoseStack p_116983_, MultiBufferSource p_116984_, int p_116985_, T t, float p_116987_, float p_116988_, float p_116989_, float p_116990_, float p_116991_, float p_116992_) {
-        VertexConsumer $$10 = p_116984_.getBuffer(this.renderType(t));
-        this.getParentModel().renderToBuffer(p_116983_, $$10, 15728640, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+    @Override
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, S state, float yRot, float xRot) {
+        submitNodeCollector.order(1).submitModel(this.getParentModel(), state, poseStack, this.renderType(state), 15728640, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
     }
 
-    public RenderType renderType(LightningstoneEastBeastEntity entity) {
-        String string = ChatFormatting.stripFormatting(entity.getName().getString());
+    public RenderType renderType(S state) {
+        String string = state.togeName;
         if ("红石东野兽".equals(string) || "Redstone East Beast".equals(string)) {
             return REDSTONE_LIGHT_EYE;
         }
-    return LIGHT_EYE;}
+        return LIGHT_EYE;
+    }
 }

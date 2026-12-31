@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "toges:lightningstone_block"
+  ],
+  "result": {
+    "id": "toges:lightningstone",
+    "count": 9
+  }
+}

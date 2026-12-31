@@ -18,11 +18,11 @@ import com.woupeolih.toges.goal.TMeleeAttackGoal;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -37,13 +37,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -52,6 +52,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 public class TemperedChuckleskullEntity extends MagicSummonedEntity implements RangedAttackMob {
     public AnimationState startAnimationState = new AnimationState();
@@ -66,6 +69,8 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
     public TemperedChuckleskullEntity(EntityType<? extends TemperedChuckleskullEntity> p_32133_, Level p_32134_) {
         super(p_32133_, p_32134_);
         this.reassessWeaponGoal();
+        // Apply the eye height from getDefaultDimensions immediately; Entity caches eyeHeight in its constructor.
+        this.refreshDimensions();
     }
 
     protected void registerGoals() {
@@ -108,10 +113,6 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
         return SoundEvents.SKELETON_STEP;
     }
 
-    public MobType getMobType() {
-        return MobType.UNDEAD;
-    }
-
     public void aiStep() {
         boolean flag = this.isSunBurnTick();
         if (flag) {
@@ -120,7 +121,7 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
                 if (itemstack.isDamageableItem()) {
                     itemstack.setDamageValue(itemstack.getDamageValue() + this.random.nextInt(2));
                     if (itemstack.getDamageValue() >= itemstack.getMaxDamage()) {
-                        this.broadcastBreakEvent(EquipmentSlot.HEAD);
+                        this.onEquippedItemBroken(itemstack, EquipmentSlot.HEAD);
                         this.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                     }
                 }
@@ -129,7 +130,7 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
             }
 
             if (flag) {
-                this.setSecondsOnFire(8);
+                this.igniteForSeconds(8.0F);
             }
         }
 
@@ -174,15 +175,16 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_32146_, DifficultyInstance p_32147_, MobSpawnType p_32148_, @Nullable SpawnGroupData p_32149_, @Nullable CompoundTag p_32150_) {
-        p_32149_ = super.finalizeSpawn(p_32146_, p_32147_, p_32148_, p_32149_, p_32150_);
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_32146_, DifficultyInstance p_32147_, EntitySpawnReason p_32148_, @Nullable SpawnGroupData p_32149_) {
+        p_32149_ = super.finalizeSpawn(p_32146_, p_32147_, p_32148_, p_32149_);
         RandomSource randomsource = p_32146_.getRandom();
         if (!this.level().isClientSide()) {
             this.setAnimTick(20);
             this.setAnimationState("start");
         }
         this.populateDefaultEquipmentSlots(randomsource, p_32147_);
-        this.populateDefaultEquipmentEnchantments(randomsource, p_32147_);
+        this.populateDefaultEquipmentEnchantments(p_32146_, randomsource, p_32147_);
         this.reassessWeaponGoal();
         this.setCanPickUpLoot(true);
         if (this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
@@ -191,7 +193,7 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
             int j = localdate.get(ChronoField.MONTH_OF_YEAR);
             if (j == 10 && i == 31 && randomsource.nextFloat() < 0.25F) {
                 this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(randomsource.nextFloat() < 0.1F ? Blocks.JACK_O_LANTERN : Blocks.CARVED_PUMPKIN));
-                this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.0F;
+                this.setDropChance(EquipmentSlot.HEAD, 0.0F);
             }
         }
 
@@ -199,7 +201,7 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
     }
 
     public void reassessWeaponGoal() {
-        if (this.level() == null || this.level().isClientSide) {
+        if (this.level() == null || this.level().isClientSide()) {
             return;
         }
         if (this.meleeGoal == null) {
@@ -246,10 +248,11 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
     }
 
     public void performRangedAttack(LivingEntity p_32141_, float p_32142_) {
-        ItemStack itemstack = this.getProjectile(this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem)));
-        AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_);
-        if (this.getMainHandItem().getItem() instanceof BowItem) {
-            abstractarrow = ((BowItem)this.getMainHandItem().getItem()).customArrow(abstractarrow);
+        ItemStack weapon = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem));
+        ItemStack itemstack = this.getProjectile(weapon);
+        AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_, weapon);
+        if (this.getMainHandItem().getItem() instanceof BowItem bowItem) {
+            abstractarrow = bowItem.customArrow(abstractarrow, itemstack, weapon);
         }
 
         double d0 = p_32141_.getX() - this.getX();
@@ -261,21 +264,21 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
         this.level().addFreshEntity(abstractarrow);
     }
 
-    protected AbstractArrow getArrow(ItemStack p_32156_, float p_32157_) {
-        AbstractArrow abstractarrow = ProjectileUtil.getMobArrow(this, p_32156_, p_32157_);
+    protected AbstractArrow getArrow(ItemStack p_32156_, float p_32157_, ItemStack weapon) {
+        AbstractArrow abstractarrow = ProjectileUtil.getMobArrow(this, p_32156_, p_32157_, weapon);
         if (abstractarrow instanceof Arrow arrow) {
             arrow.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 12));
         }
         return abstractarrow;
     }
     @Override
-    protected void dropCustomDeathLoot(DamageSource damageSource, int n, boolean bl) {
-        Creeper creeper;
-        super.dropCustomDeathLoot(damageSource, n, bl);
+    protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource damageSource, boolean bl) {
+        super.dropCustomDeathLoot(serverLevel, damageSource, bl);
         Entity entity = damageSource.getEntity();
-        if (entity instanceof Creeper && (creeper = (Creeper)entity).canDropMobsSkull()) {
-            creeper.increaseDroppedSkulls();
-            this.spawnAtLocation(TogesItems.CHUCKLESKULL_SKULL.get());
+        // TODO 26.4: Creeper#canDropMobsSkull/increaseDroppedSkulls were removed (vanilla now uses
+        // Creeper#killedEntity + charged_creeper loot table). Keep the custom-head drop for charged creepers.
+        if (entity instanceof Creeper creeper && creeper.isPowered()) {
+            this.spawnAtLocation(serverLevel, new ItemStack(TogesItems.CHUCKLESKULL_SKULL.get()));
         }
     }
 
@@ -337,35 +340,37 @@ public class TemperedChuckleskullEntity extends MagicSummonedEntity implements R
         return p_32144_ == Items.BOW;
     }
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putBoolean("Normal", this.isNormal());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Normal", this.isNormal());
     }
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        this.setNormal(compoundTag.getBoolean("Normal"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setNormal(input.getBooleanOr("Normal", false));
         this.reassessWeaponGoal();
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(NORMAL, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(NORMAL, false);
     }
     public void setItemSlot(EquipmentSlot p_32138_, ItemStack p_32139_) {
         super.setItemSlot(p_32138_, p_32139_);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.reassessWeaponGoal();
         }
 
     }
 
-    protected float getStandingEyeHeight(Pose p_32154_, EntityDimensions p_32155_) {
-        return 1.74F;
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose p_32154_) {
+        return super.getDefaultDimensions(p_32154_).withEyeHeight(1.74F);
     }
 
-    public double getMyRidingOffset() {
-        return -0.6;
+    @Override
+    public Vec3 getVehicleAttachmentPoint(Entity p_316322_) {
+        return new Vec3(0.0, 0.6, 0.0);
     }
 
     public boolean isShaking() {

@@ -1,23 +1,26 @@
 package com.woupeolih.toges.client.model;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
-import net.minecraft.client.model.ColorableAgeableListModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.WolfRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class ChadWolfModel<T extends Wolf> extends ColorableAgeableListModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "chad_wolf"), "main");
-    private final ModelPart root;
+/**
+ * 26.4.1: {@code ColorableAgeableListModel<T extends Wolf>} 已删除（其 young/颜色等职责分别交给
+ * RenderState / renderer），改为 {@code EntityModel<S extends WolfRenderState>}。
+ * 旧 {@code prepareMobModel} 的坐姿/尾巴/甩水逻辑合并进 setupAnim，数据全部来自原版
+ * {@link WolfRenderState}（isAngry/isSitting/tailAngle/headRollAngle/getBodyRollAngle）。
+ */
+public class ChadWolfModel<S extends WolfRenderState> extends EntityModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "chad_wolf"), "main");
+	private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart realHead;
 	private final ModelPart body;
@@ -31,6 +34,7 @@ public class ChadWolfModel<T extends Wolf> extends ColorableAgeableListModel<T> 
 	private static final int LEG_SIZE = 8;
 
 	public ChadWolfModel(ModelPart root) {
+		super(root);
 		this.root = root;
 		this.head = root.getChild("head");
 		this.realHead = this.head.getChild("real_head");
@@ -79,31 +83,21 @@ public class ChadWolfModel<T extends Wolf> extends ColorableAgeableListModel<T> 
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	protected Iterable<ModelPart> headParts() {
-		return ImmutableList.of(this.head);
+	public void translateToHead(PoseStack poseStack) {
+		this.root.translateAndRotate(poseStack);
+		this.head.translateAndRotate(poseStack);
 	}
 
-	protected Iterable<ModelPart> bodyParts() {
-		return ImmutableList.of(this.body, this.rightHindLeg, this.leftHindLeg, this.rightFrontLeg, this.leftFrontLeg, this.tail, this.upperBody);
-	}
-	public void translateToHead(PoseStack poseStack) {
-		this.getWolf().translateAndRotate(poseStack);
-		this.getHead().translateAndRotate(poseStack);
-	}
-	protected ModelPart getWolf() {
-		return this.root;
-	}
-	protected ModelPart getHead() {
-		return this.head;
-	}
-	public void prepareMobModel(T p_104132_, float p_104133_, float p_104134_, float p_104135_) {
-		if (p_104132_.isAngry()) {
+	@Override
+	public void setupAnim(S state) {
+		// 26.4.1: 原 prepareMobModel 的尾巴/坐姿/甩水逻辑（数据来自 WolfRenderState）。
+		if (state.isAngry) {
 			this.tail.yRot = 0.0F;
 		} else {
-			this.tail.yRot = Mth.cos(p_104133_ * 0.6662F) * 1.4F * p_104134_;
+			this.tail.yRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
 		}
 
-		if (p_104132_.isInSittingPose()) {
+		if (state.isSitting) {
 			this.upperBody.setPos(-1.0F, 16.0F, -3.0F);
 			this.upperBody.xRot = 1.2566371F;
 			this.upperBody.yRot = 0.0F;
@@ -128,25 +122,19 @@ public class ChadWolfModel<T extends Wolf> extends ColorableAgeableListModel<T> 
 			this.leftHindLeg.setPos(0.5F, 16.0F, 7.0F);
 			this.rightFrontLeg.setPos(-2.5F, 16.0F, -4.0F);
 			this.leftFrontLeg.setPos(0.5F, 16.0F, -4.0F);
-			this.rightHindLeg.xRot = Mth.cos(p_104133_ * 0.6662F) * 1.4F * p_104134_;
-			this.leftHindLeg.xRot = Mth.cos(p_104133_ * 0.6662F + (float)Math.PI) * 1.4F * p_104134_;
-			this.rightFrontLeg.xRot = Mth.cos(p_104133_ * 0.6662F + (float)Math.PI) * 1.4F * p_104134_;
-			this.leftFrontLeg.xRot = Mth.cos(p_104133_ * 0.6662F) * 1.4F * p_104134_;
+			this.rightHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+			this.leftHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+			this.rightFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+			this.leftFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
 		}
 
-		this.realHead.zRot = p_104132_.getHeadRollAngle(p_104135_) + p_104132_.getBodyRollAngle(p_104135_, 0.0F);
-		this.upperBody.zRot = p_104132_.getBodyRollAngle(p_104135_, -0.08F);
-		this.body.zRot = p_104132_.getBodyRollAngle(p_104135_, -0.16F);
-		this.realTail.zRot = p_104132_.getBodyRollAngle(p_104135_, -0.2F);
-	}
+		this.realHead.zRot = state.headRollAngle + state.getBodyRollAngle(0.0F);
+		this.upperBody.zRot = state.getBodyRollAngle(-0.08F);
+		this.body.zRot = state.getBodyRollAngle(-0.16F);
+		this.realTail.zRot = state.getBodyRollAngle(-0.2F);
 
-	public void setupAnim(T p_104137_, float p_104138_, float p_104139_, float p_104140_, float p_104141_, float p_104142_) {
-		this.head.xRot = p_104142_ * ((float)Math.PI / 180F);
-		this.head.yRot = p_104141_ * ((float)Math.PI / 180F);
-		this.tail.xRot = p_104140_;
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
+		this.tail.xRot = state.ageInTicks;
 	}
-
-    public ModelPart getRoot() {
-        return root;
-    }
 }

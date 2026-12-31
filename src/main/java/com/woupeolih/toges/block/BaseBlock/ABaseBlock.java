@@ -2,7 +2,7 @@ package com.woupeolih.toges.block.BaseBlock;
 
 import com.woupeolih.toges.init.TogesBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.WallSkullBlock;
@@ -70,9 +70,9 @@ public class ABaseBlock {
         }
 
         @Nullable
-        public ResourceLocation getNoteBlockSound() {
+        public Identifier getNoteBlockSound() {
             if (soundEvent != null) {
-                return soundEvent.getLocation();
+                return soundEvent.location();
             }
             return super.getNoteBlockSound();
         }
@@ -86,6 +86,17 @@ public class ABaseBlock {
     public static enum Types implements SkullBlock.Type {
         CHUCKLESKULL("chuckleskull"),
         TOGE("toge");
+
+        static {
+            // 26.4: SkullSpecialRenderer.Unbaked 的 kind 走 SkullBlock.Type.CODEC，
+            // 该 Codec 只按名字查 SkullBlock.Type.TYPES（原版 Types 枚举构造时填充的共享 map）。
+            // 自定义 SkullBlock.Type 不在其中，必须自己放入，否则物品 JSON 的 "kind" 解析失败（头颅物品无模型）。
+            // 本枚举在 TogesBlocks 的方块注册 lambda 取常量时类初始化（RegisterEvent 阶段），
+            // 早于客户端资源重载/物品模型反序列化，因此查找时条目已就绪。
+            for (Types type : values()) {
+                SkullBlock.Type.TYPES.put(type.getSerializedName(), type);
+            }
+        }
 
         private final String name;
 

@@ -1,23 +1,26 @@
 package com.woupeolih.toges.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
-import net.minecraft.client.model.Model;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
-public class TogeNecromancerBulletModel extends Model {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge_necromancer_bullet"), "main");
+/**
+ * 26.4.1: 旧 {@code Model} + {@code setupAnim(age, yaw, pitch)} + {@code renderToBuffer} 覆写不再适用。
+ * 改为 {@code EntityModel<TogesRenderState>}：朝向从 state 的 {@code yRot/xRot}（度）读取
+ * （渲染器 extractRenderState 里写入 {@code state.yRot = yaw; state.xRot = pitch;}）。
+ */
+public class TogeNecromancerBulletModel extends EntityModel<TogesRenderState> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "toge_necromancer_bullet"), "main");
 	private final ModelPart root;
 	protected final ModelPart cube;
 
 	public TogeNecromancerBulletModel(ModelPart p_170945_) {
-		super(RenderType::entityTranslucent);
+		super(p_170945_, RenderTypes::entityTranslucent);
 		this.root = p_170945_;
 		this.cube = p_170945_.getChild("cube");
 	}
@@ -32,12 +35,9 @@ public class TogeNecromancerBulletModel extends Model {
 		return LayerDefinition.create(meshdefinition, 32, 32);
 	}
 
-	public void setupAnim(float p_103811_, float p_103812_, float p_103813_) {
-		this.cube.yRot = p_103812_ * ((float)Math.PI / 180F);
-		this.cube.xRot = p_103813_ * ((float)Math.PI / 180F);
-	}
-
-	public void renderToBuffer(PoseStack p_103815_, VertexConsumer p_103816_, int p_103817_, int p_103818_, float p_103819_, float p_103820_, float p_103821_, float p_103822_) {
-		this.root.render(p_103815_, p_103816_, p_103817_, p_103818_, p_103819_, p_103820_, p_103821_, p_103822_);
+	@Override
+	public void setupAnim(TogesRenderState state) {
+		this.cube.yRot = state.yRot * ((float)Math.PI / 180F);
+		this.cube.xRot = state.xRot * ((float)Math.PI / 180F);
 	}
 }

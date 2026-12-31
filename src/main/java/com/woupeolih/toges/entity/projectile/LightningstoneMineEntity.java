@@ -17,14 +17,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -39,9 +42,7 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     private boolean exploded = false;
 
     @Nullable
-    private LivingEntity owner;
-    @Nullable
-    private UUID ownerUUID;
+    private EntityReference<LivingEntity> ownerReference;
 
     public LightningstoneMineEntity(EntityType<? extends LightningstoneMineEntity> entityType, Level level) {
         super(entityType, level);
@@ -60,40 +61,33 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     public boolean isExploding() {
         return this.getExplodeTick() >= 0;
     }
-    @Nullable
     @Override
+    public @Nullable EntityReference<LivingEntity> getOwnerReference() {
+        return ownerReference;
+    }
+
+    // TODO 26.4: OwnableEntity 改为 EntityReference 驱动，getOwnerUUID 已不是接口方法；保留给旧调用方。
+    @Nullable
     public UUID getOwnerUUID() {
-        return ownerUUID;
+        return this.ownerReference == null ? null : this.ownerReference.getUUID();
     }
 
     public void setOwner(@Nullable LivingEntity livingEntity) {
-        this.owner = livingEntity;
-        this.ownerUUID = livingEntity == null ? null : livingEntity.getUUID();
-    }
-
-    @Nullable
-    @Override
-    public LivingEntity getOwner() {
-        Entity entity;
-        if (this.owner == null && this.ownerUUID != null && this.level() instanceof ServerLevel
-                && (entity = ((ServerLevel) this.level()).getEntity(this.ownerUUID)) instanceof LivingEntity) {
-            this.owner = (LivingEntity) entity;
-        }
-        return this.owner;
+        this.ownerReference = EntityReference.of(livingEntity);
     }
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
-        if (this.getOwner() != null) {
-            LivingEntity livingEntity = this.getOwner();
+    protected boolean considersEntityAsAlly(Entity entity) {
+        LivingEntity livingEntity = this.getOwner();
+        if (livingEntity != null) {
             if (entity == livingEntity) return true;
-            if (livingEntity != null) return livingEntity.isAlliedTo(entity);
+            if (livingEntity.isAlliedTo(entity)) return true;
         }
-        return super.isAlliedTo(entity);
+        return super.considersEntityAsAlly(entity);
     }
 
     @Override
-    public Team getTeam() {
+    public PlayerTeam getTeam() {
         LivingEntity livingEntity;
         if (this.getOwner() != null && (livingEntity = this.getOwner()) != null) {
             return livingEntity.getTeam();
@@ -105,7 +99,7 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     public void tick() {
         this.noPhysics = true;
         if (this.exploded) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 int t = this.getExplodeTick();
                 if (t < 0) {
                     this.entityData.set(DATA_EXPLODE_TICK, 0);
@@ -125,13 +119,19 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
             return;
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.checkAndExplode();
         }
     }
 
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        // 1.21.1 中地雷未覆写 hurt（默认不可被伤害），这里保持不可被伤害。
+        return false;
+    }
+
     private void checkAndExplode() {
-        if (this.level().isClientSide || this.exploded) return;
+        if (this.level().isClientSide() || this.exploded) return;
 
         LivingEntity owner = this.getOwner();
 
@@ -141,12 +141,14 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
         AABB ownBox = this.getBoundingBox();
         Vec3 center = ownBox.getCenter();
 
+        // Trigger only inside the mine's own vertical band: either a same-plane horizontal
+        // circle trigger, or direct collision with the mine's bounding box.
         AABB searchBox = new AABB(
                 center.x - radius,
-                this.level().getMinBuildHeight(),
+                ownBox.minY,
                 center.z - radius,
                 center.x + radius,
-                this.level().getMaxBuildHeight(),
+                ownBox.maxY,
                 center.z + radius
         );
 
@@ -163,7 +165,9 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
             Vec3 targetCenter = target.getBoundingBox().getCenter();
             double dx = targetCenter.x - center.x;
             double dz = targetCenter.z - center.z;
-            boolean inHorizontalCircle = dx * dx + dz * dz <= radiusSqr;
+            boolean samePlane = target.getBoundingBox().maxY > ownBox.minY
+                    && target.getBoundingBox().minY < ownBox.maxY;
+            boolean inHorizontalCircle = samePlane && dx * dx + dz * dz <= radiusSqr;
 
             if (collides || inHorizontalCircle) {
                 this.explodeLikeHeadball();
@@ -173,7 +177,8 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
     }
 
     private void explodeLikeHeadball() {
-        if (this.level().isClientSide || this.exploded) return;
+        if (this.level().isClientSide() || this.exploded) return;
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
         this.exploded = true;
 
         float radius = 6.0F;
@@ -197,8 +202,8 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
                 e -> e.isAlive() && e != owner && !this.isAlliedTo(e)
         )) {
             if (target.distanceTo(this) > radius) continue;
-            if(!target.hurt(damageSource, (float) this.spellDamage)){
-                target.hurt(exdamageSource, (float) this.spellDamage/2);
+            if(!target.hurtServer(serverLevel, damageSource, (float) this.spellDamage)){
+                target.hurtServer(serverLevel, exdamageSource, (float) this.spellDamage/2);
             };
 
             double knockRes = target.getAttribute(Attributes.KNOCKBACK_RESISTANCE) != null
@@ -212,7 +217,7 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
                     -(this.getZ() - target.getZ()) * knock / 3.0D
             ));
 
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 0, false, false), this);
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, 0, false, false), this);
         }
 
         this.setExplodeTick(0);
@@ -247,29 +252,30 @@ public class LightningstoneMineEntity extends Entity implements OwnableEntity {
         return 750;
     }
 
-    @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        if (this.ownerUUID != null) {
-            compoundTag.putUUID("Owner", this.ownerUUID);
-        }
-        compoundTag.putInt("Life", life);
-        compoundTag.putDouble("SpellDamage", spellDamage);
-        compoundTag.putBoolean("Exploded", this.exploded);
-        compoundTag.putInt("ExplodeTick", this.getExplodeTick());
+    // TODO 26.4: Entity#getBoundingBoxForCulling 已移除（改由 EntityRenderer 负责）；保留兼容方法给地雷渲染器扩大剔除范围。
+    public AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox();
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.hasUUID("Owner")) {
-            this.ownerUUID = compoundTag.getUUID("Owner");
-        }
-        this.life = compoundTag.getInt("Life");
-        this.spellDamage = compoundTag.getDouble("SpellDamage");
-        this.setExplodeTick(compoundTag.getInt("ExplodeTick"));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        EntityReference.store(this.ownerReference, output, "Owner");
+        output.putInt("Life", life);
+        output.putDouble("SpellDamage", spellDamage);
+        output.putBoolean("Exploded", this.exploded);
+        output.putInt("ExplodeTick", this.getExplodeTick());
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(DATA_EXPLODE_TICK, -1);
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.ownerReference = EntityReference.read(input, "Owner");
+        this.life = input.getIntOr("Life", 0);
+        this.spellDamage = input.getDoubleOr("SpellDamage", 0.0D);
+        this.setExplodeTick(input.getIntOr("ExplodeTick", 0));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_EXPLODE_TICK, -1);
     }
 }

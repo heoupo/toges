@@ -1,32 +1,28 @@
 package com.woupeolih.toges.client.particle;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.init.TogeParticleRenderTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.util.RandomSource;
+import net.neoforged.api.distmarker.Dist;
 import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
-import org.joml.Vector3f;
 
-import java.util.function.Consumer;
-
-@OnlyIn(Dist.CLIENT)
-public class InShockwaveParticle extends TextureSheetParticle {
+public class InShockwaveParticle extends SingleQuadParticle {
 	//从J村借的
-	private static final Vector3f TRANSFORM_VECTOR = new Vector3f(-1.0f, -1.0f, 0.0f);
 	private final SpriteSet sprites;
 	private float baseScale;
 	private float distortionProgress;
 
 	protected InShockwaveParticle(ClientLevel level, double x, double y, double z,
                                                   SpriteSet sprites) {
-		super(level, x, y, z);
+		super(level, x, y, z, sprites.first());
 		this.sprites = sprites;
 		this.setSpriteFromAge(sprites);
 
@@ -38,6 +34,8 @@ public class InShockwaveParticle extends TextureSheetParticle {
 		this.baseScale = 2.5f;
 		this.lifetime = 25;
 		this.hasPhysics = false;
+		// 1.21.1 旧代码的 UV 映射与 26.4.1 QuadParticleRenderState 的默认映射在 U 方向相反。
+		this.uvFlip = UvFlip.HORIZONTAL;
 	}
 
 	@Override
@@ -59,64 +57,30 @@ public class InShockwaveParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return TogeParticleRenderTypes.CUSTOM_TRANSLUCENT_SHOCKWAVE;
+	public SingleQuadParticle.Layer getLayer() {
+		// 26.4.1: 复用旧 CUSTOM_TRANSLUCENT_SHOCKWAVE 的加法混合（SRC_ALPHA/ONE、关深度写入、关剔除）。
+		return TogeParticleRenderTypes.additiveShockwaveLayer();
 	}
 
-	private static final Vector3f ROTATION_VECTOR = new Vector3f(0.5f, 0.5f, 0.5f).normalize();
 	@Override
-	public void render(VertexConsumer vertexConsumer, Camera camera, float f) {
-		this.alpha = 1.0f - Mth.clamp(((float)this.age + f) / (float)this.lifetime, 0.0f, 1.0f);
-		this.renderRotatedParticle(vertexConsumer, camera, f, quaternionf -> quaternionf.mul((Quaternionfc)new Quaternionf().rotationYXZ(0.0f, Mth.HALF_PI, 0.0f)));
-		this.renderRotatedParticleDown(vertexConsumer, camera, f, quaternionf -> quaternionf.mul((Quaternionfc)new Quaternionf().rotationYXZ(0.0f, -Mth.HALF_PI, 0.0f)));
+	public int getLightCoords(float partialTick) {
+		// 旧 CUSTOM_TRANSLUCENT_SHOCKWAVE 用 POSITION_TEX_COLOR（无光照贴图），始终全亮；
+		// 26.4.1 的 core/particle 顶点着色器会乘 lightmap，这里保持旧的全亮效果。
+		return 15728880;
 	}
-	private void renderRotatedParticle(VertexConsumer vertexConsumer, Camera camera, float f, Consumer<Quaternionf> consumer) {
-		int n;
-		Vec3 vec3 = camera.getPosition();
-		float f2 = (float)(Mth.lerp((double)f, this.xo, this.x) - vec3.x());
-		float f3 = (float)(Mth.lerp((double)f, this.yo, this.y) - vec3.y());
-		float f4 = (float)(Mth.lerp((double)f, this.zo, this.z) - vec3.z());
-		Quaternionf quaternionf = new Quaternionf().setAngleAxis(0.0f, ROTATION_VECTOR.x(), ROTATION_VECTOR.y(), ROTATION_VECTOR.z());
-		consumer.accept(quaternionf);
-		Vector3f[] arrvector3f = new Vector3f[]{new Vector3f(-1.0f, -1.0f, 0.0f), new Vector3f(-1.0f, 1.0f, 0.0f), new Vector3f(1.0f, 1.0f, 0.0f), new Vector3f(1.0f, -1.0f, 0.0f)};
-		float f5 = this.getQuadSize(f);
-		for (n = 0; n < 4; ++n) {
-			Vector3f vector3f = arrvector3f[n];
-			vector3f.rotate((Quaternionfc)quaternionf);
-			vector3f.mul(f5);
-			vector3f.add(f2, f3, f4);
-		}
-		n = this.getLightColor(f);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[0], this.getU1(), this.getV1(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[1], this.getU1(), this.getV0(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[2], this.getU0(), this.getV0(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[3], this.getU0(), this.getV1(), n);
-	}
-	private void renderRotatedParticleDown(VertexConsumer vertexConsumer, Camera camera, float f, Consumer<Quaternionf> consumer) {
-		int n;
-		Vec3 vec3 = camera.getPosition();
-		float f2 = (float)(Mth.lerp((double)f, this.xo, this.x) - vec3.x());
-		float f3 = (float)(Mth.lerp((double)f, this.yo, this.y) - vec3.y());
-		float f4 = (float)(Mth.lerp((double)f, this.zo, this.z) - vec3.z());
-		Quaternionf quaternionf = new Quaternionf().setAngleAxis(0.0f, ROTATION_VECTOR.x(), ROTATION_VECTOR.y(), ROTATION_VECTOR.z());
-		consumer.accept(quaternionf);
-		quaternionf.transform(TRANSFORM_VECTOR);
-		Vector3f[] arrvector3f = new Vector3f[]{new Vector3f(-1.0f, -1.0f, 0.0f), new Vector3f(-1.0f, 1.0f, 0.0f), new Vector3f(1.0f, 1.0f, 0.0f), new Vector3f(1.0f, -1.0f, 0.0f)};
-		float f5 = this.getQuadSize(f);
-		for (n = 0; n < 4; ++n) {
-			Vector3f vector3f = arrvector3f[n];
-			vector3f.rotate((Quaternionfc)quaternionf);
-			vector3f.mul(f5);
-			vector3f.add(f2, f3, f4);
-		}
-		n = this.getLightColor(f);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[0], this.getU1(), this.getV1(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[1], this.getU1(), this.getV0(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[2], this.getU0(), this.getV0(), n);
-		this.makeCornerVertex(vertexConsumer, arrvector3f[3], this.getU0(), this.getV1(), n);
-	}
-	private void makeCornerVertex(VertexConsumer vertexConsumer, Vector3f vector3f, float f, float f2, int n) {
-		vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z()).uv(f, f2).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(n).endVertex();
+
+	/**
+	 * 26.4.1: {@code Particle#render(VertexConsumer, Camera, float)} 已被 extract/submit 两段式取代。
+	 * 旧代码自己拼两张互相成 ±90° 的竖直面片；这里照旧提交两次（正反各一次），
+	 * 并用相机相对坐标 + 原 UV/大小/透明度。
+	 */
+	@Override
+	public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTick) {
+		this.alpha = 1.0f - Math.clamp(((float)this.age + partialTick) / (float)this.lifetime, 0.0f, 1.0f);
+		this.extractRotatedQuad(particleTypeRenderState, camera,
+				new Quaternionf().rotationYXZ(0.0f, Mth.HALF_PI, 0.0f), partialTick);
+		this.extractRotatedQuad(particleTypeRenderState, camera,
+				new Quaternionf().rotationYXZ(0.0f, -Mth.HALF_PI, 0.0f), partialTick);
 	}
 
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -129,7 +93,8 @@ public class InShockwaveParticle extends TextureSheetParticle {
 		@Override
 		public Particle createParticle(SimpleParticleType type, ClientLevel level,
 									   double x, double y, double z,
-									   double xd, double yd, double zd) {
+									   double xd, double yd, double zd,
+									   RandomSource random) {
 			return new InShockwaveParticle(level, x, y, z, this.sprites);
 		}
 	}

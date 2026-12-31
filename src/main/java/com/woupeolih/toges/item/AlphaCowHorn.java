@@ -1,37 +1,23 @@
 package com.woupeolih.toges.item;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import com.woupeolih.toges.Toges;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 
-public class AlphaCowHorn extends SwordItem {
-	public AlphaCowHorn() {
-		super(new Tier() {
-			public int getUses() {
-				return 145;
-			}
+public class AlphaCowHorn extends Item {
+	// 26.4: SwordItem/Tier were removed; sword behaviour comes from Item.Properties#sword(ToolMaterial, ...).
+	public static final ToolMaterial TIER = new ToolMaterial(
+			BlockTags.INCORRECT_FOR_IRON_TOOL,
+			145,
+			8f,
+			6f,
+			22,
+			ItemTags.create(Identifier.fromNamespaceAndPath(Toges.MODID, "alpha_cow_horn_repair")));
 
-			public float getSpeed() {
-				return 8f;
-			}
-
-			public float getAttackDamageBonus() {
-				return 6f;
-			}
-
-			public int getLevel() {
-				return 2;
-			}
-
-			public int getEnchantmentValue() {
-				return 22;
-			}
-
-			public Ingredient getRepairIngredient() {
-				return  Ingredient.of(new ItemStack(Items.GOAT_HORN));
-			}
-		}, -1, 1.8f - 4f, new Properties());
+	public AlphaCowHorn(Item.Properties properties) {
+		super(properties);
 	}
 }

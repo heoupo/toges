@@ -1,75 +1,50 @@
 package com.woupeolih.toges.item;
 
-import com.woupeolih.toges.init.TogesItems;
-import net.minecraft.sounds.SoundEvent;
+import com.woupeolih.toges.Toges;
+import java.util.Map;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
-public abstract class TogeArmor extends ArmorItem {
-	public TogeArmor(Type type, Properties properties) {
-		super(new ArmorMaterial() {
-			@Override
-			public int getDurabilityForType(Type type) {
-				return new int[]{10, 6, 5, 16}[type.getSlot().getIndex()] * 187;
-			}
+/**
+ * 26.4: ArmorItem and getArmorTexture were removed. The helmet is now a plain Item whose
+ * EQUIPPABLE/attributes/durability come from Item.Properties#humanoidArmor; its texture is
+ * provided by assets/toges/equipment/toge_armor.json + textures/entity/equipment/humanoid/.
+ */
+public class TogeArmor extends Item {
+	public static final TagKey<Item> REPAIR_ITEMS = ItemTags.create(Identifier.fromNamespaceAndPath(Toges.MODID, "toge_tool_repair"));
+	public static final ResourceKey<EquipmentAsset> ASSET_ID = ResourceKey.create(
+			EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(Toges.MODID, "toge_armor"));
 
-			@Override
-			public int getDefenseForType(Type type) {
-				return new int[]{10, 5, 7, 10}[type.getSlot().getIndex()];
-			}
+	// 272 * ArmorType.HELMET#unitDurability(11) = 2992, matching the old 16 * 187 helmet durability.
+	public static final ArmorMaterial MATERIAL = new ArmorMaterial(
+			272,
+			Map.of(
+					ArmorType.BOOTS, 10,
+					ArmorType.LEGGINGS, 5,
+					ArmorType.CHESTPLATE, 7,
+					ArmorType.HELMET, 10),
+			30,
+			SoundEvents.ARMOR_EQUIP_CHAIN,
+			3.0F,
+			0.2F,
+			REPAIR_ITEMS,
+			ASSET_ID);
 
-			@Override
-			public int getEnchantmentValue() {
-				return 30;
-			}
-
-			@Override
-			public SoundEvent getEquipSound() {
-				return SoundEvents.ARMOR_EQUIP_CHAIN;
-			}
-
-			@Override
-			public Ingredient getRepairIngredient() {
-				return Ingredient.of(new ItemStack(TogesItems.TOGE_COLLOID.get()));
-			}
-
-			@Override
-			public String getName() {
-				return "toge_armor";
-			}
-
-			@Override
-			public float getToughness() {
-				return 3f;
-			}
-
-			@Override
-			public float getKnockbackResistance() {
-				return 0.2f;
-			}
-		}, type, properties);
+	public TogeArmor(Item.Properties properties) {
+		super(properties);
 	}
 
 	public static class Helmet extends TogeArmor {
-		public Helmet() {
-			super(Type.HELMET, new Properties());
-		}
-
-		@Override
-		public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-			return "toges:textures/models/armor/toge_armor_layer_main.png";
-		}
-
-		@Override
-		public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
-			return false;
+		public Helmet(Item.Properties properties) {
+			super(properties);
 		}
 	}
 }

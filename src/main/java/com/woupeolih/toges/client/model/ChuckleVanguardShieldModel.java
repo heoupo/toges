@@ -7,13 +7,13 @@ import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.entity.ChuckleVanguardEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 
-public class ChuckleVanguardShieldModel<T extends ChuckleVanguardEntity> extends ChuckleVanguardModel<T> {
+public class ChuckleVanguardShieldModel<S extends TogesHumanoidRenderState> extends ChuckleVanguardModel<S> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "chuckle_vanguard_shield"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "chuckle_vanguard_shield"), "main");
 	private final ModelPart head;
 	private final ModelPart head_main;
 	private final ModelPart jaw;
@@ -55,6 +55,7 @@ public class ChuckleVanguardShieldModel<T extends ChuckleVanguardEntity> extends
 		partdefinition.addOrReplaceChild("left_pants", CubeListBuilder.create(), PartPose.ZERO);
 		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head_main = head.addOrReplaceChild("head_main", CubeListBuilder.create(), PartPose.offsetAndRotation(-4.0F, -4.0F, 0.0F, 0.0F, 0.0F, 1.5708F));
 

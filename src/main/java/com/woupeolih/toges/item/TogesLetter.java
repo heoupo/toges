@@ -11,61 +11,61 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
-public class TogesLetter extends Item {
-	public TogesLetter() {
-		super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+public class TogesLetter extends Item implements TooltipItem {
+	public TogesLetter(Item.Properties properties) {
+		super(properties);
 	}
 
 	@Override
-	public UseAnim getUseAnimation(ItemStack itemStack) {
-		return UseAnim.TOOT_HORN;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		return ItemUseAnimation.TOOT_HORN;
 	}
 
 	@Override
-	public int getUseDuration(ItemStack itemStack) {
+	public int getUseDuration(ItemStack itemStack, LivingEntity livingEntity) {
 		return 72000;
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
 		ItemStack itemStack = player.getItemInHand(interactionHand);
 		player.startUsingItem(interactionHand);
-		return InteractionResultHolder.consume(itemStack);
+		return InteractionResult.CONSUME;
 	}
 
 	@Override
-	public void releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int n) {
+	public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int n) {
 		if (!(livingEntity instanceof Player player)) {
-			return;
+			return false;
 		}
-		int n2 = this.getUseDuration(itemStack) - n;
+		int n2 = this.getUseDuration(itemStack, livingEntity) - n;
 		if (n2 < 5) {
-			return;
+			return false;
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			BlockPos blockPos = findSpawnPositionNearFillOnBlock(player, 8);
 			TogeEntity togeEntity;
 			if (blockPos != null) {
-				togeEntity = TogesEntityType.TOGE.get().spawn(serverLevel, blockPos, MobSpawnType.EVENT);
+				togeEntity = TogesEntityType.TOGE.get().spawn(serverLevel, blockPos, EntitySpawnReason.EVENT);
 				if (togeEntity != null) {
 					togeEntity.isFight = true;
 					togeEntity.setDeltaMovement(0, 0, 0);
-					player.getCooldowns().addCooldown(this, 120);
+					player.getCooldowns().addCooldown(itemStack, 120);
 					for (int i = 0; i < 60; ++i) {
 						serverLevel.sendParticles(ParticleTypes.PORTAL, togeEntity.getRandomX(1.5), togeEntity.getRandomY(), togeEntity.getRandomZ(1.5), 0, 0.0, 0.0, 0.0, 0.0);
 					}
@@ -76,6 +76,7 @@ public class TogesLetter extends Item {
 			}
 		}
 		player.awardStat(Stats.ITEM_USED.get(this));
+		return true;
 	}
 
 	public static BlockPos findSpawnPositionNear(LevelReader levelReader, BlockPos blockPos, int n) {
@@ -97,7 +98,7 @@ public class TogesLetter extends Item {
 	public static BlockPos findSpawnPositionNearFill(LevelReader levelReader, BlockPos blockPos, int n) {
 		if (levelReader instanceof ServerLevel serverLevel) {
 			PoiManager poiManager = serverLevel.getPoiManager();
-			Optional<BlockPos> optional = poiManager.find(holder -> holder.is(PoiTypes.MEETING), blockPos1 -> true, blockPos, n, PoiManager.Occupancy.ANY);
+			Optional<BlockPos> optional = poiManager.find(holder -> holder.is(PoiTypeIds.MEETING), blockPos1 -> true, blockPos, n, PoiManager.Occupancy.ANY);
 			BlockPos blockPos3 = optional.orElse(blockPos);
 			return findSpawnPositionNear(serverLevel, blockPos3, n);
 		}
@@ -117,11 +118,11 @@ public class TogesLetter extends Item {
 		return blockPos2;
 	}
 	@Override
-	public void appendHoverText(ItemStack itemStack, @Nullable Level level, List<Component> list, TooltipFlag tooltipFlag) {
-		super.appendHoverText(itemStack, level, list, tooltipFlag);
-		list.add(this.getDisplayName_0().withStyle(ChatFormatting.GRAY));
-		list.add(this.getDisplayName_1().withStyle(ChatFormatting.GRAY));
-		list.add(this.getDisplayName_2().withStyle(ChatFormatting.GRAY));
+	public void appendTooltip(ItemStack itemStack, Item.TooltipContext tooltipContext, TooltipDisplay display,
+							  Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+		tooltip.accept(this.getDisplayName_0().withStyle(ChatFormatting.GRAY));
+		tooltip.accept(this.getDisplayName_1().withStyle(ChatFormatting.GRAY));
+		tooltip.accept(this.getDisplayName_2().withStyle(ChatFormatting.GRAY));
 	}
 	public MutableComponent getDisplayName_0() {
 		return Component.translatable(this.getDescriptionId() + ".desc_0");

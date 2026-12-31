@@ -1,6 +1,7 @@
 package com.woupeolih.toges.entity;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
@@ -33,14 +34,16 @@ public class ArmoredSpiteEntity extends RotspiteEntity {
 		builder = builder.add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0);
 		return builder;
 	}
+	// TODO 26.4: Mob#isSunBurnTick() 已变为 private，日晒燃烧改由 BURN_IN_DAYLIGHT 标签 + Mob#burnUndead 驱动。
+	// 旧实现覆写 isSunBurnTick() 返回 false 使武装恶意不受日晒燃烧；此处等价地屏蔽该标签（仅 Mob#aiStep 使用它）。
 	@Override
-	protected boolean isSunBurnTick() {
-		return false;
+	public boolean is(TagKey<EntityType<?>> tag) {
+		return !EntityTypeTags.BURN_IN_DAYLIGHT.equals(tag) && super.is(tag);
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, EntitySpawnReason p_34299_, @Nullable SpawnGroupData p_34300_) {
+		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_);
 		this.setCanPickUpLoot(false);
 		return p_34300_;
 	}

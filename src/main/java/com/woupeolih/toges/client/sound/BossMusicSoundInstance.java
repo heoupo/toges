@@ -59,7 +59,9 @@ public class BossMusicSoundInstance extends AbstractTickableSoundInstance {
 		return boss;
 	}
 
-	public SoundEvent getSoundEvent() {
+	// 26.4.1: SoundInstance#getSoundEvent() 现在返回 WeighedSoundEvents（由 AbstractSoundInstance 实现），
+	// 不能再拿它当“boss 的音效事件”用；这里改名，BossMusicPlayer 同步调用 getBossSoundEvent()。
+	public SoundEvent getBossSoundEvent() {
 		return soundEvent;
 	}
 

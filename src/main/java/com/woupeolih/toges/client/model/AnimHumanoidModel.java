@@ -3,29 +3,40 @@ package com.woupeolih.toges.client.model;
 import com.woupeolih.toges.Toges;
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
-import net.minecraft.client.animation.Keyframe;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.ItemStack;
-import org.joml.Vector3f;
 
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
 
-public class AnimHumanoidModel <T extends LivingEntity> extends PlayerModel<T> {
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "special_action"), "main");
-    final ModelPart root;
+/**
+ * Toges 人形模型基类。
+ * <p>
+ * 26.4.1 RenderPearl：{@code PlayerModel} 不再是可泛型继承的基类，且 {@code HierarchicalModel} 已删除，
+ * 因此这里改为直接继承 {@link HumanoidModel}（保留 Toges 自己的 {@code head/hat/body/...} 部件字段）。
+ * 旧 {@code prepareMobModel}/{@code setupAnim(entity, ...)} 钩子消失，动画改由 RenderState 驱动，
+ * 见 {@link TogesHumanoidRenderState}。
+ * <p>
+ * 关键帧动画：26.4.1 的 {@code AnimationDefinition#bake(root)} 在模型构建时一次性解析骨骼；
+ * 旧实现是运行时按名字查找、找不到就跳过，因此这里做了一层“过滤不存在骨骼后再 bake”，
+ * 避免 Toges 动画里引用了图层没有的骨骼（如 left_ear/right_ear）时整段动画崩掉。
+ */
+public class AnimHumanoidModel<S extends TogesHumanoidRenderState> extends HumanoidModel<S> {
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "special_action"), "main");
+    public final ModelPart root;
     public final ModelPart head;
     public final ModelPart hat;
     public final ModelPart body;
@@ -38,10 +49,10 @@ public class AnimHumanoidModel <T extends LivingEntity> extends PlayerModel<T> {
     public final ModelPart left_pants;
     public final ModelPart right_leg;
     public final ModelPart right_pants;
-    private static final Vector3f ANIMATION_VECTOR_CACHE = new Vector3f();
+    private final Map<AnimationDefinition, KeyframeAnimation> animationCache = new IdentityHashMap<>();
 
     public AnimHumanoidModel(ModelPart root) {
-        super(root, false);
+        super(root);
         this.root = root;
         this.head = root.getChild("head");
         this.hat = root.getChild("hat");
@@ -62,7 +73,9 @@ public class AnimHumanoidModel <T extends LivingEntity> extends PlayerModel<T> {
         PartDefinition partdefinition = meshdefinition.getRoot();
         partdefinition.addOrReplaceChild("ear", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("cloak", CubeListBuilder.create(), PartPose.ZERO);
-        partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+        // 26.4.1: HumanoidModel 构造函数会取 head 的 "hat" 子节点；root 级别的 hat 保留给 Toges 旧覆盖层。
+        head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("hat", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
         partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
         partdefinition.addOrReplaceChild("jacket", CubeListBuilder.create().texOffs(16, 32).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(0.0F, 0.0F, 0.0F));
@@ -77,86 +90,65 @@ public class AnimHumanoidModel <T extends LivingEntity> extends PlayerModel<T> {
         return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
-    public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
-        super.setupAnim(t, f, f2, f3, f4, f5);
+    /**
+     * 默认人形姿势：沿用原版 {@link HumanoidModel#setupAnim} 的逻辑（旧版本这里是 super.setupAnim）。 
+     * 各 Toges 模型会整体覆写 setupAnim，用自己的关键帧动画。
+     */
+    @Override
+    public void setupAnim(S state) {
+        super.setupAnim(state);
     }
 
-    public ModelPart root() {
-        return this.root;
+    /** 旧 {@code ModelPart#copyFrom} 在 26.4.1 已删除；这里等价复制位置与旋转（不复制缩放，和旧实现一致）。 */
+    protected static void copyPose(ModelPart from, ModelPart to) {
+        to.x = from.x;
+        to.y = from.y;
+        to.z = from.z;
+        to.xRot = from.xRot;
+        to.yRot = from.yRot;
+        to.zRot = from.zRot;
     }
 
     protected void animate(AnimationState state, AnimationDefinition definition, float tickCount) {
-        this.animate(state, definition, tickCount, 1.0F);
-    }
-
-    protected void animate(AnimationState state, AnimationDefinition definition, float tickCount, float speed) {
-        state.updateTime(tickCount, speed);
-        state.ifStarted((animState) -> animate(this, definition, animState.getAccumulatedTime(), 1.0F, ANIMATION_VECTOR_CACHE));
+        KeyframeAnimation animation = this.animation(definition);
+        if (animation != null) {
+            animation.apply(state, tickCount);
+        }
     }
 
     protected void animateWalk(AnimationDefinition definition, float swing, float swingAmount, float speed, float scale) {
-        long accumulatedTime = (long)(swing * 50.0F * speed);
-        float interpolationScale = Math.min(swingAmount * scale, 1.0F);
-        animate(this, definition, accumulatedTime, interpolationScale, ANIMATION_VECTOR_CACHE);
-    }
-
-    public Optional<ModelPart> getAnyDescendantWithName(String name) {
-        return name.equals("root") ? Optional.of(this.root()) : this.root().getAllParts().filter((part) -> part.hasChild(name)).findFirst().map((part) -> part.getChild(name));
-    }
-
-    public static void animate(AnimHumanoidModel model, AnimationDefinition definition, long accumulatedTime, float scale, Vector3f cache) {
-        float f = getElapsedSeconds(definition, accumulatedTime);
-
-        for(Map.Entry<String, List<AnimationChannel>> entry : definition.boneAnimations().entrySet()) {
-            Optional<ModelPart> optional = model.getAnyDescendantWithName((String)entry.getKey());
-            List<AnimationChannel> list = (List)entry.getValue();
-            optional.ifPresent((modelPart) -> list.forEach((animationChannel) -> {
-                Keyframe[] akeyframe = animationChannel.keyframes();
-                int i = Math.max(0, Mth.binarySearch(0, akeyframe.length, (i1) -> f <= akeyframe[i1].timestamp()) - 1);
-                int j = Math.min(akeyframe.length - 1, i + 1);
-                Keyframe keyframe = akeyframe[i];
-                Keyframe keyframe1 = akeyframe[j];
-                float f1 = f - keyframe.timestamp();
-                float f2 = Mth.clamp(f1 / (keyframe1.timestamp() - keyframe.timestamp()), 0.0F, 1.0F);
-                keyframe1.interpolation().apply(cache, f2, akeyframe, i, j, scale);
-                animationChannel.target().apply(modelPart, cache);
-            }));
+        KeyframeAnimation animation = this.animation(definition);
+        if (animation != null) {
+            animation.applyWalk(swing, swingAmount, speed, scale);
         }
-
     }
 
-    private static float getElapsedSeconds(AnimationDefinition definition, long accumulatedTime) {
-        float f = (float)accumulatedTime / 1000.0F;
-        return definition.looping() ? f % definition.lengthInSeconds() : f;
-    }
-
-    public static void specialAnim(LivingEntity living, AnimHumanoidModel model, float limbSwing, float limbSwingAmount, float ageInTicks, float netbipedHeadYaw, float bipedHeadPitch) {
-        specialAnim(living, model, model.head, model.right_arm, model.left_arm, model.body, limbSwing, limbSwingAmount, ageInTicks, netbipedHeadYaw, bipedHeadPitch);
-    }
-
-    public static void specialAnim(LivingEntity living, AnimHumanoidModel model, ModelPart head, ModelPart rightArm, ModelPart leftArm, ModelPart body, float limbSwing, float limbSwingAmount, float ageInTicks, float netbipedHeadYaw, float bipedHeadPitch) {
-        ModelPart mainHand;
-        label107: {
-            ItemStack itemStack = living.getMainHandItem();
-            ItemStack itemStacks = living.getOffhandItem();
-            boolean bl3 = living.getFallFlyingTicks() > 4;
-            boolean bl4 = living.isVisuallySwimming();
-            if (living instanceof Mob mob) {
-                if (mob.isLeftHanded()) {
-                    mainHand = leftArm;
-                    break label107;
+    /**
+     * 26.4.1: {@code AnimationDefinition#bake(root)} 对动画里每个骨骼名做严格查找，缺骨骼会抛
+     * IllegalArgumentException；旧版 HierarchicalModel 是找不到就跳过。这里先过滤掉当前网格里不存在
+     * 的骨骼再 bake，尽量保留原动画的其余部分。
+     */
+    protected KeyframeAnimation animation(AnimationDefinition definition) {
+        if (this.animationCache.containsKey(definition)) {
+            return this.animationCache.get(definition);
+        }
+        KeyframeAnimation baked;
+        try {
+            Function<String, ModelPart> lookup = this.root().createPartLookup();
+            Map<String, List<AnimationChannel>> present = new HashMap<>();
+            for (Map.Entry<String, List<AnimationChannel>> entry : definition.boneAnimations().entrySet()) {
+                if (lookup.apply(entry.getKey()) != null) {
+                    present.put(entry.getKey(), entry.getValue());
                 }
             }
-
-            mainHand = rightArm;
-
+            baked = present.isEmpty()
+                    ? null
+                    : new AnimationDefinition(definition.lengthInSeconds(), definition.looping(), present).bake(this.root());
+        } catch (RuntimeException e) {
+            // TODO 26.4: 单个动画数据异常时不再让渲染崩掉（旧实现找不到骨骼会静默跳过）。
+            baked = null;
         }
-
+        this.animationCache.put(definition, baked);
+        return baked;
     }
-
-    public static HumanoidArm getAttackArm(LivingEntity p_102857_) {
-        HumanoidArm humanoidarm = p_102857_.getMainArm();
-        return p_102857_.swingingArm == InteractionHand.MAIN_HAND ? humanoidarm : humanoidarm.getOpposite();
-    }
-
 }

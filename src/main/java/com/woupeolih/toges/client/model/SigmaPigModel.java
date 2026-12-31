@@ -1,18 +1,18 @@
 package com.woupeolih.toges.client.model;
 
 import com.woupeolih.toges.Toges;
-import com.woupeolih.toges.entity.SigmaPigEntity;
-import net.minecraft.client.model.QuadrupedModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
-public class SigmaPigModel<T extends SigmaPigEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "sigma_pig"), "main");
+/**
+ * 26.4.1: 泛型改为 {@link TogesHumanoidRenderState}；步态/头部朝向从 state 读取。
+ */
+public class SigmaPigModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "sigma_pig"), "main");
 	private final ModelPart body;
 	private final ModelPart head;
 	private final ModelPart nose;
@@ -53,6 +53,8 @@ public class SigmaPigModel<T extends SigmaPigEntity> extends AnimHumanoidModel<T
 		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(28, 8).addBox(-5.0F, 0.0F, -4.0F, 10.0F, 16.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 6.0F, -8.0F, 1.5708F, 0.0F, 0.0F));
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 5.0F, -6.0F, 1.5708F, 0.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition nose = head.addOrReplaceChild("nose", CubeListBuilder.create(), PartPose.offset(0.0F, -4.0F, -1.0F));
 
@@ -79,27 +81,23 @@ public class SigmaPigModel<T extends SigmaPigEntity> extends AnimHumanoidModel<T
 	}
 
 	@Override
-	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.animateHeadLookTarget(f4, f5);
-		this.right_leg.xRot = Mth.cos(f * 0.6662F) * 1.4F * f2;
-		this.left_leg.xRot = Mth.cos(f * 0.6662F + (float)Math.PI) * 1.4F * f2;
-		this.right_arm.xRot = Mth.cos(f * 0.6662F + (float)Math.PI) * 1.4F * f2;
-		this.left_arm.xRot = Mth.cos(f * 0.6662F) * 1.4F * f2;
-		this.hat.copyFrom(this.head);
-		this.jacket.copyFrom(this.body);
-		this.left_sleeve.copyFrom(this.left_arm);
-		this.right_sleeve.copyFrom(this.right_arm);
-		this.left_pants.copyFrom(this.left_leg);
-		this.right_pants.copyFrom(this.right_leg);
+		this.animateHeadLookTarget(state);
+		this.right_leg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+		this.left_leg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+		this.right_arm.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+		this.left_arm.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+		copyPose(this.head, this.hat);
+		copyPose(this.body, this.jacket);
+		copyPose(this.left_arm, this.left_sleeve);
+		copyPose(this.right_arm, this.right_sleeve);
+		copyPose(this.left_leg, this.left_pants);
+		copyPose(this.right_leg, this.right_pants);
 	}
 
-		private void animateHeadLookTarget(float p_233517_, float p_233518_) {
-
-			this.head.xRot = p_233518_ * ((float)Math.PI / 180F) + (float)Math.PI / 2F;
-			this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
-
-		}
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F) + (float)Math.PI / 2F;
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
 	}
-
-
+}

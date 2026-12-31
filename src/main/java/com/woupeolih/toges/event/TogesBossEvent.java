@@ -13,7 +13,7 @@ public class TogesBossEvent extends ServerBossEvent {
 	private UUID id;
 
 	public TogesBossEvent(Mob mob, UUID uuid, BossBarColor bossBarColor, boolean bl) {
-		super(Objects.requireNonNull(mob.getDisplayName()), bossBarColor, BossBarOverlay.PROGRESS);
+		super(uuid, Objects.requireNonNull(mob.getDisplayName()), bossBarColor, BossBarOverlay.PROGRESS);
 		this.setVisible(true);
 		this.setId(uuid);
 		this.setDarkenScreen(bl);
@@ -21,7 +21,7 @@ public class TogesBossEvent extends ServerBossEvent {
 	}
 
 	public TogesBossEvent(Mob mob, UUID uuid, BossBarColor bossBarColor, BossBarOverlay bossBarOverlay, boolean bl) {
-		super(Objects.requireNonNull(mob.getDisplayName()), bossBarColor, bossBarOverlay);
+		super(uuid, Objects.requireNonNull(mob.getDisplayName()), bossBarColor, bossBarOverlay);
 		this.setVisible(true);
 		this.setId(uuid);
 		this.setDarkenScreen(bl);
@@ -29,7 +29,7 @@ public class TogesBossEvent extends ServerBossEvent {
 	}
 
 	public TogesBossEvent(Mob mob, Component component, UUID uuid, BossBarColor bossBarColor, boolean bl) {
-		super(component, bossBarColor, BossBarOverlay.PROGRESS);
+		super(uuid, component, bossBarColor, BossBarOverlay.PROGRESS);
 		this.setVisible(true);
 		this.setId(uuid);
 		this.setDarkenScreen(bl);
@@ -42,7 +42,7 @@ public class TogesBossEvent extends ServerBossEvent {
 	}
 
 	public TogesBossEvent(Component component, UUID uuid, BossBarColor bossBarColor, boolean bl, boolean bl2) {
-		super(component, bossBarColor, BossBarOverlay.PROGRESS);
+		super(uuid, component, bossBarColor, BossBarOverlay.PROGRESS);
 		this.setVisible(true);
 		this.setId(uuid);
 		this.setDarkenScreen(bl);
@@ -51,7 +51,7 @@ public class TogesBossEvent extends ServerBossEvent {
 	}
 
 	public TogesBossEvent(Component component, UUID uuid, BossBarColor bossBarColor, boolean bl, boolean bl2, boolean bl3) {
-		super(component, bossBarColor, BossBarOverlay.PROGRESS);
+		super(uuid, component, bossBarColor, BossBarOverlay.PROGRESS);
 		this.setVisible(bl3);
 		this.setId(uuid);
 		this.setDarkenScreen(bl);

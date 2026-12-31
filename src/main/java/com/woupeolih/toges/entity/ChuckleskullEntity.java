@@ -6,11 +6,12 @@ import com.woupeolih.toges.goal.HelpAlliesGoal;
 import com.woupeolih.toges.goal.TMeleeAttackGoal;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Difficulty;
@@ -23,20 +24,25 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class ChuckleskullEntity extends AbstractSkeleton {
 	public AnimationState startAnimationState = new AnimationState();
@@ -57,8 +63,9 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 		super.registerGoals();
 		this.targetSelector.addGoal(1, new HelpAlliesGoal(this, LivingEntity.class, false, false, livingEntity -> livingEntity instanceof LivingEntity));
 	}
-	public boolean isAlliedTo(Entity p_33314_) {
-		if (super.isAlliedTo(p_33314_)) {
+	@Override
+	protected boolean considersEntityAsAlly(Entity p_33314_) {
+		if (super.considersEntityAsAlly(p_33314_)) {
 			return true;
 		} else if (p_33314_ instanceof LivingEntity living&& (living instanceof ChuckleskullEntity || living instanceof RotspiteEntity || living instanceof TogeBaseEntity)) {
 			return this.getTeam() == null && p_33314_.getTeam() == null;
@@ -83,22 +90,23 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 		return SoundEvents.SKELETON_STEP;
 	}
 
-	protected AbstractArrow getArrow(ItemStack p_33846_, float p_33847_) {
-		AbstractArrow abstractarrow = super.getArrow(p_33846_, p_33847_);
+	protected AbstractArrow getArrow(ItemStack p_33846_, float p_33847_, @Nullable ItemStack weapon) {
+		AbstractArrow abstractarrow = super.getArrow(p_33846_, p_33847_, weapon);
 		if (abstractarrow instanceof Arrow arrow) {
 			arrow.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 10));
 		}
 		return abstractarrow;
 	}
 	@Override
-	protected void dropCustomDeathLoot(DamageSource damageSource, int n, boolean bl) {
-		Creeper creeper;
-		super.dropCustomDeathLoot(damageSource, n, bl);
-		Entity entity = damageSource.getEntity();
-		if (entity instanceof Creeper && (creeper = (Creeper)entity).canDropMobsSkull()) {
-			creeper.increaseDroppedSkulls();
-			this.spawnAtLocation(TogesItems.CHUCKLESKULL_SKULL.get());
+	public void dropFromLootTable(ServerLevel serverLevel, DamageSource damageSource, boolean playerKilled, ResourceKey<LootTable> lootTable, Consumer<ItemStack> itemStackConsumer) {
+		// TODO 26.4: Creeper#canDropMobsSkull/increaseDroppedSkulls were removed; vanilla 26.4.1 now drops charged-creeper
+		// heads in Creeper#killedEntity via BuiltInLootTables.CHARGED_CREEPER. Feed the mod's custom skull into that
+		// consumer so the creeper's single-head quota (its private droppedSkulls counter) is still respected.
+		if (BuiltInLootTables.CHARGED_CREEPER.equals(lootTable) && damageSource.getEntity() instanceof Creeper creeper && creeper.isPowered()) {
+			itemStackConsumer.accept(new ItemStack(TogesItems.CHUCKLESKULL_SKULL.get()));
+			return;
 		}
+		super.dropFromLootTable(serverLevel, damageSource, playerKilled, lootTable, itemStackConsumer);
 	}
 
 
@@ -157,23 +165,23 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 		}
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("AnimTick", this.getAnimTick());
-		compoundTag.putBoolean("Normal", this.isNormal());
+	public void addAdditionalSaveData(ValueOutput valueOutput) {
+		super.addAdditionalSaveData(valueOutput);
+		valueOutput.putInt("AnimTick", this.getAnimTick());
+		valueOutput.putBoolean("Normal", this.isNormal());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setAnimTick(compoundTag.getInt("AnimTick"));
-		this.setNormal(compoundTag.getBoolean("Normal"));
+	public void readAdditionalSaveData(ValueInput valueInput) {
+		super.readAdditionalSaveData(valueInput);
+		this.setAnimTick(valueInput.getIntOr("AnimTick", 0));
+		this.setNormal(valueInput.getBooleanOr("Normal", false));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(NORMAL, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(NORMAL, false);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -198,7 +206,7 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 	}
 	@Override
 	public void reassessWeaponGoal() {
-		if (this.level() == null || this.level().isClientSide) {
+		if (this.level() == null || this.level().isClientSide()) {
 			return;
 		}
 		if (this.meleeGoal == null) {
@@ -282,12 +290,12 @@ public class ChuckleskullEntity extends AbstractSkeleton {
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, EntitySpawnReason p_34299_, @Nullable SpawnGroupData p_34300_) {
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(20);
 			this.setAnimationState("start");
 		}
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_);
 		this.setCanPickUpLoot(true);
 		return p_34300_;
 	}

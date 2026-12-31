@@ -102,7 +102,7 @@ public class CasterAttackGoal extends RangedAttackGoal {
                 return;
             }
             float f = (float)Math.sqrt(d) / this.attackRadiusSqr;
-            float f2 = Mth.clamp(f, 0.1f, 1.0f);
+            float f2 = Math.clamp(f, 0.1f, 1.0f);
             ((RangedAttackMob)this.mob).performRangedAttack(livingEntity, f2);
             this.attackTime = this.attackIntervalMin;
         } else if (this.attackTime < 0) {

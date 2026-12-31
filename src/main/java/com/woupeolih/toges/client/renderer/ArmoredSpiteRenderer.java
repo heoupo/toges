@@ -1,32 +1,65 @@
 package com.woupeolih.toges.client.renderer;
 
 import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.client.model.TogesArmorModel;
 import com.woupeolih.toges.client.model.ArmoredSpiteModel;
+import com.woupeolih.toges.client.model.BabyArmoredSpiteModel;
+import com.woupeolih.toges.client.model.TogesHumanoidRenderState;
 import com.woupeolih.toges.entity.ArmoredSpiteEntity;
-import net.minecraft.client.model.HumanoidArmorModel;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import com.woupeolih.toges.client.layer.TogesHumanoidArmorLayer;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class ArmoredSpiteRenderer extends HumanoidMobRenderer<ArmoredSpiteEntity, ArmoredSpiteModel<ArmoredSpiteEntity>> {
-	private static final ResourceLocation ZOMBIE_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/armored_spite.png");
+/**
+ * 26.4.1: 武装烂恶意渲染器。幼体改用原生比例 {@link BabyArmoredSpiteModel}，通过
+ * {@code HumanoidMobRenderer -> AgeableMobRenderer} 的 adultModel/babyModel 参数交给父类，
+ * 由 {@code state.isBaby} 自动切换模型（贴图同步切到 {@code armored_spite_baby.png}）；
+ * 不再做任何 PoseStack/root/head 缩放。
+ */
+public class ArmoredSpiteRenderer extends HumanoidMobRenderer<ArmoredSpiteEntity, TogesHumanoidRenderState, ArmoredSpiteModel<TogesHumanoidRenderState>> {
+	private static final Identifier ZOMBIE_LOCATION = Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/armored_spite.png");
+	private static final Identifier ZOMBIE_BABY_LOCATION = Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/armored_spite_baby.png");
 
 	public ArmoredSpiteRenderer(EntityRendererProvider.Context context) {
-		super(context, new ArmoredSpiteModel<>(context.bakeLayer(ArmoredSpiteModel.LAYER_LOCATION)), 0.5F);
-		this.addLayer(new HumanoidArmorLayer(this, new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)), new HumanoidArmorModel(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+		super(context,
+				new ArmoredSpiteModel<>(context.bakeLayer(ArmoredSpiteModel.LAYER_LOCATION)),
+				new BabyArmoredSpiteModel<>(context.bakeLayer(BabyArmoredSpiteModel.LAYER_LOCATION)),
+				0.5F);
+		this.addLayer(new TogesHumanoidArmorLayer<>(
+				this,
+				ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), TogesArmorModel::new),
+				context.getEquipmentRenderer()));
 	}
 
-	public ResourceLocation getTextureLocation(ArmoredSpiteEntity p_113771_) {
-		return ZOMBIE_LOCATION;
+	@Override
+	public TogesHumanoidRenderState createRenderState() {
+		return new TogesHumanoidRenderState();
 	}
 
-	protected boolean isShaking(ArmoredSpiteEntity p_113773_) {
-		return super.isShaking(p_113773_) || p_113773_.isUnderWaterConverting();
+	@Override
+	public void extractRenderState(ArmoredSpiteEntity entity, TogesHumanoidRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isNormal = entity.isNormal();
+		state.isAggressive = entity.isAggressive();
+		state.isLeftHanded = entity.isLeftHanded();
+		state.togeName = ChatFormatting.stripFormatting(entity.getName().getString());
+		state.isUnderWaterConverting = entity.isUnderWaterConverting();
+		state.idle.copyFrom(entity.idleAnimationState);
+		state.start.copyFrom(entity.startAnimationState);
+		state.attack.copyFrom(entity.attackAnimationState);
+	}
+
+	@Override
+	protected boolean isShaking(TogesHumanoidRenderState state) {
+		return super.isShaking(state) || state.isUnderWaterConverting;
+	}
+
+	@Override
+	public Identifier getTextureLocation(TogesHumanoidRenderState state) {
+		return state.isBaby ? ZOMBIE_BABY_LOCATION : ZOMBIE_LOCATION;
 	}
 }

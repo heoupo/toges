@@ -5,17 +5,15 @@ package com.woupeolih.toges.client.model;// Made with Blockbench 5.2.2
 
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.LightningstoneEastWestSouthNorthDispenserGolemAnimation;
-import com.woupeolih.toges.entity.summoned.LightningstoneEastWestSouthNorthDispenserGolemEntity;
-import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class LightningstoneEastWestSouthNorthDispenserGolemModel<T extends LightningstoneEastWestSouthNorthDispenserGolemEntity> extends HierarchicalModel<T> {
+public class LightningstoneEastWestSouthNorthDispenserGolemModel<S extends TogesRenderState> extends TogesAnimatedModel<S> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "lightningstone_east_west_south_north_dispenser_golem"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "lightningstone_east_west_south_north_dispenser_golem"), "main");
 	private final ModelPart root;
 	private final ModelPart body;
 	private final ModelPart body_main;
@@ -45,7 +43,7 @@ public class LightningstoneEastWestSouthNorthDispenserGolemModel<T extends Light
 	private final ModelPart left_foot_finger3;
 
 	public LightningstoneEastWestSouthNorthDispenserGolemModel(ModelPart root) {
-		super();
+		super(root);
 		this.root = root;
 		this.body = root.getChild("body");
 		this.body_main = this.body.getChild("body_main");
@@ -135,23 +133,18 @@ public class LightningstoneEastWestSouthNorthDispenserGolemModel<T extends Light
 	}
 
 	@Override
-	public void setupAnim(LightningstoneEastWestSouthNorthDispenserGolemEntity t, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		if(!(t.minesAnimationState.isStarted()||t.startAnimationState.isStarted())) {
-			this.animate(t.idleAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.IDLE, ageInTicks);
+		if(!(state.mines.isStarted()||state.start.isStarted())) {
+			this.animate(state.idle, LightningstoneEastWestSouthNorthDispenserGolemAnimation.IDLE, state.ageInTicks);
 		}
-		this.animate(t.startAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.START, ageInTicks);
-		this.animate(t.minesAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.MINES, ageInTicks);
-		this.animate(t.combatAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.COMBAT, ageInTicks);
-		this.animate(t.rayAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.RAY, ageInTicks);
-		this.animate(t.dieAnimationState, LightningstoneEastWestSouthNorthDispenserGolemAnimation.DIE, ageInTicks);
-		if (t.getAttackTick() <= 0){
-			this.animateWalk(LightningstoneEastWestSouthNorthDispenserGolemAnimation.WALK, limbSwing, limbSwingAmount, 2.0f, 2.0f);
+		this.animate(state.start, LightningstoneEastWestSouthNorthDispenserGolemAnimation.START, state.ageInTicks);
+		this.animate(state.mines, LightningstoneEastWestSouthNorthDispenserGolemAnimation.MINES, state.ageInTicks);
+		this.animate(state.combat, LightningstoneEastWestSouthNorthDispenserGolemAnimation.COMBAT, state.ageInTicks);
+		this.animate(state.ray, LightningstoneEastWestSouthNorthDispenserGolemAnimation.RAY, state.ageInTicks);
+		this.animate(state.die, LightningstoneEastWestSouthNorthDispenserGolemAnimation.DIE, state.ageInTicks);
+		if (state.attackTick <= 0){
+			this.animateWalk(LightningstoneEastWestSouthNorthDispenserGolemAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }

@@ -3,14 +3,15 @@ package com.woupeolih.toges.entity.projectile;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.init.TogesEntityType;
 import com.woupeolih.toges.util.AttackFind;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -28,7 +29,7 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
     public int life = 0;
 
     public LightningstoneThunderBallEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-        super(TogesEntityType.LIGHTNINGSTONE_THUNDER_BALL.get(), livingEntity, d, d2, d3, level);
+        super(TogesEntityType.LIGHTNINGSTONE_THUNDER_BALL.get(), livingEntity, new Vec3(d, d2, d3), level);
         this.spellDamage = spellDamage;
     }
     @Override
@@ -54,9 +55,10 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
     @Override
     protected void onHitEntity(EntityHitResult entityHitResult) {
         super.onHitEntity(entityHitResult);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
+        ServerLevel serverLevel = (ServerLevel) this.level();
         Entity entity = entityHitResult.getEntity();
         if (entity instanceof LivingEntity livingEntity
                 && entity != this.getOwner()
@@ -67,8 +69,8 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
         if (entity instanceof LivingEntity livingEntity) {
             DamageSource damageSource = AttackFind.findDamageType(this, DamageTypes.LIGHTNING_BOLT, this, this.getOwner());
             DamageSource exdamageSource = AttackFind.findDamageType(this, DamageTypes.MAGIC, this, this.getOwner());
-            if(!livingEntity.hurt(damageSource, (float) this.spellDamage)){
-                livingEntity.hurt(exdamageSource, (float) this.spellDamage/2);
+            if(!livingEntity.hurtServer(serverLevel, damageSource, (float) this.spellDamage)){
+                livingEntity.hurtServer(serverLevel, exdamageSource, (float) this.spellDamage/2);
             };
             this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 3.0F, 1.0F);
         }
@@ -77,7 +79,7 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
     @Override
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.discard();
         }
     }
@@ -102,8 +104,8 @@ public class LightningstoneThunderBallEntity extends AbstractHurtingProjectile {
     public int beamLightIII() {
         return 0x63c3ff;
     }
-    public ResourceLocation TextureLocation() {
-        return new ResourceLocation(Toges.MODID,
+    public Identifier TextureLocation() {
+        return Identifier.fromNamespaceAndPath(Toges.MODID,
                 "textures/entity/projectiles/lightningstone_thunder_ball.png");
     }
     public List<TrailPoint> getTrailPoints() {

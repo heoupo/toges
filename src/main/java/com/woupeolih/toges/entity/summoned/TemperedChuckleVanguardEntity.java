@@ -6,7 +6,6 @@ import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.util.AttackFind;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,14 +19,16 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,7 +61,7 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 		return new TMeleeAttackGoal(this, 1.25, false, 1.25, 21);
 	}
 	@Override
-	public boolean doHurtTarget(Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity entity) {
 		if (this.getAttackTick() > 0) {
 			return false;
 		}
@@ -73,10 +74,11 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 	}
 	@Override
 	public void performRangedAttack(LivingEntity p_32141_, float p_32142_) {
-		ItemStack itemstack = this.getProjectile(this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem)));
-		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_);
-		if (this.getMainHandItem().getItem() instanceof BowItem) {
-			abstractarrow = ((BowItem)this.getMainHandItem().getItem()).customArrow(abstractarrow);
+		ItemStack weapon = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, (item) -> item instanceof BowItem));
+		ItemStack itemstack = this.getProjectile(weapon);
+		AbstractArrow abstractarrow = this.getArrow(itemstack, p_32142_, weapon);
+		if (this.getMainHandItem().getItem() instanceof BowItem bowItem) {
+			abstractarrow = bowItem.customArrow(abstractarrow, itemstack, weapon);
 		}
 
 		double d0 = p_32141_.getX() - this.getX();
@@ -174,35 +176,35 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 		return this.getEntityData().get(SHIELD);
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putBoolean("IsShield", this.isShield());
-		compoundTag.putInt("AttackTick", this.getAttackTick());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsShield", this.isShield());
+		output.putInt("AttackTick", this.getAttackTick());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		if (compoundTag.contains("IsShield")) {
-			this.setShield(compoundTag.getBoolean("IsShield"));
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		if (input.keySet().contains("IsShield")) {
+			this.setShield(input.getBooleanOr("IsShield", false));
 		}
-		this.setAttackTick(compoundTag.getInt("AttackTick"));
+		this.setAttackTick(input.getIntOr("AttackTick", 0));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(SHIELD, true);
-		this.getEntityData().define(ATTACK_TICK, 0);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(SHIELD, true);
+		builder.define(ATTACK_TICK, 0);
 	}
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
-		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
+		SpawnGroupData spawnGroupData2 = super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		this.setCanPickUpLoot(false);
-		if (mobSpawnType != MobSpawnType.CONVERSION) {
+		if (mobSpawnType != EntitySpawnReason.CONVERSION) {
 			this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
 			float weaponRandom = this.random.nextFloat();
 			this.setItemSlot(EquipmentSlot.MAINHAND, this.createSpawnWeapon(weaponRandom));
-			this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+			this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 		}
 		return spawnGroupData2;
 	}
@@ -214,9 +216,9 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource damagesource, float amount) {
-		if (isInvulnerableTo(damagesource)) {
-			return super.hurt(damagesource, amount);
+	public boolean hurtServer(ServerLevel level, DamageSource damagesource, float amount) {
+		if (this.isInvulnerableTo(level, damagesource)) {
+			return super.hurtServer(level, damagesource, amount);
 		}
 		if (amount > 0 && !damagesource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.isShield() && isDamageSourceBlockedShield(damagesource)) {
 			if (!this.level().isClientSide()) {
@@ -230,7 +232,7 @@ public class TemperedChuckleVanguardEntity extends TemperedChuckleskullEntity {
 			}
 			return false;
 		}
-		return super.hurt(damagesource, amount);
+		return super.hurtServer(level, damagesource, amount);
 	}
 	public boolean isDamageSourceBlockedShield(DamageSource p_21276_) {
 		Entity entity = p_21276_.getDirectEntity();

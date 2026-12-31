@@ -3,20 +3,19 @@ package com.woupeolih.toges.client.model;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.RotspiteAnimation;
 import com.woupeolih.toges.client.animation.TogeAnimation;
-import com.woupeolih.toges.entity.RotspiteEntity;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 
-public class RotspiteModel<T extends RotspiteEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "rotspite"), "main");
+/**
+ * 26.4.1: 泛型改为 {@link TogesHumanoidRenderState}；isBaby/isNormal/isAggressive/各动画状态从 state 读取，
+ * 骑乘判断改用 {@code state.isPassenger}（旧 HumanoidModel.riding 字段已不存在）。
+ */
+public class RotspiteModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "rotspite"), "main");
 
 	public RotspiteModel(ModelPart root) {
 		super(root);
@@ -36,6 +35,8 @@ public class RotspiteModel<T extends RotspiteEntity> extends AnimHumanoidModel<T
 		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 20.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head_main = head.addOrReplaceChild("head_main", CubeListBuilder.create().texOffs(4, 4).addBox(-4.0F, -4.0F, -2.0F, 8.0F, 8.0F, 4.0F, new CubeDeformation(0.05F)), PartPose.offset(0.0F, -4.0F, 0.0F));
 
@@ -54,36 +55,28 @@ public class RotspiteModel<T extends RotspiteEntity> extends AnimHumanoidModel<T
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+	@Override
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		if (t.isBaby()) {
-			if (!t.isNormal()) {
-				this.root.xScale = 2;
-				this.root.yScale = 2;
-				this.root.zScale = 2;
-				this.head.y -= 8;
-				this.head.xScale = 0.67f;
-				this.head.yScale = 0.67f;
-				this.head.zScale = 0.67f;
-			}
-		}
-		this.animateHeadLookTarget(f4, f5);
-		if (t.isAggressive()) {
-			this.animateWalk(RotspiteAnimation.RUN, f, f2, 1.0f, 2.0f);
+		// 26.4.1: 幼体不再在此手动放大 root/head —— 改由独立原生比例的 BabyRotspiteModel 承担，
+		// 渲染器经 AgeableMobRenderer 按 state.isBaby 自动切换（旧版 2x root + 2x PoseStack 折中已移除）。
+		this.animateHeadLookTarget(state);
+		if (state.isAggressive) {
+			this.animateWalk(RotspiteAnimation.RUN, state.walkAnimationPos, state.walkAnimationSpeed, 1.0f, 2.0f);
 		}
 		else {
-			this.animateWalk(RotspiteAnimation.WALK, f, f2, 2f, 2.0f);
+			this.animateWalk(RotspiteAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2f, 2.0f);
 		}
-		if (t.isNormal()) {
-			this.animate(t.idleAnimationState, RotspiteAnimation.NORMALBASE, f3);
+		if (state.isNormal) {
+			this.animate(state.idle, RotspiteAnimation.NORMALBASE, state.ageInTicks);
 		}
 		else {
-			this.animate(t.startAnimationState, RotspiteAnimation.START, f3);
+			this.animate(state.start, RotspiteAnimation.START, state.ageInTicks);
 		}
-		this.animate(t.idleAnimationState, TogeAnimation.IDLE, f3);
-		this.animate(t.attackAnimationState, RotspiteAnimation.ATTACK, f3);
+		this.animate(state.idle, TogeAnimation.IDLE, state.ageInTicks);
+		this.animate(state.attack, RotspiteAnimation.ATTACK, state.ageInTicks);
 		//骑乘
-		if (this.riding) {
+		if (state.isPassenger) {
 			this.rightLeg.xRot = -1.4137167F;
 			this.rightLeg.yRot = ((float)Math.PI / 10F);
 			this.rightLeg.zRot = 0.07853982F;
@@ -93,8 +86,8 @@ public class RotspiteModel<T extends RotspiteEntity> extends AnimHumanoidModel<T
 		}
 	}
 
-	private void animateHeadLookTarget(float p_233517_, float p_233518_) {
-		this.head.xRot = p_233518_ * ((float)Math.PI / 180F);
-		this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
 	}
 }

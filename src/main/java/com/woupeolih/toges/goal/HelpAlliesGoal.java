@@ -5,6 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -17,7 +18,8 @@ public class HelpAlliesGoal extends NearestAttackableTargetGoal<LivingEntity> {
     private double nearestDistance;
 
     public HelpAlliesGoal(Mob mob, Class<LivingEntity> targetClass, boolean checkSight, boolean onlyTargetIfCanSee, Predicate<LivingEntity> targetPredicate) {
-        super(mob, targetClass, 10, checkSight, onlyTargetIfCanSee, targetPredicate);
+        super(mob, targetClass, 10, checkSight, onlyTargetIfCanSee,
+                (TargetingConditions.Selector) (target, level) -> targetPredicate.test(target));
     }
 
     @Override
@@ -46,7 +48,7 @@ public class HelpAlliesGoal extends NearestAttackableTargetGoal<LivingEntity> {
 
             if (attacker == this.mob) continue;
             if (attacker.isAlliedTo(this.mob)) continue;
-            if (!this.mob.canAttack(attacker) || !this.mob.canAttackType(attacker.getType())) continue;
+            if (!this.mob.canAttack(attacker)) continue;
 
             if (this.mob instanceof OwnableEntity ownable) {
                 var owner = ownable.getOwner();

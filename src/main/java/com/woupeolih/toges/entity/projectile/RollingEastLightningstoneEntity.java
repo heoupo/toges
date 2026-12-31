@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -30,16 +31,18 @@ public class RollingEastLightningstoneEntity extends ThrowableProjectile {
     }
 
     public RollingEastLightningstoneEntity(double spellDamage, Level level, LivingEntity livingEntity) {
-        super(TogesEntityType.ROLLING_EAST_LIGHTNINGSTONE.get(), livingEntity, level);
+        super(TogesEntityType.ROLLING_EAST_LIGHTNINGSTONE.get(), livingEntity.getX(), livingEntity.getEyeY() - 0.1F, livingEntity.getZ(), level);
+        this.setOwner(livingEntity);
         this.spellDamage = spellDamage;
     }
 
     @Override
     protected void onHitEntity(EntityHitResult entityHitResult) {
         super.onHitEntity(entityHitResult);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
+        ServerLevel serverLevel = (ServerLevel) this.level();
         Entity entity = entityHitResult.getEntity();
         if (entity instanceof LivingEntity livingEntity
                 && entity != this.getOwner()
@@ -50,10 +53,10 @@ public class RollingEastLightningstoneEntity extends ThrowableProjectile {
         if (entity instanceof LivingEntity livingEntity&&entity!=this.getOwner()) {
             DamageSource damageSource = AttackFind.findDamageType(this, DamageTypes.LIGHTNING_BOLT, this, this.getOwner());
             DamageSource exdamageSource = AttackFind.findDamageType(this, DamageTypes.MAGIC, this, this.getOwner());
-            if(!livingEntity.hurt(damageSource, (float) this.spellDamage)){
-                livingEntity.hurt(exdamageSource, (float) this.spellDamage/2);
+            if(!livingEntity.hurtServer(serverLevel, damageSource, (float) this.spellDamage)){
+                livingEntity.hurtServer(serverLevel, exdamageSource, (float) this.spellDamage/2);
             };
-            this.playSound(SoundEvents.STONE_BREAK, 1.0f, 1.0f);
+            SoundEvents.STONE.breakSound().ifPresent(sound -> this.playSound(sound, 1.0f, 1.0f));
         }
     }
 
@@ -69,7 +72,7 @@ public class RollingEastLightningstoneEntity extends ThrowableProjectile {
     @Override
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.level().broadcastEntityEvent(this, (byte)3);
             BlockPos blockPos = this.getOnPos();
             if (hitResult instanceof BlockHitResult blockHit) {
@@ -104,9 +107,9 @@ public class RollingEastLightningstoneEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.getEntityData().define(ID_LOYALTY, (byte) 0);
-        this.getEntityData().define(ID_FOIL, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(ID_LOYALTY, (byte) 0);
+        builder.define(ID_FOIL, false);
     }
 
     @Override
@@ -115,12 +118,12 @@ public class RollingEastLightningstoneEntity extends ThrowableProjectile {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return this.isAlive();
     }
 
     @Override
-    protected float getGravity() {
-        return 0.03F;
+    protected double getDefaultGravity() {
+        return 0.03D;
     }
 }

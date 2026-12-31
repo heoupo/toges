@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "toges:entities/tempered_rotspite"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "toges:entities/tempered_armored_spite"
+}

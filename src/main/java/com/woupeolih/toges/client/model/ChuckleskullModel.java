@@ -3,26 +3,25 @@ package com.woupeolih.toges.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.ChuckleSkullAnimation;
-import com.woupeolih.toges.client.animation.RotspiteAnimation;
 import com.woupeolih.toges.client.animation.TogeAnimation;
-import com.woupeolih.toges.entity.ChuckleskullEntity;
-import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "chuckleskull"), "main");
+/**
+ * 26.4.1: 泛型改为 {@link TogesHumanoidRenderState}；去掉 prepareMobModel（26.4.1 无此钩子），
+ * setupAnim 全部从 state 读取（isNormal/isAggressive/isLeftHanded/useItemHand/主副手物品/各 AnimationState）。
+ */
+public class ChuckleskullModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "chuckleskull"), "main");
 	private final ModelPart head;
 	private final ModelPart head_main;
 	public ChuckleskullModel(ModelPart root) {
@@ -44,6 +43,8 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head_r1 = head.addOrReplaceChild("head_main", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -4.0F, 0.0F, 0.0F, 0.0F, 1.5708F));
 
@@ -68,56 +69,30 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 		return LayerDefinition.create(meshdefinition, 64, 32);
 	}
 
-	public void prepareMobModel(T p_103793_, float p_103794_, float p_103795_, float p_103796_) {
-		this.rightArmPose = ArmPose.EMPTY;
-		this.leftArmPose = ArmPose.EMPTY;
-		ItemStack itemstack = p_103793_.getItemInHand(InteractionHand.MAIN_HAND);
-		if (itemstack.is(Items.BOW) && p_103793_.isAggressive()) {
-			if (p_103793_.getMainArm() == HumanoidArm.RIGHT) {
-				this.rightArmPose = ArmPose.BOW_AND_ARROW;
-			} else {
-				this.leftArmPose = ArmPose.BOW_AND_ARROW;
-			}
-		}
-
-		super.prepareMobModel(p_103793_, p_103794_, p_103795_, p_103796_);
-		//骑乘
-		if (this.riding) {
-			this.rightLeg.xRot = -1.4137167F;
-			this.rightLeg.yRot = ((float)Math.PI / 10F);
-			this.rightLeg.zRot = 0.07853982F;
-			this.leftLeg.xRot = -1.4137167F;
-			this.leftLeg.yRot = (-(float)Math.PI / 10F);
-			this.leftLeg.zRot = -0.07853982F;
-		}
-	}
-
-	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+	@Override
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		ItemStack itemStack = t.getMainHandItem();
-		ItemStack itemStacks = t.getOffhandItem();
+		ItemStack itemStack = state.getMainHandItemStack();
+		ItemStack itemStacks = state.getOffhandItemStack();
 		ModelPart mainHand;
-		ModelPart offHand;
-		if (!(t.isLeftHanded())) {
+		if (!state.isLeftHanded) {
 			mainHand = rightArm;
-			offHand = leftArm;
 		} else {
 			mainHand = leftArm;
-			offHand = rightArm;
 		}
-		this.animateHeadLookTarget(t, f4, f5);
-		this.animateWalk(ChuckleSkullAnimation.WALKNORMAL, f, f2, 2.0f, 2.0f);
-		this.animate(t.idleAnimationState, TogeAnimation.IDLE, f3);
-		if (t.isNormal()) {
-			this.animate(t.idleAnimationState, ChuckleSkullAnimation.NORMALBASE, f3);
+		this.animateHeadLookTarget(state);
+		this.animateWalk(ChuckleSkullAnimation.WALKNORMAL, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
+		this.animate(state.idle, TogeAnimation.IDLE, state.ageInTicks);
+		if (state.isNormal) {
+			this.animate(state.idle, ChuckleSkullAnimation.NORMALBASE, state.ageInTicks);
 		}
 		else {
-			this.animate(t.startAnimationState, ChuckleSkullAnimation.START, f3);
+			this.animate(state.start, ChuckleSkullAnimation.START, state.ageInTicks);
 		}
-		if (t.isAggressive()) {
-			ItemStack handItem = t.getMainHandItem();
-			if ((t.getMainHandItem().isEmpty()) && !t.getOffhandItem().isEmpty()) {
-				handItem = t.getOffhandItem();
+		if (state.isAggressive) {
+			ItemStack handItem = state.getMainHandItemStack();
+			if ((state.getMainHandItemStack().isEmpty()) && !state.getOffhandItemStack().isEmpty()) {
+				handItem = state.getOffhandItemStack();
 			}
 			if (itemStack.getItem() instanceof BowItem) {
 				if (mainHand == rightArm) {
@@ -130,7 +105,7 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 				this.rightArm.xRot = -1.5707964f + this.head.xRot;
 				this.leftArm.xRot = -1.5707964f + this.head.xRot;
 			}
-			else if (itemStacks.getItem() instanceof BowItem && handItem != t.getMainHandItem() && t.getUsedItemHand() == InteractionHand.OFF_HAND) {
+			else if (itemStacks.getItem() instanceof BowItem && handItem != state.getMainHandItemStack() && state.useItemHand == InteractionHand.OFF_HAND) {
 				if (mainHand == leftArm) {
 					this.rightArm.yRot = -0.1f + this.head.yRot;
 					this.leftArm.yRot = 0.1f + this.head.yRot + 0.4f;
@@ -143,7 +118,7 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 			}
 		}
 		//骑乘
-		if (this.riding) {
+		if (state.isPassenger) {
 			this.rightLeg.xRot = -1.4137167F;
 			this.rightLeg.yRot = ((float)Math.PI / 10F);
 			this.rightLeg.zRot = 0.07853982F;
@@ -153,16 +128,17 @@ public class ChuckleskullModel<T extends ChuckleskullEntity> extends AnimHumanoi
 		}
 	}
 
-	private void animateHeadLookTarget(T t, float p_233517_, float p_233518_) {
-		this.head.xRot = p_233518_ * ((float) Math.PI / 180F);
-		this.head.yRot = p_233517_ * ((float) Math.PI / 180F);
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float) Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float) Math.PI / 180F);
 	}
 
-	public void translateToHand(HumanoidArm p_103778_, PoseStack p_103779_) {
-		float f = p_103778_ == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-		ModelPart modelpart = this.getArm(p_103778_);
+	@Override
+	public void translateToHand(HumanoidRenderState state, HumanoidArm humanoidArm, PoseStack poseStack) {
+		float f = humanoidArm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+		ModelPart modelpart = this.getArm(humanoidArm);
 		modelpart.x += f;
-		modelpart.translateAndRotate(p_103779_);
+		modelpart.translateAndRotate(poseStack);
 		modelpart.x -= f;
 	}
 }

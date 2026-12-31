@@ -1,17 +1,17 @@
 package com.woupeolih.toges.init;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.Toges;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.NewRegistryEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.lang.reflect.Field;
 
 @SuppressWarnings("WeakerAccess")
-@Mod.EventBusSubscriber(modid = Toges.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = Toges.MODID)
 public class TogesSoundEvents {
     public static final SoundEvent TOGE_START = createSoundEvent("toge_start");
     public static final SoundEvent TOGE_ATTACK = createSoundEvent("toge_attack");
@@ -38,26 +38,27 @@ public class TogesSoundEvents {
 
 
     private static SoundEvent createSoundEvent(final String soundName) {
-        final ResourceLocation soundID = new ResourceLocation(Toges.MODID, soundName);
+        final Identifier soundID = Identifier.fromNamespaceAndPath(Toges.MODID, soundName);
         return SoundEvent.createVariableRangeEvent(soundID);
     }
 
     @SubscribeEvent
-    public static void registerSoundEvents(final NewRegistryEvent event) {
-        try {
-            for (Field f : TogesSoundEvents.class.getFields()) {
-                Object obj = f.get(null);
-                if (obj instanceof SoundEvent) {
-                    ForgeRegistries.SOUND_EVENTS.register(((SoundEvent) obj).getLocation(), (SoundEvent) obj);
-                } else if (obj instanceof SoundEvent[]) {
-                    for (SoundEvent soundEvent : (SoundEvent[]) obj) {
-                        ForgeRegistries.SOUND_EVENTS.register(soundEvent.getLocation(), soundEvent);
+    public static void registerSoundEvents(final RegisterEvent event) {
+        event.register(Registries.SOUND_EVENT, helper -> {
+            try {
+                for (Field f : TogesSoundEvents.class.getFields()) {
+                    Object obj = f.get(null);
+                    if (obj instanceof SoundEvent) {
+                        helper.register(((SoundEvent) obj).location(), (SoundEvent) obj);
+                    } else if (obj instanceof SoundEvent[]) {
+                        for (SoundEvent soundEvent : (SoundEvent[]) obj) {
+                            helper.register(soundEvent.location(), soundEvent);
+                        }
                     }
                 }
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
             }
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
+        });
     }
 }
-

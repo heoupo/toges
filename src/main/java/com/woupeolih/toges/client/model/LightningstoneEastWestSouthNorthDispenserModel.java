@@ -5,17 +5,15 @@ package com.woupeolih.toges.client.model;// Made with Blockbench 5.2.2
 
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.LightningstoneEastWestSouthNorthDispenserAnimation;
-import com.woupeolih.toges.entity.summoned.LightningstoneEastWestSouthNorthDispenserEntity;
-import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class LightningstoneEastWestSouthNorthDispenserModel<T extends LightningstoneEastWestSouthNorthDispenserEntity> extends HierarchicalModel<T> {
+public class LightningstoneEastWestSouthNorthDispenserModel<S extends TogesRenderState> extends TogesAnimatedModel<S> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "lightningstone_east_west_south_north_dispenser"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "lightningstone_east_west_south_north_dispenser"), "main");
 	private final ModelPart root;
 	private final ModelPart pedestal;
 	private final ModelPart block;
@@ -25,7 +23,7 @@ public class LightningstoneEastWestSouthNorthDispenserModel<T extends Lightnings
 	private final ModelPart part_four;
 
 	public LightningstoneEastWestSouthNorthDispenserModel(ModelPart root) {
-		super();
+		super(root);
 		this.root = root;
 		this.pedestal = root.getChild("pedestal");
 		this.block = root.getChild("block");
@@ -55,13 +53,8 @@ public class LightningstoneEastWestSouthNorthDispenserModel<T extends Lightnings
 	}
 
 	@Override
-	public void setupAnim(LightningstoneEastWestSouthNorthDispenserEntity t, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.animate(t.startAnimationState, LightningstoneEastWestSouthNorthDispenserAnimation.START, ageInTicks);
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
+		this.animate(state.start, LightningstoneEastWestSouthNorthDispenserAnimation.START, state.ageInTicks);
 	}
 }

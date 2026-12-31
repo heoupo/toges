@@ -6,14 +6,20 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.CowRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
-public class AlphaCowModel<T extends Entity> extends QuadrupedModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "alpha_cow"), "main");
+/**
+ * 26.4.1: {@code AlphaCowModel<T extends Entity> extends QuadrupedModel<T>} →
+ * {@code AlphaCowModel<S extends CowRenderState> extends QuadrupedModel<S>}。
+ * QuadrupedModel 旧版 7 参构造（含 legSize/offset）已删除，本模型的 createBodyLayer 自带完整几何，
+ * 改为 {@code super(root)}；setupAnim 保持原来只驱动四条腿的行为（不调用 super 的头部朝向）。
+ */
+public class AlphaCowModel<S extends CowRenderState> extends QuadrupedModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "alpha_cow"), "main");
 	public AlphaCowModel(ModelPart p_170515_) {
-		super(p_170515_, false, 10.0F, 4.0F, 2.0F, 2.0F, 24);
+		super(p_170515_);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -42,11 +48,12 @@ public class AlphaCowModel<T extends Entity> extends QuadrupedModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	public void setupAnim(T p_103509_, float p_103510_, float p_103511_, float p_103512_, float p_103513_, float p_103514_) {
-		this.rightHindLeg.xRot = Mth.cos(p_103510_ * 0.6662F) * 1.4F * p_103511_;
-		this.leftHindLeg.xRot = Mth.cos(p_103510_ * 0.6662F + (float)Math.PI) * 1.4F * p_103511_;
-		this.rightFrontLeg.xRot = Mth.cos(p_103510_ * 0.6662F + (float)Math.PI) * 1.4F * p_103511_;
-		this.leftFrontLeg.xRot = Mth.cos(p_103510_ * 0.6662F) * 1.4F * p_103511_;
+	@Override
+	public void setupAnim(S state) {
+		this.rightHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+		this.leftHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+		this.rightFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
+		this.leftFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
 	}
 
 	public ModelPart getHead() {

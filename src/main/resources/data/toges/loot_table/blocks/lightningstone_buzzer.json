@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "toges:lightningstone_buzzer"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "toges:blocks/lightningstone_buzzer"
+}

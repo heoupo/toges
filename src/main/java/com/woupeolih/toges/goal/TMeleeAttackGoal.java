@@ -1,9 +1,11 @@
 package com.woupeolih.toges.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.item.component.SwingAnimation;
 
 public class TMeleeAttackGoal extends MeleeAttackGoal {
     // 实际攻击距离格
@@ -38,7 +40,7 @@ public class TMeleeAttackGoal extends MeleeAttackGoal {
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
+    protected void checkAndPerformAttack(LivingEntity target) {
         if (this.AttackCooldown > 0) {
             --this.AttackCooldown;
         }
@@ -46,19 +48,16 @@ public class TMeleeAttackGoal extends MeleeAttackGoal {
         if (this.AttackCooldown <= 0
                 && this.mob.getBoundingBox().inflate(this.attackReach).intersects(target.getBoundingBox())) {
             this.resetAttackCooldown();
-            this.mob.swing(InteractionHand.MAIN_HAND);
-            this.mob.doHurtTarget(target);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
+            if (this.mob.level() instanceof ServerLevel serverLevel) {
+                this.mob.doHurtTarget(serverLevel, target);
+            }
         }
     }
 
     @Override
     protected void resetAttackCooldown() {
         this.AttackCooldown = this.adjustedTickDelay(this.attackIntervalTicks);
-    }
-
-    @Override
-    protected double getAttackReachSqr(LivingEntity target) {
-        return this.attackReach * this.attackReach;
     }
 
     @Override

@@ -3,17 +3,16 @@ package com.woupeolih.toges.world.biome;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.*;
-import net.minecraft.world.level.levelgen.NoiseRouterData;
-import net.minecraftforge.common.util.Lazy;
+import net.neoforged.neoforge.common.util.Lazy;
 
 import javax.annotation.Nullable;
+import java.util.function.BiConsumer;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -25,12 +24,11 @@ public class TogesBiomeSource extends BiomeSource {
             Climate.ParameterList.codec(ENTRY_CODEC).fieldOf("biomes");
 
     private static final MapCodec<Holder<MultiNoiseBiomeSourceParameterList>> PRESET_CODEC =
-            MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("preset");
+            MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("preset").withLifecycle(Lifecycle.stable());
 
-    public static final Codec<TogesBiomeSource> CODEC =
+    public static final MapCodec<TogesBiomeSource> CODEC =
             Codec.mapEither(DIRECT_CODEC, PRESET_CODEC)
-                    .xmap(TogesBiomeSource::new, source -> source.parameters)
-                    .codec();
+                    .xmap(TogesBiomeSource::new, source -> source.parameters);
 
     private final Either<Climate.ParameterList<Holder<Biome>>, Holder<MultiNoiseBiomeSourceParameterList>> parameters;
 
@@ -78,7 +76,7 @@ public class TogesBiomeSource extends BiomeSource {
     }
 
     @Override
-    protected Codec<? extends BiomeSource> codec() {
+    protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
     }
 
@@ -88,6 +86,10 @@ public class TogesBiomeSource extends BiomeSource {
     }
 
     @Override
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+        return (quartX, quartY, quartZ) -> this.getNoiseBiome(quartX, quartY, quartZ, sampler);
+    }
+
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
         if (x == lastX && z == lastZ) {
             return scaledParameterList.get().findValue(cachedTargetPoint);
@@ -126,7 +128,7 @@ public class TogesBiomeSource extends BiomeSource {
     }
     private float mildScale(float value, float scale) {
         float scaled = value * scale;
-        return Mth.clamp(scaled, -1.0f, 1.0f);
+        return Math.clamp(scaled, -1.0f, 1.0f);
     }
 
     private Climate.ParameterList<Holder<Biome>> createScaledParameterList(
@@ -167,6 +169,6 @@ public class TogesBiomeSource extends BiomeSource {
     }
 
     @Override
-    public void addDebugInfo(List<String> info, BlockPos pos, Climate.Sampler sampler) {
+    public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
     }
 }

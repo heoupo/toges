@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -36,10 +38,8 @@ public class LightningstoneBuzzerBlock extends Block {
         builder.add(POWERED);
     }
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos,
-                                 Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack stack = player.getItemInHand(hand);
-
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() && stack.is(TogesItems.LIGHTNINGSTONE.get())) {
             AABB checkArea = AABB.ofSize(Vec3.atCenterOf(pos), 127, 127, 127);
             boolean hasNearbyBeast = !level.getEntitiesOfClass(
@@ -47,43 +47,41 @@ public class LightningstoneBuzzerBlock extends Block {
             if (hasNearbyBeast) {
                 level.playSound(null, pos, TogesSoundEvents.LIGHTNINGSTONE_BUZZER_BUZZ,
                         SoundSource.BLOCKS, 1.0F, 1.0F);
-                player.displayClientMessage(
+                player.sendOverlayMessage(
                         Component.translatable("message.toges.lightningstone_east_beast_summon_lose")
-                                .withStyle(ChatFormatting.RED),
-                        true);
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                                .withStyle(ChatFormatting.RED));
+                return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
             }
 
             LightningstoneEastBeastEntity beast =
-                    TogesEntityType.LIGHTNINGSTONE_EAST_BEAST.get().create(level);
+                    TogesEntityType.LIGHTNINGSTONE_EAST_BEAST.get().create(level, EntitySpawnReason.MOB_SUMMONED);
             if (beast != null) {
                 level.playSound(null, pos, TogesSoundEvents.LIGHTNINGSTONE_BUZZER_BUZZ,
                         SoundSource.BLOCKS, 2.0F, 1.0F);
                 if (player.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(TogesParticleTypes.LIGHTNINGSTONE_SUMMON.get(), beast.getX(), beast.getY(), beast.getZ(), 0, 0, 0, 0, 0);
                 }
-                player.displayClientMessage(
+                player.sendOverlayMessage(
                         Component.translatable("message.toges.lightningstone_east_beast_summon")
-                                .withStyle(ChatFormatting.DARK_AQUA),
-                        true);
+                                .withStyle(ChatFormatting.DARK_AQUA));
                 beast.setSleeping(true);
                 beast.setToSleepCooldown(0);
-                beast.moveTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
-                        level.random.nextFloat() * 360F, 0F);
+                beast.snapTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+                        level.getRandom().nextFloat() * 360F, 0F);
                 level.addFreshEntity(beast);
 
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
         }
 
         return InteractionResult.PASS;
     }
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos,
-                                Block block, BlockPos fromPos, boolean isMoving) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos,
+                                   Block block, Orientation orientation, boolean isMoving) {
         if (level.isClientSide()) {
             return;
         }

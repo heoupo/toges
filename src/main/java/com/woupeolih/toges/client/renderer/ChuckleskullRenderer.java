@@ -1,37 +1,51 @@
 package com.woupeolih.toges.client.renderer;
 
 import com.woupeolih.toges.Toges;
+import com.woupeolih.toges.client.model.TogesArmorModel;
 import com.woupeolih.toges.client.model.ChuckleskullModel;
+import com.woupeolih.toges.client.model.TogesHumanoidRenderState;
 import com.woupeolih.toges.entity.ChuckleskullEntity;
-import net.minecraft.client.model.HumanoidArmorModel;
-import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import com.woupeolih.toges.client.layer.TogesHumanoidArmorLayer;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class ChuckleskullRenderer extends HumanoidMobRenderer<ChuckleskullEntity, ChuckleskullModel<ChuckleskullEntity>> {
-	private static final ResourceLocation SKELETON_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/chuckleskull.png");
+public class ChuckleskullRenderer extends HumanoidMobRenderer<ChuckleskullEntity, TogesHumanoidRenderState, ChuckleskullModel<TogesHumanoidRenderState>> {
+	private static final Identifier SKELETON_LOCATION = Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/chuckleskull.png");
 
-	public ChuckleskullRenderer(EntityRendererProvider.Context p_174380_) {
-		this(p_174380_, ChuckleskullModel.LAYER_LOCATION, ModelLayers.PLAYER_INNER_ARMOR, ModelLayers.PLAYER_OUTER_ARMOR);
+	public ChuckleskullRenderer(EntityRendererProvider.Context context) {
+		super(context, new ChuckleskullModel<>(context.bakeLayer(ChuckleskullModel.LAYER_LOCATION)), 0.5F);
+		this.addLayer(new TogesHumanoidArmorLayer<>(
+				this,
+				ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), TogesArmorModel::new),
+				context.getEquipmentRenderer()));
 	}
 
-	public ChuckleskullRenderer(EntityRendererProvider.Context p_174382_, ModelLayerLocation p_174383_, ModelLayerLocation p_174384_, ModelLayerLocation p_174385_) {
-		super(p_174382_, new ChuckleskullModel<>(p_174382_.bakeLayer(p_174383_)), 0.5F);
-		this.addLayer(new HumanoidArmorLayer<>(this, new HumanoidArmorModel(p_174382_.bakeLayer(p_174384_)), new HumanoidArmorModel(p_174382_.bakeLayer(p_174385_)), p_174382_.getModelManager()));
+	@Override
+	public TogesHumanoidRenderState createRenderState() {
+		return new TogesHumanoidRenderState();
 	}
 
-	public ResourceLocation getTextureLocation(ChuckleskullEntity abstractSkeleton) {
+	@Override
+	public void extractRenderState(ChuckleskullEntity entity, TogesHumanoidRenderState state, float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		state.isNormal = entity.isNormal();
+		state.isAggressive = entity.isAggressive();
+		state.isLeftHanded = entity.isLeftHanded();
+		state.togeName = ChatFormatting.stripFormatting(entity.getName().getString());
+		state.idle.copyFrom(entity.idleAnimationState);
+		state.start.copyFrom(entity.startAnimationState);
+		state.attack.copyFrom(entity.attackAnimationState);
+		state.idleBowLeft.copyFrom(entity.idleBowLeftAnimationState);
+		state.idleBowRight.copyFrom(entity.idleBowRightAnimationState);
+	}
+
+	@Override
+	public Identifier getTextureLocation(TogesHumanoidRenderState state) {
 		return SKELETON_LOCATION;
-	}
-
-	protected boolean isShaking(ChuckleskullEntity abstractSkeleton) {
-		return abstractSkeleton.isShaking();
 	}
 }

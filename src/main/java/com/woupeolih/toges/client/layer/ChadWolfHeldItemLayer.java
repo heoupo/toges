@@ -3,55 +3,60 @@ package com.woupeolih.toges.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.woupeolih.toges.client.model.ChadWolfModel;
-import com.woupeolih.toges.entity.ChadWolfEntity;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.woupeolih.toges.client.model.TogesWolfRenderState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class ChadWolfHeldItemLayer extends RenderLayer<ChadWolfEntity, ChadWolfModel<ChadWolfEntity>> {
-    private final ItemInHandRenderer itemInHandRenderer;
-
-    public ChadWolfHeldItemLayer(RenderLayerParent<ChadWolfEntity, ChadWolfModel<ChadWolfEntity>> p_234838_, ItemInHandRenderer itemInHandRenderer) {
+/**
+ * ChadWolf 嘴叼物品层。
+ * <p>
+ * 26.4.1: 图层拿不到实体、也不能实时调用 {@code ItemInHandRenderer.renderItem}。
+ * 渲染器在 extractRenderState 里把 {@code state.mainArm/mainHandItemStack/offHandItemStack} 填好
+ * （见 {@link TogesWolfRenderState}），这里在 submit 时用 {@code Minecraft#getItemModelResolver()}
+ * 现场解析 {@code ItemStackRenderState} 再提交，支点仍是 {@code translateToHead}（旧的
+ * {@code mulPose(Axis.ZP.rotationDegrees(90))} → {@code rotateDegrees(Axis.ZP, 90)}）。
+ */
+public class ChadWolfHeldItemLayer<S extends TogesWolfRenderState, M extends ChadWolfModel<S>> extends RenderLayer<S, M> {
+    public ChadWolfHeldItemLayer(RenderLayerParent<S, M> p_234838_) {
         super(p_234838_);
-        this.itemInHandRenderer = itemInHandRenderer;
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int n, ChadWolfEntity t, float f, float f2, float f3, float f4, float f5, float f6) {
-        ItemStack itemStack;
-        boolean bl = t.getMainArm() == HumanoidArm.RIGHT;
-        ItemStack itemStack2 = bl ? t.getOffhandItem() : t.getMainHandItem();
-        ItemStack itemStack3 = itemStack = bl ? t.getMainHandItem() : t.getOffhandItem();
-        if (itemStack2.isEmpty() && itemStack.isEmpty()) {
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, S state, float yRot, float xRot) {
+        boolean bl = state.mainArm == HumanoidArm.RIGHT;
+        ItemStack offHand = bl ? state.offHandItemStack : state.mainHandItemStack;
+        ItemStack mainHand = bl ? state.mainHandItemStack : state.offHandItemStack;
+        if (offHand.isEmpty() && mainHand.isEmpty()) {
             return;
         }
-        if (t.isBaby()) {
+        if (state.isBaby) {
             return;
         }
         poseStack.pushPose();
-        this.renderArmWithItem((LivingEntity)t, itemStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, poseStack, multiBufferSource, n);
-        this.renderArmWithItem((LivingEntity)t, itemStack2, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, HumanoidArm.LEFT, poseStack, multiBufferSource, n);
+        this.renderArmWithItem(state, mainHand, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, poseStack, submitNodeCollector, lightCoords);
+        this.renderArmWithItem(state, offHand, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, HumanoidArm.LEFT, poseStack, submitNodeCollector, lightCoords);
         poseStack.popPose();
     }
 
-    protected void renderArmWithItem(LivingEntity livingEntity, ItemStack itemStack, ItemDisplayContext itemDisplayContext, HumanoidArm humanoidArm, PoseStack poseStack, MultiBufferSource multiBufferSource, int n) {
+    protected void renderArmWithItem(S state, ItemStack itemStack, ItemDisplayContext itemDisplayContext, HumanoidArm humanoidArm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords) {
         if (itemStack.isEmpty()) {
             return;
         }
         poseStack.pushPose();
         this.getParentModel().translateToHead(poseStack);
-        boolean bl = humanoidArm == HumanoidArm.LEFT;
-        poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
+        poseStack.rotateDegrees(Axis.ZP, 90.0f);
         poseStack.translate(0.12, 0.05, -0.225f);
-        this.itemInHandRenderer.renderItem(livingEntity, itemStack, itemDisplayContext, bl, poseStack, multiBufferSource, n);
+        ItemStackRenderState itemState = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(itemState, itemStack, itemDisplayContext, null, null, 0);
+        itemState.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         poseStack.popPose();
     }
 }

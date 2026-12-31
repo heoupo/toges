@@ -2,6 +2,7 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.*;
+import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
 import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.entity.summoned.TemperedRotspiteEntity;
 import com.woupeolih.toges.event.BossBarEvent;
@@ -13,7 +14,6 @@ import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.Main;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -34,15 +34,20 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -61,14 +66,13 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_COOLDOWN = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_TICK = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SPECIAL_ATTACK_USE = SynchedEntityData.defineId(TogeEntity.class, EntityDataSerializers.INT);
-	public final Predicate<LivingEntity> PREY_SELECTOR = (living) -> {
-		EntityType<?> entitytype = living.getType();
+	public final TargetingConditions.Selector PREY_SELECTOR = (living, level) -> {
 		return !AttackFind.hasMasterServantRelation(this, living);
 	};
 
 	@Override
-	public boolean isAlliedTo(Entity other) {
-		if (super.isAlliedTo(other)) {
+	protected boolean considersEntityAsAlly(Entity other) {
+		if (super.considersEntityAsAlly(other)) {
 			return true;
 		}
 
@@ -95,10 +99,10 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 
 	public TogeEntity(EntityType<? extends TogeEntity> entityType, Level level) {
 		super(entityType, level);
-		setMaxUpStep(1.1f);
+		this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.1);
 		xpReward = 300;
-		this.armorDropChances[EquipmentSlot.HEAD.getIndex()] = 0.25f;
-		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25f;
+		this.setDropChance(EquipmentSlot.HEAD, 0.25f);
+		this.setDropChance(EquipmentSlot.MAINHAND, 0.25f);
 		this.setCanPickUpLoot(true);
 		if (TogesConfig.BossBaseAttributeCanUseConfig) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TogesConfig.TOGEMaxHealth);
@@ -109,7 +113,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 			this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(TogesConfig.TOGEAttackKnockback);
 			this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(TogesConfig.TOGEKnockbackResistance);
 		}
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			BossBarEvent.BOSSES.add(this);
 		}
 	}
@@ -133,8 +137,8 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 			protected void checkAndPerformAttack(LivingEntity p_25557_, double p_25558_) {
 				if (this.mob.isWithinMeleeAttackRange(p_25557_) && TogeEntity.this.getAttackTick() <= 0) {
 					this.resetAttackCooldown();
-					this.mob.swing(InteractionHand.MAIN_HAND);
-					this.mob.doHurtTarget(p_25557_);
+					this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
+					this.mob.doHurtTarget(getServerLevel(this.mob), p_25557_);
 				}
 			}
 		});
@@ -220,21 +224,13 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		this.entityData.set(ANIM_STATE, id);
 	}
 	public int getAnimationState(String animation) {
-		if (Objects.equals(animation, "start")){
-			return 1;
-		}
-		else if (Objects.equals(animation, "attack1")){
-			return 2;
-		}
-		else if (Objects.equals(animation, "attack2")){
-			return 3;
-		}
-		else if (Objects.equals(animation, "dead")){
-			return 4;
-		}
-		else {
-			return 0;
-		}
+        return switch (animation) {
+            case "start" -> 1;
+            case "attack1" -> 2;
+            case "attack2" -> 3;
+            case "dead" -> 4;
+            case null, default -> 0;
+        };
 	}
 	public List<AnimationState> getAllAnimations(){
 		List<AnimationState> list = new ArrayList<>();
@@ -266,38 +262,39 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
     }
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("AnimTick", this.getAnimTick());
-		compoundTag.putInt("AttackWalkAnim", this.getAttackWalkAnim());
-		compoundTag.putInt("AttackTick", this.getAttackTick());
-		compoundTag.putInt("SpecialAttackCooldown", this.getSpecialAttackCooldown());
-		compoundTag.putInt("SpecialAttackTick", this.getSpecialAttackTick());
-		compoundTag.putInt("SpecialAttackUse", this.getSpecialAttackUse());
-		this.addPersistentAngerSaveData(compoundTag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("AnimTick", this.getAnimTick());
+		output.putInt("AttackWalkAnim", this.getAttackWalkAnim());
+		output.putInt("AttackTick", this.getAttackTick());
+		output.putInt("SpecialAttackCooldown", this.getSpecialAttackCooldown());
+		output.putInt("SpecialAttackTick", this.getSpecialAttackTick());
+		output.putInt("SpecialAttackUse", this.getSpecialAttackUse());
+		this.addPersistentAngerSaveData(output);
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setAnimTick(compoundTag.getInt("AnimTick"));
-		this.setAttackTick(compoundTag.getInt("AttackTick"));
-		this.setAttackWalkAnim(compoundTag.getInt("AttackWalkAnim"));
-		this.setSpecialAttackCooldown(compoundTag.getInt("SpecialAttackCooldown"));
-		this.setSpecialAttackTick(compoundTag.getInt("SpecialAttackTick"));
-		this.setSpecialAttackUse(compoundTag.getInt("SpecialAttackUse"));
-		this.setHealthTrue(compoundTag.getFloat("Health"));
-		this.readPersistentAngerSaveData(this.level(), compoundTag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setAnimTick(input.getIntOr("AnimTick", 0));
+		this.setAttackTick(input.getIntOr("AttackTick", 0));
+		this.setAttackWalkAnim(input.getIntOr("AttackWalkAnim", 0));
+		this.setSpecialAttackCooldown(input.getIntOr("SpecialAttackCooldown", 0));
+		this.setSpecialAttackTick(input.getIntOr("SpecialAttackTick", 0));
+		this.setSpecialAttackUse(input.getIntOr("SpecialAttackUse", 0));
+		this.setHealthTrue(input.getFloatOr("Health", 0.0F));
+		this.readPersistentAngerSaveData(this.level(), input);
 	}
 
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
+		this.speakBreedingEasterEgg();
 		this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		this.level().explode(ageableMob, ageableMob.getX(), ageableMob.getY(), ageableMob.getZ(), (float) 4, Level.ExplosionInteraction.NONE);
 		return null;
 	}
 	@Override
-	public boolean isBaby() {
+	public boolean canBeABaby() {
 		return false;
 	}
 	@Override
@@ -306,16 +303,16 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(ATTACK_WALK_ANIM, 0);
-		this.getEntityData().define(ATTACK_TICK, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_COOLDOWN, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_TICK, 0);
-		this.getEntityData().define(SPECIAL_ATTACK_USE, 0);
-		this.getEntityData().define(IS_TOGE_GLOW, true);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(ATTACK_WALK_ANIM, 0);
+		builder.define(ATTACK_TICK, 0);
+		builder.define(SPECIAL_ATTACK_COOLDOWN, 0);
+		builder.define(SPECIAL_ATTACK_TICK, 0);
+		builder.define(SPECIAL_ATTACK_USE, 0);
+		builder.define(IS_TOGE_GLOW, true);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -363,7 +360,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.updatePersistentAnger((ServerLevel) this.level(), true);
 		}
 		//
@@ -418,9 +415,15 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 					double z = this.getZ();
 					AABB area = new AABB(x - 64, y - 64, z - 64, x + 64, y + 64, z + 64);
 					List<ServerPlayer> nearbyPlayers = level().getEntitiesOfClass(ServerPlayer.class, area);
-					for (Player player : nearbyPlayers) {
-						player.sendSystemMessage(Component.translatable("talk.toges.toge_" + (talk + 1), this.getName()).withStyle(ChatFormatting.DARK_PURPLE));
-						player.displayClientMessage(Component.translatable("talk.toges.toge_" + (talk + 1), this.getName()).withStyle(ChatFormatting.DARK_PURPLE), true);
+					String speechKey = "talk.toges.toge_" + (talk + 1);
+					if (this.getTarget() instanceof LightningstoneEastBeastEntity eastBeast && eastBeast.isAlive()
+							&& this.getRandom().nextFloat() < 0.20F) {
+						speechKey = "talk.toges.easter_egg_east_beast";
+					}
+					Component speech = Component.translatable(speechKey, this.getName()).withStyle(ChatFormatting.DARK_PURPLE);
+					for (ServerPlayer player : nearbyPlayers) {
+						player.sendSystemMessage(speech);
+						player.sendOverlayMessage(speech);
 					}
 					this.talkTick = 120;
 					this.talk ++;
@@ -430,7 +433,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity entity) {
 		if (this.startTick > 0) {
 			return false;
 		}
@@ -453,10 +456,10 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 	}
 	//玩家增伤机制
 	@Override
-	public boolean hurt(DamageSource damagesource, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource damagesource, float amount) {
 		Entity attackBy = damagesource.getEntity();
-		if (isInvulnerableTo(damagesource)) {
-			return super.hurt(damagesource, amount);
+		if (this.isInvulnerableTo(level, damagesource)) {
+			return super.hurtServer(level, damagesource, amount);
 		}
 		if (this.hurtAboutTick > 0 && !(attackBy instanceof Player)) {
 			return false;
@@ -464,10 +467,10 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		if (attackBy instanceof Player){
 			amount *= (float) TogesConfig.TOGEAttackByPlayerMultiplier;
 			amount = Math.max((float) TogesConfig.TOGEAttackByPlayerMinDamage, amount);
-			this.invulnerableTime = 0;
+			this.damageCooldownTime = 0;
 		}
 		this.hurtAboutTick = 10;
-		return togeHurt(damagesource, amount);
+		return togeHurt(level, damagesource, amount);
 	}
 
 	public boolean trueHurt() {
@@ -527,10 +530,10 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 
 				//记录原主手物品的附魔
 				ItemStack originalWeapon = this.getMainHandItem().copy();
-				Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(originalWeapon);
+				ItemEnchantments enchantments = EnchantmentHelper.getEnchantmentsForCrafting(originalWeapon);
 
-				TogeNecromancerEntity togeEntity = this.convertTo(TogesEntityType.TOGE_NECROMANCER.get(), true);
-				ForgeEventFactory.onLivingConvert(this, togeEntity);
+				TogeNecromancerEntity togeEntity = this.convertTo(TogesEntityType.TOGE_NECROMANCER.get(),
+						ConversionParams.single(this, true, true), converted -> EventHooks.onLivingConvert(this, converted));
 
 				if (this.level() instanceof ServerLevel serverLevel) {
 					if (togeEntity != null) {
@@ -541,14 +544,14 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 						}
 						// 强制主手转换为法杖，并继承原武器的附魔
 						ItemStack staff = TogesItems.TOGE_STAVES.get().getDefaultInstance();
-						EnchantmentHelper.setEnchantments(enchantments, staff);
+						EnchantmentHelper.setEnchantments(staff, enchantments);
 						togeEntity.setItemSlot(EquipmentSlot.MAINHAND, staff);
 					}
 				}
 			}
 			else {
-				SigmaPigEntity togeEntity = this.convertTo(TogesEntityType.SIGMA_PIG.get(), true);
-				ForgeEventFactory.onLivingConvert(this, togeEntity);
+				SigmaPigEntity togeEntity = this.convertTo(TogesEntityType.SIGMA_PIG.get(),
+						ConversionParams.single(this, true, true), converted -> EventHooks.onLivingConvert(this, converted));
                 if (togeEntity != null) {
                     togeEntity.setTogeGlow(true);
                 }
@@ -558,7 +561,7 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
 		RandomSource randomSource = serverLevelAccessor.getRandom();
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(40);
@@ -567,11 +570,11 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 		if (!this.isSilent()) {
 			this.playSound(TogesSoundEvents.TOGE_START, 5.0f, 1.0F);
 		}
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
-		if (mobSpawnType != MobSpawnType.CONVERSION) {
+		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
+		if (mobSpawnType != EntitySpawnReason.CONVERSION) {
 			if (newSpawn == 0) {
 				this.populateDefaultEquipmentSlots(randomSource, difficultyInstance);
-				this.populateDefaultEquipmentEnchantments(randomSource, difficultyInstance);
+				this.populateDefaultEquipmentEnchantments(serverLevelAccessor, randomSource, difficultyInstance);
 				this.setItemSlot(EquipmentSlot.MAINHAND, Items.STONE_SWORD.getDefaultInstance());
 				newSpawn = 1;
 			}
@@ -581,31 +584,32 @@ public class TogeEntity extends TogeBaseEntity implements NeutralMob {
 
 
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-	private int remainingPersistentAngerTime;
-	private UUID persistentAngerTarget;
+	private long persistentAngerEndTime = -1L;
+	private EntityReference<LivingEntity> persistentAngerTarget;
 
 	@Override
 	public void startPersistentAngerTimer() {
-		this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
+		this.setTimeToRemainAngry(PERSISTENT_ANGER_TIME.sample(this.random));
 	}
 
 	@Override
-	public void setRemainingPersistentAngerTime(int n) {
-		this.remainingPersistentAngerTime = n;
+	public long getPersistentAngerEndTime() {
+		return this.persistentAngerEndTime;
 	}
 
 	@Override
-	public int getRemainingPersistentAngerTime() {
-		return this.remainingPersistentAngerTime;
+	public void setPersistentAngerEndTime(long endTime) {
+		this.persistentAngerEndTime = endTime;
 	}
 
 	@Override
-	public void setPersistentAngerTarget(UUID uUID) {
+	public void setPersistentAngerTarget(@Nullable EntityReference<LivingEntity> uUID) {
 		this.persistentAngerTarget = uUID;
 	}
 
 	@Override
-	public UUID getPersistentAngerTarget() {
+	@Nullable
+	public EntityReference<LivingEntity> getPersistentAngerTarget() {
 		return this.persistentAngerTarget;
 	}
 }

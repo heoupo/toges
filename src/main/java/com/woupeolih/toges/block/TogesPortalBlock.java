@@ -11,26 +11,30 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.neoforged.api.distmarker.Dist;
 
-import java.util.Objects;
 import java.util.Optional;
 
 public class TogesPortalBlock extends NetherPortalBlock {
 
+    public TogesPortalBlock(BlockBehaviour.Properties properties) {
+        super(properties);
+    }
+
     public TogesPortalBlock() {
-        super(Properties.of().noCollission().randomTicks().pushReaction(PushReaction.BLOCK).strength(-1.0F).sound(SoundType.GLASS).lightLevel(s -> 15).noLootTable());
+        this(BlockBehaviour.Properties.of().noCollision().randomTicks().pushReaction(PushReaction.IMMOVEABLE).strength(-1.0F).sound(BlockSoundSets.GLASS).lightLevel(s -> 15).noLootTable());
     }
 
     @Override
@@ -40,18 +44,18 @@ public class TogesPortalBlock extends NetherPortalBlock {
 
 
     @Override
-    public void randomTick(BlockState blockState, ServerLevel level, BlockPos pos, RandomSource randomSource) {
+    protected void randomTick(BlockState blockState, ServerLevel level, BlockPos pos, RandomSource randomSource) {
         level.scheduleTick(pos, this, 1);
     }
 
     @Override
-    public void tick(BlockState blockState, ServerLevel level, BlockPos pos, RandomSource randomSource) {
+    protected void tick(BlockState blockState, ServerLevel level, BlockPos pos, RandomSource randomSource) {
         super.tick(blockState, level, pos, randomSource);
         level.scheduleTick(pos, this, 1);
     }
 
     @Override
-    public void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
+    protected void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
         super.onPlace(blockstate, world, pos, oldState, moving);
         world.scheduleTick(pos, this, 1);
     }
@@ -66,14 +70,13 @@ public class TogesPortalBlock extends NetherPortalBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    protected BlockState updateShape(BlockState blockState, LevelReader level, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
         Direction.Axis axis = direction.getAxis();
         Direction.Axis axis1 = blockState.getValue(AXIS);
         boolean flag = axis1 != axis && axis.isHorizontal();
-        return !flag && !blockState1.is(this) && !(new TogesPortalShape(levelAccessor, blockPos, axis1)).isComplete() ? Blocks.AIR.defaultBlockState() : super.updateShape(blockState, direction, blockState1, levelAccessor, blockPos, blockPos1);
+        return !flag && !neighbourState.is(this) && !(new TogesPortalShape(level, blockPos, axis1)).isComplete() ? Blocks.AIR.defaultBlockState() : super.updateShape(blockState, level, ticks, blockPos, direction, neighbourPos, neighbourState, random);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
         if (random.nextInt(110) == 1) {
@@ -81,30 +84,27 @@ public class TogesPortalBlock extends NetherPortalBlock {
         }
     }
 
+    // 26.4.1: 传送改为 Portal/PortalProcessor 管线（NetherPortalBlock#entityInside 会调用 setAsInsidePortal）。
+    // 保持旧 Toges 传送门“进入即传送”的手感（不等待 80 tick），由 Entity#handlePortal 负责冷却、乘客、音效与票据。
     @Override
-    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-        if (entity.canChangeDimensions() && !entity.level().isClientSide()) {
-            if (entity.isOnPortalCooldown()) {
-                entity.setPortalCooldown();
-            }
-            else if (entity.level().dimension() == Level.OVERWORLD) {
-                entity.setPortalCooldown();
-                teleportToDimension0(entity, pos, TogesDimensions.TOGES);
-            }
-            else if (entity.level().dimension() == TogesDimensions.TOGES) {
-                entity.setPortalCooldown();
-                teleportToDimension1(entity, pos, Level.OVERWORLD);
-            }
+    public int getPortalTransitionTime(ServerLevel level, Entity entity) {
+        return 0;
+    }
+
+    @Override
+    public TeleportTransition getPortalDestination(ServerLevel currentLevel, Entity entity, BlockPos portalEntryPos) {
+        ResourceKey<Level> destinationKey;
+        if (currentLevel.dimension() == Level.OVERWORLD) {
+            destinationKey = TogesDimensions.TOGES;
+        } else if (currentLevel.dimension() == TogesDimensions.TOGES) {
+            destinationKey = Level.OVERWORLD;
+        } else {
+            return null;
         }
-    }
-
-    private void teleportToDimension0(Entity entity, BlockPos pos, ResourceKey<Level> destinationType) {
-        entity.changeDimension(Objects.requireNonNull(Objects.requireNonNull(entity.getServer()).getLevel(destinationType)),
-                new TogesWorldTeleporter(entity.getServer().getLevel(destinationType), pos));
-    }
-
-    private void teleportToDimension1(Entity entity, BlockPos pos, ResourceKey<Level> destinationType) {
-        entity.changeDimension(Objects.requireNonNull(Objects.requireNonNull(entity.getServer()).getLevel(destinationType)),
-                new TogesWorldTeleporter(entity.getServer().getLevel(destinationType), pos));
+        ServerLevel destinationLevel = currentLevel.getServer().getLevel(destinationKey);
+        if (destinationLevel == null) {
+            return null;
+        }
+        return TogesWorldTeleporter.getPortalDestination(destinationLevel, entity, portalEntryPos);
     }
 }

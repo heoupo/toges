@@ -1,0 +1,21 @@
+def rewrite = { repos ->
+    repos.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+            def u = repo.url.toString()
+            if (u.contains('maven.neoforged.net')) {
+                def nu = u.replace('https://maven.neoforged.net', 'https://neoforged.forgecdn.net')
+                repo.url = new URI(nu)
+                println "[forgecdn] rewrote ${u} -> ${nu}"
+            }
+        }
+    }
+}
+settingsEvaluated { s ->
+    rewrite(s.pluginManagement.repositories)
+    rewrite(s.dependencyResolutionManagement.repositories)
+}
+allprojects { p ->
+    rewrite(p.buildscript.repositories)
+    rewrite(p.repositories)
+    p.afterEvaluate { rewrite(p.repositories) }
+}

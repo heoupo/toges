@@ -1,26 +1,25 @@
 package com.woupeolih.toges.client.particle;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
+import net.minecraft.util.RandomSource;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class SoundShockwaveParticle extends TextureSheetParticle {
+public class SoundShockwaveParticle extends SingleQuadParticle {
 	private final SpriteSet sprites;
 	private float baseScale;
 	private float distortionProgress;
 
 	protected SoundShockwaveParticle(ClientLevel level, double x, double y, double z,
                                      SpriteSet sprites) {
-		super(level, x, y, z);
+		super(level, x, y, z, sprites.first());
 		this.sprites = sprites;
 		this.setSpriteFromAge(sprites);
 
@@ -31,6 +30,8 @@ public class SoundShockwaveParticle extends TextureSheetParticle {
 		this.baseScale = 2.5f;
 		this.lifetime = 25;
 		this.hasPhysics = false;
+		// 1.21.1 旧代码的 UV 映射与 26.4.1 QuadParticleRenderState 的默认映射在 U 方向相反。
+		this.uvFlip = UvFlip.HORIZONTAL;
 	}
 
 	@Override
@@ -47,50 +48,21 @@ public class SoundShockwaveParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+	public SingleQuadParticle.Layer getLayer() {
+		// 旧 ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT：粒子图集 + 普通 alpha 混合。
+		return SingleQuadParticle.Layer.TRANSLUCENT;
 	}
 
+	/**
+	 * 26.4.1: 旧 render() 用的是 {@code new Quaternionf(camera.rotation())}，即标准朝向相机的公告板。
+	 * 这正好是 SingleQuadParticle 的默认 extract（FacingCameraMode.LOOKAT_XYZ），这里只保留
+	 * 旧 render() 里按 partialTick 重算 alpha 的逻辑。
+	 */
 	@Override
-	public void render(VertexConsumer vertexConsumer, Camera camera, float partialTicks) {
-		this.alpha = 1.0f - Mth.clamp(
-				((float)this.age + partialTicks) / (float)this.lifetime, 0.0f, 1.0f);
-
-		// 粒子相对相机的世界坐标
-		Vec3 camPos = camera.getPosition();
-		float px = (float)(Mth.lerp(partialTicks, this.xo, this.x) - camPos.x());
-		float py = (float)(Mth.lerp(partialTicks, this.yo, this.y) - camPos.y());
-		float pz = (float)(Mth.lerp(partialTicks, this.zo, this.z) - camPos.z());
-
-		Quaternionf quaternion = new Quaternionf(camera.rotation());
-
-		Vector3f[] corners = new Vector3f[]{
-				new Vector3f(-1.0f, -1.0f, 0.0f),
-				new Vector3f(-1.0f,  1.0f, 0.0f),
-				new Vector3f( 1.0f,  1.0f, 0.0f),
-				new Vector3f( 1.0f, -1.0f, 0.0f)
-		};
-		float size = this.getQuadSize(partialTicks);
-		for (int i = 0; i < 4; i++) {
-			corners[i].rotate(quaternion);
-			corners[i].mul(size);
-			corners[i].add(px, py, pz);
-		}
-
-		int light = this.getLightColor(partialTicks);
-		this.makeCornerVertex(vertexConsumer, corners[0], this.getU1(), this.getV1(), light);
-		this.makeCornerVertex(vertexConsumer, corners[1], this.getU1(), this.getV0(), light);
-		this.makeCornerVertex(vertexConsumer, corners[2], this.getU0(), this.getV0(), light);
-		this.makeCornerVertex(vertexConsumer, corners[3], this.getU0(), this.getV1(), light);
-	}
-
-	private void makeCornerVertex(VertexConsumer vertexConsumer, Vector3f vector3f,
-								  float u, float v, int light) {
-		vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z())
-				.uv(u, v)
-				.color(this.rCol, this.gCol, this.bCol, this.alpha)
-				.uv2(light)
-				.endVertex();
+	public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTick) {
+		this.alpha = 1.0f - Math.clamp(
+				((float)this.age + partialTick) / (float)this.lifetime, 0.0f, 1.0f);
+		super.extract(particleTypeRenderState, camera, partialTick);
 	}
 
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -103,7 +75,8 @@ public class SoundShockwaveParticle extends TextureSheetParticle {
 		@Override
 		public Particle createParticle(SimpleParticleType type, ClientLevel level,
 									   double x, double y, double z,
-									   double xd, double yd, double zd) {
+									   double xd, double yd, double zd,
+									   RandomSource random) {
 			return new SoundShockwaveParticle(level, x, y, z, this.sprites);
 		}
 	}

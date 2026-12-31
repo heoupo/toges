@@ -5,6 +5,7 @@
 
 package com.woupeolih.toges.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +19,7 @@ public class BaseMobEffect extends MobEffect {
         return this.getOrCreateDescriptionId();
     }
 
-    public void applyEffectTick(LivingEntity livingEntity, int n) {
-        super.applyEffectTick(livingEntity, n);
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int n) {
+        return super.applyEffectTick(serverLevel, livingEntity, n);
     }
 }

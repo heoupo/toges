@@ -32,7 +32,7 @@ public class TTameMobSitWhenOrderedToGoal extends Goal {
             return false;
         } else if (!(((OwnableEntity)this.mob).getOwner() instanceof Player)) {
             return false;
-        } else if (((Mob)this.mob).isInWaterOrBubble()) {
+        } else if (((Mob)this.mob).isInWater()) {
             return false;
         } else {
             if (!((Mob)this.mob).onGround()) {

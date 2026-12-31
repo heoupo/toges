@@ -28,6 +28,8 @@
   "item.toges.lightningstone_east_beast_modified_head": "雷石东野兽改装首级",
   "item.toges.music_disc_lightningstone_east_beast": "音乐唱片",
   "item.toges.music_disc_lightningstone_east_beast.desc": "空 - 草东没有派对",
+  "jukebox_song.toges.toge_music": "wait wait wait wait what the hell",
+  "jukebox_song.toges.lightningstone_east_beast_music": "空 - 草东没有派对",
   "block.toges.toge_head": "无敌宇宙领主的头",
 
   "entity.toges.toge": "领主",
@@ -87,6 +89,8 @@
   "talk.toges.toge_12": "<%1$s> 第四面墙的拥有者传奇法术的塑造者",
   "talk.toges.toge_13": "<%1$s> 您可以根据上述内容继续生成，还需要补充什么吗",
   "talk.toges.toge_14": "<%1$s> 本回答不是由AI生成，内容不仅供参考，无需仔细甄别",
+  "talk.toges.easter_egg_east_beast": "<%1$s> 我的小看门狗，你从你那温馨的小窝出来，是想要主人的爱抚了吗？",
+  "talk.toges.easter_egg_breeding": "<%1$s> 膜拜吧，这就是吾化身结合的成果！",
   "boss.toges.desc_1": "超级无敌至尊宇宙领主",
   "boss.toges.desc_2": "天堂山究极の无敌世尊大帝",
   "boss.toges.desc_3": "无底深渊恶魔无尽霸主名号持有者",

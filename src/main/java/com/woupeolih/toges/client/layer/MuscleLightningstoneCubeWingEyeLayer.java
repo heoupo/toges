@@ -1,36 +1,37 @@
 package com.woupeolih.toges.client.layer;
+
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.model.MuscleLightningstoneCubeWingModel;
-import com.woupeolih.toges.entity.summoned.MuscleLightningstoneCubeWingEntity;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.woupeolih.toges.client.model.TogesHumanoidRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class MuscleLightningstoneCubeWingEyeLayer<T extends MuscleLightningstoneCubeWingEntity, M extends MuscleLightningstoneCubeWingModel<T>> extends RenderLayer<T, M> {
-    private static final RenderType LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/muscle_lightningstone_cube_wing/muscle_lightningstone_cube_wing_glow.png"));
-    private static final RenderType REDSTONE_LIGHT_EYE = RenderType.eyes(new ResourceLocation(Toges.MODID,"textures/entity/muscle_lightningstone_cube_wing/muscle_redstone_cube_wing_glow.png"));
-    public MuscleLightningstoneCubeWingEyeLayer(RenderLayerParent<T, M> p_117507_) {
+/**
+ * 26.4.1: 眼睛发光层改为提交式；红石贴图切换读取 {@code state.togeName}。
+ */
+public class MuscleLightningstoneCubeWingEyeLayer<S extends TogesHumanoidRenderState, M extends MuscleLightningstoneCubeWingModel<S>> extends RenderLayer<S, M> {
+    private static final RenderType LIGHT_EYE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(Toges.MODID,"textures/entity/muscle_lightningstone_cube_wing/muscle_lightningstone_cube_wing_glow.png"));
+    private static final RenderType REDSTONE_LIGHT_EYE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(Toges.MODID,"textures/entity/muscle_lightningstone_cube_wing/muscle_redstone_cube_wing_glow.png"));
+    public MuscleLightningstoneCubeWingEyeLayer(RenderLayerParent<S, M> p_117507_) {
         super(p_117507_);
     }
-    public void render(@NotNull PoseStack p_116983_, MultiBufferSource p_116984_, int p_116985_, T t, float p_116987_, float p_116988_, float p_116989_, float p_116990_, float p_116991_, float p_116992_) {
-        VertexConsumer $$10 = p_116984_.getBuffer(this.renderType(t));
-        this.getParentModel().renderToBuffer(p_116983_, $$10, 15728640, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+    @Override
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, S state, float yRot, float xRot) {
+        submitNodeCollector.order(1).submitModel(this.getParentModel(), state, poseStack, this.renderType(state), 15728640, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
     }
 
-    public RenderType renderType(MuscleLightningstoneCubeWingEntity entity) {
-        String string = ChatFormatting.stripFormatting(entity.getName().getString());
+    public RenderType renderType(S state) {
+        String string = state.togeName;
         if ("筋肉红石怪联队".equals(string) || "Muscle Redstone Cube Wing".equals(string)) {
             return REDSTONE_LIGHT_EYE;
         }
-    return LIGHT_EYE;}
+        return LIGHT_EYE;
+    }
 }

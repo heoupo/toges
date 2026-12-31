@@ -7,11 +7,6 @@ import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
-/**
- * Made with Blockbench 5.0.7
- * Exported for Minecraft version 1.19 or later with Mojang mappings
- * @author Author
- */
 public class WoupeolihAnimation {
 	public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(3.5F)
 		.addAnimation("nose", new AnimationChannel(AnimationChannel.Targets.ROTATION, 

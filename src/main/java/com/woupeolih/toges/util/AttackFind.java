@@ -1,7 +1,10 @@
 package com.woupeolih.toges.util;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -16,24 +19,30 @@ import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.component.Weapon;
+
+import java.util.Objects;
 
 public class AttackFind {
     //伤害类型
     public static DamageSource findDamageType(Entity entity, ResourceKey<DamageType> damageTypeResourceKey) {
-        return new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageTypeResourceKey));
+        return new DamageSource(entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(damageTypeResourceKey));
     }
     public static DamageSource findDamageType(Entity entity, ResourceKey<DamageType> damageTypeResourceKey, Entity entity1, Entity entity2) {
-        return new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageTypeResourceKey), entity1, entity2);
+        return new DamageSource(entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(damageTypeResourceKey), entity1, entity2);
     }
     public static DamageSource findDamageType(Entity entity, ResourceKey<DamageType> damageTypeResourceKey, Entity entity1) {
-        return new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageTypeResourceKey), entity1);
+        return new DamageSource(entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(damageTypeResourceKey), entity1);
     }
     //非常规攻击触发效果
     public static void attackBegin(LivingEntity attacker, Entity hurt) {
-        int i = EnchantmentHelper.getFireAspect(attacker);
+        int i = getEnchantmentLevel(attacker, Enchantments.FIRE_ASPECT);
         if (i > 0) {
-            hurt.setSecondsOnFire(i * 4);
+            hurt.igniteForSeconds(i * 4);
         }
     }
     //攻击
@@ -49,9 +58,14 @@ public class AttackFind {
         if (attacker.getAttribute(Attributes.ATTACK_KNOCKBACK) != null) {
             f1 = (float)attacker.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
         }
+        DamageSource damageSource = attacker instanceof Player player
+                ? attacker.damageSources().playerAttack(player)
+                : attacker.damageSources().mobAttack(attacker);
         if (hurt instanceof LivingEntity livingEntity) {
-            f += EnchantmentHelper.getDamageBonus(attacker.getMainHandItem(),livingEntity.getMobType());
-            f1 += (float)EnchantmentHelper.getKnockbackBonus(attacker);
+            if (attacker.level() instanceof ServerLevel serverLevel) {
+                f = EnchantmentHelper.modifyDamage(serverLevel, attacker.getMainHandItem(), livingEntity, damageSource, f);
+                f1 = EnchantmentHelper.modifyKnockback(serverLevel, attacker.getMainHandItem(), livingEntity, damageSource, f1);
+            }
         }
         if (useCustomNumber) {
             f = customNumber;
@@ -59,45 +73,46 @@ public class AttackFind {
         if (f <= 0) {
             return false;
         }
-        boolean bl;
-        if (attacker instanceof Player player) {
-            if (useCustomNumber) {
-                bl = hurt.hurt(attacker.damageSources().playerAttack(player), f);
-            }
-            else {
-                bl = hurt.hurt(attacker.damageSources().playerAttack(player), f * damageBase);
-            }
-        }
-        else {
-            if (useCustomNumber) {
-                bl = hurt.hurt(attacker.damageSources().mobAttack(attacker), f);
-            }
-            else {
-                bl = hurt.hurt(attacker.damageSources().mobAttack(attacker), f * damageBase);
-            }
-        }
+        float actualDamage = useCustomNumber ? f : f * damageBase;
+        boolean bl = hurt.level() instanceof ServerLevel hurtLevel && hurt.hurtServer(hurtLevel, damageSource, actualDamage);
         if (bl) {
             if (f1 > 0.0F && hurt instanceof LivingEntity livingEntity) {
-                livingEntity.knockback((f1 * knockbackBase), Mth.sin(attacker.getYRot() * ((float)Math.PI / 180F)), (-Mth.cos(attacker.getYRot() * ((float)Math.PI / 180F))));
+                livingEntity.knockback((f1 * knockbackBase), Mth.sin(attacker.getYRot() * ((float)Math.PI / 180F)), (-Mth.cos(attacker.getYRot() * ((float)Math.PI / 180F))), damageSource, actualDamage);
                 attacker.setDeltaMovement(attacker.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
             }
             if (hurt instanceof Player player) {
                 maybeDisableShield(player, attacker.getMainHandItem(), player.isUsingItem() ? player.getUseItem() : ItemStack.EMPTY, attacker);
             }
-            attacker.doEnchantDamageEffects(attacker, hurt);
+            if (attacker.level() instanceof ServerLevel serverLevel) {
+                EnchantmentHelper.doPostAttackEffects(serverLevel, hurt, damageSource);
+            }
             attacker.setLastHurtMob(hurt);
         }
         return bl;
     }
     //破盾
     public  static void maybeDisableShield(Player player, ItemStack itemStack, ItemStack itemStack2, LivingEntity attacker) {
-        if (!itemStack.isEmpty() && !itemStack2.isEmpty() && itemStack.getItem().canDisableShield(itemStack2,itemStack2,player,attacker) && itemStack2.getItem() instanceof ShieldItem) {
-            float f = 0.25F + (float)EnchantmentHelper.getBlockEfficiency(attacker) * 0.05F;
-            if (attacker.getRandom().nextFloat() < f) {
-                player.getCooldowns().addCooldown(itemStack2.getItem(), 100);
-                attacker.level().broadcastEntityEvent(player, (byte)30);
+        // TODO 26.4: ItemStack#canDisableShield 已移除；以武器 DataComponents.WEAPON 的 disableBlockingForSeconds 作为等价“可破盾”判定。
+        Weapon weapon = itemStack.get(DataComponents.WEAPON);
+        boolean canDisableShield = weapon != null && weapon.disableBlockingForSeconds() > 0.0F;
+        if (!itemStack.isEmpty() && !itemStack2.isEmpty() && canDisableShield && itemStack2.getItem() instanceof ShieldItem) {
+            float f = 0.25F + (float)getEnchantmentLevel(attacker, Enchantments.EFFICIENCY) * 0.05F;
+            if (attacker.getRandom().nextFloat() < f && attacker.level() instanceof ServerLevel serverLevel) {
+                // 旧版为 addCooldown(shield,100)+广播事件30(SHIELD_BREAK)；26.4.1 用官方 BlocksAttacks#disable
+                // 完成 100 tick 冷却、停止格挡与破盾音效（原概率/效率加成/时长保持不变）。
+                BlocksAttacks blocksAttacks = itemStack2.get(DataComponents.BLOCKS_ATTACKS);
+                if (blocksAttacks != null) {
+                    blocksAttacks.disable(serverLevel, player, 5.0F, itemStack2);
+                } else {
+                    player.getCooldowns().addCooldown(itemStack2, 100);
+                    player.stopUsingItem();
+                }
             }
         }
+    }
+    private static int getEnchantmentLevel(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
+        Holder<Enchantment> holder = entity.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment);
+        return EnchantmentHelper.getEnchantmentLevel(holder, entity);
     }
     //判断主仆
     public static LivingEntity getOwnerTrue(Entity entity) {
@@ -163,7 +178,8 @@ public class AttackFind {
         if (attacker.isAlliedTo(victim))
             return true;
         //无法攻击-对方非目标
-        if (victim instanceof LivingEntity livingEntity && !attacker.canAttack(livingEntity) || !attacker.canAttackType(victim.getType()))
+        // TODO 26.4: canAttackType 已移除（类型免疫改由 canAttack(LivingEntity) 覆写承担）。
+        if (victim instanceof LivingEntity livingEntity && !attacker.canAttack(livingEntity))
             return true;
         //盔甲架
         return victim instanceof ArmorStand armorStand && armorStand.isMarker();
@@ -194,7 +210,8 @@ public class AttackFind {
         if (ownable.getOwner() == null) {
             return false;
         }
-        if (!(mob.canAttackType(livingEntity.getType()) && mob.canAttack(livingEntity))) {
+        // TODO 26.4: canAttackType 已移除，canAttack(LivingEntity) 是剩余官方判定。
+        if (!mob.canAttack(livingEntity)) {
             return false;
         }
         if (ownable.getOwner() == livingEntity) {
@@ -210,13 +227,18 @@ public class AttackFind {
         if (livingEntity instanceof Player player && livingEntity2 instanceof Player player2 && !(player2.canHarmPlayer(player))) {
             return false;
         }
-        if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null && (ownableTarget.getOwner() == mob || ownableTarget.getOwner() == ownable.getOwner() || ownableTarget.getOwnerUUID() == ownable.getOwnerUUID() || ownableTarget.getOwnerUUID() == mob.getUUID())) {
+        // TODO 26.4: OwnableEntity#getOwnerUUID 已移除；用 EntityReference#getUUID 保留原 UUID 比较语义。
+        if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null
+                && (ownableTarget.getOwner() == mob || ownableTarget.getOwner() == ownable.getOwner()
+                    || (ownableTarget.getOwnerReference() != null && ownable.getOwnerReference() != null
+                        && Objects.equals(ownableTarget.getOwnerReference().getUUID(), ownable.getOwnerReference().getUUID()))
+                    || (ownableTarget.getOwnerReference() != null && Objects.equals(ownableTarget.getOwnerReference().getUUID(), mob.getUUID())))) {
             return false;
         }
         if (livingEntity instanceof OwnableEntity ownableTarget && ownableTarget.getOwner() != null && (ownableTarget.getOwner().isAlliedTo(livingEntity2) || ownableTarget.getOwner().isAlliedTo(mob))) {
             return false;
         }
-        return !livingEntity.isAlliedTo(livingEntity2) && !livingEntity.isAlliedTo(livingEntity2);
+        return !livingEntity.isAlliedTo(livingEntity2) && !livingEntity.isAlliedTo(mob);
     }
 
 }

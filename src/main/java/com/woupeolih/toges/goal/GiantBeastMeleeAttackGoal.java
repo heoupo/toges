@@ -1,5 +1,6 @@
 package com.woupeolih.toges.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
@@ -102,7 +103,7 @@ public class GiantBeastMeleeAttackGoal extends Goal {
         if (!this.followingTargetEvenIfNotSeen) {
             return !this.mob.getNavigation().isDone();
         }
-        if (!this.mob.isWithinRestriction(target.blockPosition())) {
+        if (!this.mob.isWithinHome(target.blockPosition())) {
             return false;
         }
         return !(target instanceof Player)
@@ -192,8 +193,10 @@ public class GiantBeastMeleeAttackGoal extends Goal {
     protected void checkAndPerformAttack(LivingEntity target) {
         if (this.canPerformAttack(target)) {
             this.resetAttackCooldown();
-            this.mob.swing(InteractionHand.MAIN_HAND);
-            this.mob.doHurtTarget(target);
+            this.mob.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
+            if (this.mob.level() instanceof ServerLevel serverLevel) {
+                this.mob.doHurtTarget(serverLevel, target);
+            }
         }
     }
     protected boolean canPerformAttack(LivingEntity target) {

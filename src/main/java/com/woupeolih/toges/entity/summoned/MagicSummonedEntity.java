@@ -9,8 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,24 +16,25 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.util.Mth;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -49,7 +48,8 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	public static final EntityDataAccessor<Boolean> GOING_HOME = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.BOOLEAN);
 	public static final EntityDataAccessor<Integer> DATA_OWNER_ID = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.INT);
 	protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.BYTE);
-	protected static final EntityDataAccessor<Optional<UUID>> DATA_OWNER_UUID_ID = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+	// 26.4: OPTIONAL_UUID 已移除，主人改存 EntityReference（OwnableEntity 现在也是 EntityReference 驱动）。
+	protected static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_OWNER_UUID_ID = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 	public static final EntityDataAccessor<Integer> ANIM_STATE = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.INT);
 	public static final EntityDataAccessor<Integer> ANIM_TICK = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> START_TICK = SynchedEntityData.defineId(MagicSummonedEntity.class, EntityDataSerializers.INT);
@@ -89,10 +89,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	public boolean removeWhenFarAway(double d) {
 		return false;
 	}
-	@Override
-	protected boolean shouldDespawnInPeaceful() {
-		return false;
-	}
+	// TODO 26.4: Mob#shouldDespawnInPeaceful was removed; whether the mob is allowed in peaceful is now decided by EntityType#isAllowedInPeaceful.
 	protected void reassessTameGoals() {
 	}
 	public void tame(Player player) {
@@ -179,12 +176,16 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return this.orderedToSit;
 	}
 	public void setOwnerUUID(@Nullable UUID uuid) {
-		this.entityData.set(DATA_OWNER_UUID_ID, Optional.ofNullable(uuid));
+		this.entityData.set(DATA_OWNER_UUID_ID, uuid == null ? Optional.empty() : Optional.of(EntityReference.of(uuid)));
+	}
+	@Nullable
+	public UUID getOwnerUUID() {
+		return this.entityData.get(DATA_OWNER_UUID_ID).map(EntityReference::getUUID).orElse(null);
 	}
 	@Nullable
 	@Override
-	public UUID getOwnerUUID() {
-		return this.entityData.get(DATA_OWNER_UUID_ID).orElse((UUID)null);
+	public EntityReference<LivingEntity> getOwnerReference() {
+		return this.entityData.get(DATA_OWNER_UUID_ID).orElse(null);
 	}
 	public void setTame(boolean bl) {
 		byte bl1 = this.entityData.get(DATA_FLAGS_ID);
@@ -198,9 +199,8 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	@Nullable
 	@Override
 	public LivingEntity getOwner() {
-		if (!this.level().isClientSide){
-			UUID uuid = this.getOwnerUUID();
-			return uuid == null ? null : getLivingEntityByUUID(this.level(), uuid);
+		if (!this.level().isClientSide()){
+			return EntityReference.getLivingEntity(this.getOwnerReference(), this.level());
 		} else {
 			int id = this.getOwnerId();
 			return id <= -1 ? null : this.level().getEntity(this.getOwnerId()) instanceof LivingEntity living && living != this ? living : null;
@@ -255,8 +255,11 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	//自刎归天！
 	public void notPersistentChange() {
 		if (this.tickCount % 20 == 0) {
-			DamageSource damageSource = new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.STARVE));
-			this.hurt(damageSource, 20.0F);
+			// 26.4: registryOrThrow 已移除；DamageSources#starve() 与旧版 STARVE DamageSource 等价。
+			DamageSource damageSource = this.level().damageSources().starve();
+			if (this.level() instanceof ServerLevel serverLevel) {
+				this.hurtServer(serverLevel, damageSource, 20.0F);
+			}
 		}
 
 	}
@@ -272,7 +275,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return null;
 	}
 	@Override
-	public Team getTeam() {
+	public PlayerTeam getTeam() {
 		if (this.isTame()) {
 			LivingEntity livingentity = this.getOwner();
 			if (livingentity != null) {
@@ -305,77 +308,94 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		this.getEntityData().set(IS_WANDER, bl);
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("StartTick", this.getStartTick());
-		compoundTag.putInt("AnimTick", this.getAnimTick());
-		compoundTag.putInt("AttackAnim", this.getAttackAnim());
-		compoundTag.putBoolean("IsWander", this.isWander());
-		if (this.getOwnerUUID() != null) {compoundTag.putUUID("Owner", this.getOwnerUUID());}
-		compoundTag.putBoolean("Sitting", this.orderedToSit);
-		compoundTag.putBoolean("IsGoingHome", this.isGoingHome());
-		compoundTag.putInt("HomePosX", this.getHomePos().getX());
-		compoundTag.putInt("HomePosY", this.getHomePos().getY());
-		compoundTag.putInt("HomePosZ", this.getHomePos().getZ());
-		compoundTag.putBoolean("IsNotPersistent", this.isNotPersistent());
-		compoundTag.putInt("LifeTick", this.getLifeTick());
-		compoundTag.putInt("MaxLifeTick", this.getMaxLifeTick());
-		this.addPersistentAngerSaveData(compoundTag);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("StartTick", this.getStartTick());
+		output.putInt("AnimTick", this.getAnimTick());
+		output.putInt("AttackAnim", this.getAttackAnim());
+		output.putBoolean("IsWander", this.isWander());
+		EntityReference.store(this.getOwnerReference(), output, "Owner");
+		output.putBoolean("Sitting", this.orderedToSit);
+		output.putBoolean("IsGoingHome", this.isGoingHome());
+		output.putInt("HomePosX", this.getHomePos().getX());
+		output.putInt("HomePosY", this.getHomePos().getY());
+		output.putInt("HomePosZ", this.getHomePos().getZ());
+		output.putBoolean("IsNotPersistent", this.isNotPersistent());
+		output.putInt("LifeTick", this.getLifeTick());
+		output.putInt("MaxLifeTick", this.getMaxLifeTick());
+		this.addPersistentAngerSaveData(output);
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setStartTick(compoundTag.getInt("StartTick"));
-		this.setAnimTick(compoundTag.getInt("AnimTick"));
-		this.setAttackAnim(compoundTag.getInt("AttackAnim"));
-		this.setWander(compoundTag.getBoolean("IsWander"));
-		UUID uuid;
-		if (compoundTag.hasUUID("Owner")) {
-			uuid = compoundTag.getUUID("Owner");
-		} else {
-			String string = compoundTag.getString("Owner");
-			uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), string);
-		}
-		if (uuid != null) {
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setStartTick(input.getIntOr("StartTick", 0));
+		this.setAnimTick(input.getIntOr("AnimTick", 0));
+		this.setAttackAnim(input.getIntOr("AttackAnim", 0));
+		this.setWander(input.getBooleanOr("IsWander", false));
+		// 26.4: CompoundTag UUID 方法已移除；用 EntityReference 读取并兼容旧版字符串 owner。
+		EntityReference<LivingEntity> owner = EntityReference.readWithOldOwnerConversion(input, "Owner", this.level());
+		if (owner != null) {
 			try {
-				this.setOwnerUUID(uuid);
+				this.entityData.set(DATA_OWNER_UUID_ID, Optional.of(owner));
 				this.setTame(true);
 			} catch (Throwable throwable) {
 				this.setTame(false);
 			}
 		}
-		this.orderedToSit = compoundTag.getBoolean("Sitting");
-		this.setGoingHome(compoundTag.getBoolean("IsGoingHome"));
-		int n = compoundTag.getInt("HomePosX");
-		int n2 = compoundTag.getInt("HomePosY");
-		int n3 = compoundTag.getInt("HomePosZ");
-		this.setNotPersistent(compoundTag.getBoolean("IsNotPersistent"));
-		this.setLifeTick(compoundTag.getInt("LifeTick"));
-		this.setMaxLifeTick(compoundTag.getInt("MaxLifeTick"));
+		this.orderedToSit = input.getBooleanOr("Sitting", false);
+		this.setGoingHome(input.getBooleanOr("IsGoingHome", false));
+		int n = input.getIntOr("HomePosX", 0);
+		int n2 = input.getIntOr("HomePosY", 0);
+		int n3 = input.getIntOr("HomePosZ", 0);
+		this.setNotPersistent(input.getBooleanOr("IsNotPersistent", false));
+		this.setLifeTick(input.getIntOr("LifeTick", 0));
+		this.setMaxLifeTick(input.getIntOr("MaxLifeTick", 0));
 		this.setHomePos(new BlockPos(n, n2, n3));
 		this.setInSittingPose(this.orderedToSit);
-		this.readPersistentAngerSaveData((Level)this.level(), compoundTag);
+		this.readPersistentAngerSaveData(this.level(), input);
 	}
 	@Override
-	public boolean canChangeDimensions() {
-		return super.canChangeDimensions() && this.getChangeType() != 3;
+	public boolean canTeleport(Level from, Level to) {
+		return super.canTeleport(from, to) && this.getChangeType() != 3;
+	}
+	// TODO 26.4: Mob#isSunBurnTick is private now; replicate vanilla's condition for Tempered* custom sun-armor damage.
+	protected boolean isSunBurnTick() {
+		if (!this.level().isClientSide() && this.level().environmentAttributes().getValue(EnvironmentAttributes.MONSTERS_BURN, this.position())) {
+			BlockPos roundedPos = BlockPos.containing(this.getX(), this.getEyeY(), this.getZ());
+			float br = this.getLightLevelDependentMagicValueForSunBurn(roundedPos);
+			boolean isInNonBurnableBlock = this.isInWaterOrRain() || this.isInPowderSnow || this.wasInPowderSnow;
+			if (br > 0.5F && this.random.nextFloat() * 30.0F < (br - 0.4F) * 2.0F && !isInNonBurnableBlock && this.level().canSeeSky(roundedPos)) {
+				return true;
+			}
+		}
+		return false;
+	}
+	// 26.4: Entity#getLightLevelDependentMagicValue() is deprecated; reproduce its formula locally for the sun-burn check
+	// (same computation as TemperedRotspiteEntity's no-action-time helper).
+	private float getLightLevelDependentMagicValueForSunBurn(BlockPos blockPos) {
+		if (!this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)) {
+			return 0.0F;
+		}
+		float f = (float)this.level().getMaxLocalRawBrightness(blockPos) / 15.0F;
+		float f1 = f / (4.0F - 3.0F * f);
+		return Mth.lerp(this.level().dimensionType().ambientLight(), f1, 1.0F);
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ATTACK_ANIM, 0);
-		this.getEntityData().define(START_TICK, 0);
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(IS_WANDER, false);
-		this.getEntityData().define(DATA_OWNER_ID, -1);
-		this.getEntityData().define(DATA_FLAGS_ID, (byte)0);
-		this.getEntityData().define(DATA_OWNER_UUID_ID, Optional.empty());
-		this.getEntityData().define(HOME_POS, BlockPos.ZERO);
-		this.getEntityData().define(GOING_HOME, false);
-		this.getEntityData().define(LIFE_TICK, 0);
-		this.getEntityData().define(MAX_LIFE_TICK, 1800);
-		this.getEntityData().define(NOT_PERSISTENT, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ATTACK_ANIM, 0);
+		builder.define(START_TICK, 0);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(IS_WANDER, false);
+		builder.define(DATA_OWNER_ID, -1);
+		builder.define(DATA_FLAGS_ID, (byte)0);
+		builder.define(DATA_OWNER_UUID_ID, Optional.empty());
+		builder.define(HOME_POS, BlockPos.ZERO);
+		builder.define(GOING_HOME, false);
+		builder.define(LIFE_TICK, 0);
+		builder.define(MAX_LIFE_TICK, 1800);
+		builder.define(NOT_PERSISTENT, false);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -394,9 +414,9 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand interactionHand) {
 		ItemStack itemStack = player.getItemInHand(interactionHand);
-		InteractionResult retval = InteractionResult.sidedSuccess(this.level().isClientSide());
+		InteractionResult retval = InteractionResult.SUCCESS_SERVER;
 		if (this.level().isClientSide()) {
-			retval = (this.isTame() && this.isOwnedBy(player)) ? InteractionResult.sidedSuccess(this.level().isClientSide()) : InteractionResult.PASS;
+			retval = (this.isTame() && this.isOwnedBy(player)) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
 		}
 		else {
 			if (this.isTame()) {
@@ -439,7 +459,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return (this.isOrderedToSit() ? 1 : 2) + (this.isWander() ? 2 : 0);
 	}
 	public void setChangeType(int n) {
-		n = Mth.clamp(n, 1, 4);
+		n = Math.min(4, Math.max(1, n));
 		switch (n) {
 			case 1:
 				this.setOrderedToSit(true);
@@ -507,7 +527,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 			this.setOwnerId(this.getOwner().getId());
 		}
 		if (this.isWander() && this.isInSittingPose()) {
-			if (!this.level().isClientSide) {
+			if (!this.level().isClientSide()) {
 				this.setInSittingPose(false);
 			}
 		}
@@ -545,11 +565,11 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	}
 
 	@Override
-	public boolean hurt(DamageSource damageSource, float amount) {
-		if (isInvulnerableTo(damageSource)) {
-			return super.hurt(damageSource, amount);
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableTo(level, damageSource)) {
+			return super.hurtServer(level, damageSource, amount);
 		}
-		boolean bl = super.hurt(damageSource, amount);
+		boolean bl = super.hurtServer(level, damageSource, amount);
 		if (bl) {
 			//取消坐下
 			if (!this.level().isClientSide()) {
@@ -578,7 +598,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 	}
 
 	@Override
-	public boolean isAlliedTo(Entity entity) {
+	protected boolean considersEntityAsAlly(Entity entity) {
 		if (this.isTame()) {
 			LivingEntity livingentity = this.getOwner();
 			if (entity == livingentity) {
@@ -588,7 +608,7 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 				return livingentity.isAlliedTo(entity);
 			}
 		}
-		return super.isAlliedTo(entity);
+		return super.considersEntityAsAlly(entity);
 	}
 
 	@Override
@@ -602,11 +622,14 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		return !this.isOwnedBy(livingEntity) && super.canAttack(livingEntity);
 	}
 
+	// NeoForge 1.21.1 marks Mob#finalizeSpawn as @Deprecated @ApiStatus.OverrideOnly: overriding it and calling
+	// super is still the supported mob spawn hook; the deprecation only targets external callers.
+	@SuppressWarnings("deprecation")
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
 		this.setHomePos(this.blockPosition());
-		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+		return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 	}
 
 	@Override
@@ -614,40 +637,40 @@ public class MagicSummonedEntity extends PathfinderMob implements ChangePoseAbou
 		Component deathMessage = this.getCombatTracker().getDeathMessage();
 		super.die(damageSource);
 		if (this.dead)
-			if (!this.level().isClientSide && this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && this.getOwner() instanceof ServerPlayer) {
-				this.getOwner().sendSystemMessage(deathMessage);
-		}
+			if (this.level() instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES) && this.getOwner() instanceof ServerPlayer owner) {
+				owner.sendSystemMessage(deathMessage);
+			}
 	}
 
 	@Nullable
-	private UUID persistentAngerTarget;
+	private EntityReference<LivingEntity> persistentAngerTarget;
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-	private int remainingPersistentAngerTime;
+	private long persistentAngerEndTime = -1L;
 
 	@Override
-	public int getRemainingPersistentAngerTime() {
-		return this.remainingPersistentAngerTime;
+	public long getPersistentAngerEndTime() {
+		return this.persistentAngerEndTime;
 	}
 
 	@Override
-	public void setRemainingPersistentAngerTime(int n) {
-		this.remainingPersistentAngerTime = n;
+	public void setPersistentAngerEndTime(long endTime) {
+		this.persistentAngerEndTime = endTime;
 	}
 
 
 	@Override
 	public void startPersistentAngerTimer() {
-		this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
+		this.setTimeToRemainAngry(PERSISTENT_ANGER_TIME.sample(this.random));
 	}
 
 	@Nullable
 	@Override
-	public UUID getPersistentAngerTarget() {
+	public EntityReference<LivingEntity> getPersistentAngerTarget() {
 		return this.persistentAngerTarget;
 	}
 
 	@Override
-	public void setPersistentAngerTarget(@Nullable UUID uUID) {
+	public void setPersistentAngerTarget(@Nullable EntityReference<LivingEntity> uUID) {
 		this.persistentAngerTarget = uUID;
 	}
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "toges:item/lightningstone_beam_dispenser"
+  }
+}

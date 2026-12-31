@@ -4,20 +4,20 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.ChuckleSkullAnimation;
 import com.woupeolih.toges.client.animation.TogeAnimation;
-import com.woupeolih.toges.entity.ChuckleVanguardEntity;
-import com.woupeolih.toges.entity.summoned.TemperedChuckleVanguardEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 
-@OnlyIn(Dist.CLIENT)
-public class TemperedChuckleVanguardModel<T extends TemperedChuckleVanguardEntity> extends AnimHumanoidModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "tempered_chuckle_vanguard"), "main");
+/**
+ * 26.4.1: 泛型改为 {@link TogesHumanoidRenderState}；动画状态/攻击性/左右手从 state 读取。
+ */
+public class TemperedChuckleVanguardModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "tempered_chuckle_vanguard"), "main");
 	private final ModelPart head;
 	private final ModelPart left_arm;
 	public final ModelPart left_shield;
@@ -50,6 +50,8 @@ public class TemperedChuckleVanguardModel<T extends TemperedChuckleVanguardEntit
 		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head_main = head.addOrReplaceChild("head_main", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.05F))
 				.texOffs(64, 0).addBox(-5.0F, -10.0F, -5.0F, 10.0F, 8.0F, 10.0F, new CubeDeformation(0.0F))
@@ -81,31 +83,37 @@ public class TemperedChuckleVanguardModel<T extends TemperedChuckleVanguardEntit
 		return LayerDefinition.create(meshdefinition, 128, 32);
 	}
 
-	public void setupAnim(T t, float f, float f2, float ageInTicks, float f4, float f5) {
+	@Override
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.animateHeadLookTarget(t, f4, f5);
-		if (t.isAggressive()) {
-			this.animateWalk(ChuckleSkullAnimation.RUN, f, f2, 2.0f, 2.0f);
+		this.animateHeadLookTarget(state);
+		if (state.isAggressive) {
+			this.animateWalk(ChuckleSkullAnimation.RUN, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
 		else {
-			this.animateWalk(ChuckleSkullAnimation.WALK, f, f2, 2.0f, 2.0f);
+			this.animateWalk(ChuckleSkullAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
-		this.animate(t.idleBowLeftAnimationState, ChuckleSkullAnimation.IDLE_BOW_LEFT, ageInTicks);
-		this.animate(t.idleBowRightAnimationState, ChuckleSkullAnimation.IDLE_BOW_RIGHT, ageInTicks);
-		this.animate(t.idleAnimationState, TogeAnimation.IDLE, ageInTicks);
-		if (t.isLeftHanded()){		this.animate(t.idleAnimationState, ChuckleSkullAnimation.LEFT_SHIELD, ageInTicks);}
-		else{		this.animate(t.idleAnimationState, ChuckleSkullAnimation.RIGHT_SHIELD, ageInTicks);}
-		if (t.isNormal()) {
-			this.animate(t.idleAnimationState, ChuckleSkullAnimation.NORMALBASE, ageInTicks);
+		this.animate(state.idleBowLeft, ChuckleSkullAnimation.IDLE_BOW_LEFT, state.ageInTicks);
+		this.animate(state.idleBowRight, ChuckleSkullAnimation.IDLE_BOW_RIGHT, state.ageInTicks);
+		this.animate(state.idle, TogeAnimation.IDLE, state.ageInTicks);
+		if (state.isLeftHanded) {
+			this.animate(state.idle, ChuckleSkullAnimation.LEFT_SHIELD, state.ageInTicks);
+		} else {
+			this.animate(state.idle, ChuckleSkullAnimation.RIGHT_SHIELD, state.ageInTicks);
+		}
+		if (state.isNormal) {
+			this.animate(state.idle, ChuckleSkullAnimation.NORMALBASE, state.ageInTicks);
 		}
 		else {
-			this.animate(t.startAnimationState, ChuckleSkullAnimation.START, ageInTicks);
+			this.animate(state.start, ChuckleSkullAnimation.START, state.ageInTicks);
 		}
-		if (t.isLeftHanded()){this.animate(t.attackAnimationState, ChuckleSkullAnimation.LEFT_ATTACK, ageInTicks);}
-		else{
-		this.animate(t.attackAnimationState, ChuckleSkullAnimation.RIGHT_ATTACK, ageInTicks);}
+		if (state.isLeftHanded) {
+			this.animate(state.attack, ChuckleSkullAnimation.LEFT_ATTACK, state.ageInTicks);
+		} else {
+			this.animate(state.attack, ChuckleSkullAnimation.RIGHT_ATTACK, state.ageInTicks);
+		}
 		//骑乘
-		if (this.riding) {
+		if (state.isPassenger) {
 			this.rightLeg.xRot = -1.4137167F;
 			this.rightLeg.yRot = ((float)Math.PI / 10F);
 			this.rightLeg.zRot = 0.07853982F;
@@ -115,24 +123,25 @@ public class TemperedChuckleVanguardModel<T extends TemperedChuckleVanguardEntit
 		}
 	}
 
-	private void animateHeadLookTarget(T t, float p_233517_, float p_233518_) {
-			this.head.xRot = p_233518_ * ((float) Math.PI / 180F);
-			this.head.yRot = p_233517_ * ((float) Math.PI / 180F);
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float) Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float) Math.PI / 180F);
 	}
 
-
 	@Override
-	public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+	public void translateToHand(HumanoidRenderState state, HumanoidArm humanoidArm, PoseStack poseStack) {
 		this.getArm(humanoidArm).translateAndRotate(poseStack);
 		this.getWeapon(humanoidArm).translateAndRotate(poseStack);
 	}
 
-	protected ModelPart getArm(HumanoidArm humanoidArm) {
+	@Override
+	public ModelPart getArm(HumanoidArm humanoidArm) {
 		if (humanoidArm == HumanoidArm.LEFT) {
 			return this.left_arm;
 		}
 		return this.right_arm;
 	}
+
 	protected ModelPart getWeapon(HumanoidArm humanoidArm) {
 		if (humanoidArm == HumanoidArm.LEFT) {
 			return this.left_weapon;

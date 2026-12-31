@@ -6,10 +6,10 @@ import com.woupeolih.toges.goal.OnlyMeleeAttackGoal;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.SkillUse;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -23,6 +23,8 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,8 +45,10 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
             SynchedEntityData.defineId(LightningstoneEastWestSouthNorthDispenserGolemEntity.class, EntityDataSerializers.INT);
     public LightningstoneEastWestSouthNorthDispenserGolemEntity(EntityType<? extends LightningstoneEastWestSouthNorthDispenserGolemEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(3.0f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(3.0f);
         this.xpReward = 80;
+        // Apply the eye height from getDefaultDimensions immediately; Entity caches eyeHeight in its constructor.
+        this.refreshDimensions();
     }
     private final TogesBossEvent bossEvent = new TogesBossEvent(this, this.getUUID(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10, false);
     public static AttributeSupplier.Builder createAttributes() {
@@ -65,8 +69,8 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
     public final AnimationState dieAnimationState = new AnimationState();
 
     @Override
-    public float getStandingEyeHeight(Pose pose, EntityDimensions entityDimensions) {
-        return 3.875f;
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return super.getDefaultDimensions(pose).withEyeHeight(3.875f);
     }
     //攻击触发
     @Override
@@ -98,7 +102,7 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
         }
     }
     @Override
-    public boolean doHurtTarget(Entity entity) {
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
         if (!this.level().isClientSide()) {
             if (this.getAttackTick() > -10||this.getStartSpawnTick()>0) {
                 return true;
@@ -358,11 +362,11 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
         float yawDelta = Mth.wrapDegrees(targetYaw - currentYaw);
         float pitchDelta = targetPitch - currentPitch;
 
-        float yawStep = Mth.clamp(yawDelta, -1, 1);
-        float pitchStep = Mth.clamp(pitchDelta, -1, 1);
+        float yawStep = Math.clamp(yawDelta, -1.0F, 1.0F);
+        float pitchStep = Math.clamp(pitchDelta, -1.0F, 1.0F);
 
         float newYaw = Mth.wrapDegrees(currentYaw + yawStep);
-        float newPitch = Mth.clamp(currentPitch + pitchStep, -90.0F, 90.0F);
+        float newPitch = Math.clamp(currentPitch + pitchStep, -90.0F, 90.0F);
 
         this.setYRot(newYaw);
         this.setYHeadRot(newYaw);
@@ -422,31 +426,31 @@ public class LightningstoneEastWestSouthNorthDispenserGolemEntity extends MagicS
     }
     //存档nbt
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("AttackTick", this.getAttackTick());
-        compoundTag.putInt("AttackUse", this.getAttackUse());
-        compoundTag.putInt("SkillCooldown", this.getSkillCooldown());
-        compoundTag.putInt("BeamSkillCooldown", this.getBeamSkillCooldown());
-        compoundTag.putInt("StartSpawnTick", this.getStartSpawnTick());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("AttackTick", this.getAttackTick());
+        output.putInt("AttackUse", this.getAttackUse());
+        output.putInt("SkillCooldown", this.getSkillCooldown());
+        output.putInt("BeamSkillCooldown", this.getBeamSkillCooldown());
+        output.putInt("StartSpawnTick", this.getStartSpawnTick());
     }
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        this.setAttackTick(compoundTag.getInt("AttackTick"));
-        this.setAttackUse(compoundTag.getInt("AttackUse"));
-        this.setSkillCooldown(compoundTag.getInt("SkillCooldown"));
-        this.setBeamSkillCooldown(compoundTag.getInt("BeamSkillCooldown"));
-        this.setStartSpawnTick(compoundTag.getInt("StartSpawnTick"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setAttackTick(input.getIntOr("AttackTick", 0));
+        this.setAttackUse(input.getIntOr("AttackUse", 0));
+        this.setSkillCooldown(input.getIntOr("SkillCooldown", 0));
+        this.setBeamSkillCooldown(input.getIntOr("BeamSkillCooldown", 0));
+        this.setStartSpawnTick(input.getIntOr("StartSpawnTick", 0));
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(ATTACK_USE, 0);
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(SKILL_COOLDOWN, 0);
-        this.getEntityData().define(BEAM_SKILL_COOLDOWN, 0);
-        this.getEntityData().define(START_SPAWN_TICK, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACK_USE, 0);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(SKILL_COOLDOWN, 0);
+        builder.define(BEAM_SKILL_COOLDOWN, 0);
+        builder.define(START_SPAWN_TICK, 0);
     }
     @Override
     public void tickDeath() {

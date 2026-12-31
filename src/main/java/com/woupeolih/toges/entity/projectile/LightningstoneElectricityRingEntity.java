@@ -3,14 +3,16 @@ package com.woupeolih.toges.entity.projectile;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.init.TogesEntityType;
 import com.woupeolih.toges.util.AttackFind;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -24,11 +26,10 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
     public int life = 0;
 
     public LightningstoneElectricityRingEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-        super(TogesEntityType.LIGHTNINGSTONE_ELECTRICITY_RING.get(), livingEntity, d, d2, d3, level);
+        super(TogesEntityType.LIGHTNINGSTONE_ELECTRICITY_RING.get(), livingEntity, new Vec3(d, d2, d3), level);
         this.spellDamage = spellDamage;
     }
 
-    @Override
     public @NotNull AABB getBoundingBoxForCulling() {
         float r = Math.max(0.5F, (this.life + 1.0F) * 0.4F + 0.075F);
 
@@ -59,6 +60,7 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
 
         float R = this.life * RADIUS_SCALE;
         if (R <= 0.01F) return;
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
 
         double ringX = this.getX();
         double ringY = this.getY();
@@ -79,7 +81,7 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
         for (LivingEntity attack : targets) {
             if (attack == null) continue;
             if (attack == this.getOwner()) continue;
-            if (attack.invulnerableTime > 0) continue;
+            if (attack.getInvulnerableTime() > 0) continue;
             if (AttackFind.FindCanNotAttack((LivingEntity) this.getOwner(), attack)) continue;
             double dx = attack.getX() - ringX;
             double dz = attack.getZ() - ringZ;
@@ -104,8 +106,8 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
                         this.getOwner()
                 );
                 DamageSource exdamageSource = AttackFind.findDamageType(this, DamageTypes.THORNS, this, this.getOwner());
-                if(!attack.hurt(damageSource, (float) this.spellDamage)){
-                    attack.hurt(exdamageSource, (float) this.spellDamage/2);
+                if(!attack.hurtServer(serverLevel, damageSource, (float) this.spellDamage)){
+                    attack.hurtServer(serverLevel, exdamageSource, (float) this.spellDamage/2);
                 };
             }
         }
@@ -126,8 +128,7 @@ public class LightningstoneElectricityRingEntity extends AbstractHurtingProjecti
     public int beamLightIII() {
         return 5657818;
     }
-    public ResourceLocation TextureLocation() {
-        return new ResourceLocation(Toges.MODID, "textures/entity/lightningstone_electricity_ring.png");
+    public Identifier TextureLocation() {
+        return Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/lightningstone_electricity_ring.png");
     }
 }
-

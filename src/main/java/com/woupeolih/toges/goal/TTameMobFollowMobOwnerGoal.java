@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Objects;
 
 public class TTameMobFollowMobOwnerGoal extends Goal {
     private final TameMobEntity tameMob;
@@ -39,7 +40,7 @@ public class TTameMobFollowMobOwnerGoal extends Goal {
 
         for(Mob owner : list) {
             double d2;
-            if (!((d2 = ((Mob)this.tameMob).distanceToSqr(owner)) > d) && ((OwnableEntity)this.tameMob).getOwnerUUID() == owner.getUUID()) {
+            if (!((d2 = ((Mob)this.tameMob).distanceToSqr(owner)) > d) && ((OwnableEntity)this.tameMob).getOwner() == owner) {
                 d = d2;
                 owners = owner;
             }
@@ -67,7 +68,7 @@ public class TTameMobFollowMobOwnerGoal extends Goal {
             return false;
         } else if (this.tameMob.isTame()) {
             return false;
-        } else if (((OwnableEntity)this.tameMob).getOwnerUUID() != this.owner.getUUID()) {
+        } else if (((OwnableEntity)this.tameMob).getOwner() != this.owner) {
             return false;
         } else if (!(this.owner instanceof Mob)) {
             return false;

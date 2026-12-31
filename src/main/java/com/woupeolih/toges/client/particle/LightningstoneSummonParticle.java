@@ -1,29 +1,19 @@
 package com.woupeolih.toges.client.particle;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.woupeolih.toges.init.TogeParticleRenderTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import org.joml.Vector3f;
 
-@OnlyIn(Dist.CLIENT)
-public class LightningstoneSummonParticle extends Particle {
+public class LightningstoneSummonParticle extends Particle implements TogeParticleRenderTypes.GeometryParticle {
 	//几何参数
 	private static final float INNER_HALF_WIDTH_START = 0.35F;
 	private static final float INNER_HALF_WIDTH_PEAK = 0.6F;
@@ -119,9 +109,15 @@ public class LightningstoneSummonParticle extends Particle {
 		}
 	}
 
+	/**
+	 * 26.4.1: {@code Particle#render(VertexConsumer, Camera, float)} 已改为 extract → submit 两段式。
+	 * 自定义几何（内层方块 + 外层圆柱）不再直接拿 VertexConsumer，而是把相机相对顶点写进
+	 * {@link TogeParticleRenderTypes.VertexSink}，由 {@link TogeParticleRenderTypes.GeometryGroup}
+	 * 统一提交。几何、颜色渐变、生命周期与旧实现逐字一致。
+	 */
 	@Override
-	public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-		Vec3 camPos = camera.getPosition();
+	public void extractGeometry(TogeParticleRenderTypes.VertexSink sink, Camera camera, float partialTick) {
+		Vec3 camPos = camera.position();
 		final float px = (float) (Mth.lerp(partialTick, this.xo, this.x) - camPos.x());
 		final float py = (float) (Mth.lerp(partialTick, this.yo, this.y) - camPos.y());
 		final float pz = (float) (Mth.lerp(partialTick, this.zo, this.z) - camPos.z());
@@ -130,7 +126,7 @@ public class LightningstoneSummonParticle extends Particle {
 		if (innerAge < INNER_LIFESPAN && innerHeight > 0.01f) {
 			float globalAlpha = getGlobalAlpha(innerAge, INNER_LIFESPAN, partialTick);
 			if (globalAlpha > 0.001f) {
-				renderInnerCube(consumer, px, py, pz, innerHeight, innerHalfWidth, globalAlpha);
+				renderInnerCube(sink, px, py, pz, innerHeight, innerHalfWidth, globalAlpha);
 			}
 		}
 
@@ -138,7 +134,7 @@ public class LightningstoneSummonParticle extends Particle {
 		if (outerAge < OUTER_LIFESPAN && outerRadius > 0.05f && outerHeight > 0.01f) {
 			float globalAlpha = getGlobalAlpha(outerAge, OUTER_LIFESPAN, partialTick);
 			if (globalAlpha > 0.001f) {
-				renderOuterCylinder(consumer, px, py, pz, outerHeight, outerRadius, globalAlpha);
+				renderOuterCylinder(sink, px, py, pz, outerHeight, outerRadius, globalAlpha);
 			}
 		}
 	}
@@ -148,10 +144,10 @@ public class LightningstoneSummonParticle extends Particle {
 		float alpha = 1.0f;
 		if (progress < 0.2f) alpha = progress / 0.2f;
 		if (progress > 0.7f) alpha = 1.0f - (progress - 0.7f) / 0.3f;
-		return Mth.clamp(alpha, 0.0f, 1.0f);
+		return Math.clamp(alpha, 0.0f, 1.0f);
 	}
 
-	private void renderInnerCube(VertexConsumer consumer, float px, float py, float pz,
+	private void renderInnerCube(TogeParticleRenderTypes.VertexSink sink, float px, float py, float pz,
 								 float height, float halfWidth, float globalAlpha) {
 		float yBottom = py;
 		float yTop = py + height;
@@ -159,7 +155,6 @@ public class LightningstoneSummonParticle extends Particle {
 		float xMax = px + halfWidth;
 		float zFront = pz + halfWidth;
 		float zBack = pz - halfWidth;
-		int light = LightTexture.pack(15, 15);
 
 		//四边形辅助
 		java.util.function.Consumer<Vector3f[]> addQuad = verts -> {
@@ -169,7 +164,7 @@ public class LightningstoneSummonParticle extends Particle {
 				float g = G_BOTTOM + (G_TOP - G_BOTTOM) * t;
 				float b = B_BOTTOM + (B_TOP - B_BOTTOM) * t;
 				float a = (ALPHA_BOTTOM + (ALPHA_TOP - ALPHA_BOTTOM) * t) * globalAlpha;
-				consumer.vertex(v.x(), v.y(), v.z()).color(r, g, b, a).uv2(light).endVertex();
+				sink.vertex(v.x(), v.y(), v.z(), r, g, b, a);
 			}
 		};
 
@@ -180,13 +175,12 @@ public class LightningstoneSummonParticle extends Particle {
 		addQuad.accept(new Vector3f[]{new Vector3f(xMax, yBottom, zFront), new Vector3f(xMax, yTop, zFront), new Vector3f(xMax, yTop, zBack), new Vector3f(xMax, yBottom, zBack)});
 	}
 
-	private void renderOuterCylinder(VertexConsumer consumer, float px, float py, float pz,
+	private void renderOuterCylinder(TogeParticleRenderTypes.VertexSink sink, float px, float py, float pz,
 									 float height, float radius, float globalAlpha) {
 		int segments = 24;
 		double angleStep = 2 * Math.PI / segments;
 		float yBottom = py;
 		float yTop = py + height;
-		int light = LightTexture.pack(15, 15);
 
 		for (int i = 0; i < segments; i++) {
 			double angle1 = i * angleStep;
@@ -219,48 +213,24 @@ public class LightningstoneSummonParticle extends Particle {
 			float[] c3 = getColor.apply(t3);
 			float[] c4 = getColor.apply(t4);
 
-			consumer.vertex(v1.x(), v1.y(), v1.z()).color(c1[0], c1[1], c1[2], c1[3]).uv2(light).endVertex();
-			consumer.vertex(v2.x(), v2.y(), v2.z()).color(c2[0], c2[1], c2[2], c2[3]).uv2(light).endVertex();
-			consumer.vertex(v3.x(), v3.y(), v3.z()).color(c3[0], c3[1], c3[2], c3[3]).uv2(light).endVertex();
-			consumer.vertex(v4.x(), v4.y(), v4.z()).color(c4[0], c4[1], c4[2], c4[3]).uv2(light).endVertex();
+			sink.vertex(v1.x(), v1.y(), v1.z(), c1[0], c1[1], c1[2], c1[3]);
+			sink.vertex(v2.x(), v2.y(), v2.z(), c2[0], c2[1], c2[2], c2[3]);
+			sink.vertex(v3.x(), v3.y(), v3.z(), c3[0], c3[1], c3[2], c3[3]);
+			sink.vertex(v4.x(), v4.y(), v4.z(), c4[0], c4[1], c4[2], c4[3]);
 		}
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return CUSTOM_RENDER_TYPE;
+	public ParticleRenderType getGroup() {
+		return TogeParticleRenderTypes.CUSTOM_GEOMETRY;
 	}
-
-	private static final ParticleRenderType CUSTOM_RENDER_TYPE = new ParticleRenderType() {
-		@Override
-		public void begin(BufferBuilder builder, TextureManager textureManager) {
-			RenderSystem.setShader(GameRenderer::getPositionColorShader);
-			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-			RenderSystem.disableCull();          //双面渲染
-			RenderSystem.depthMask(false);
-			builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
-		}
-
-		@Override
-		public void end(Tesselator tesselator) {
-			tesselator.end();
-			RenderSystem.depthMask(true);
-			RenderSystem.enableCull();
-			RenderSystem.disableBlend();
-		}
-
-		@Override
-		public String toString() {
-			return "lightningstone:summon_particle";
-		}
-	};
 
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
 		@Override
 		public Particle createParticle(SimpleParticleType type, ClientLevel level,
 									   double x, double y, double z,
-									   double xSpeed, double ySpeed, double zSpeed) {
+									   double xSpeed, double ySpeed, double zSpeed,
+									   RandomSource random) {
 			return new LightningstoneSummonParticle(level, x, y, z);
 		}
 	}

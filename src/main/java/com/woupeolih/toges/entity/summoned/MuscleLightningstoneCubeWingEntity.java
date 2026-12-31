@@ -7,11 +7,11 @@ import com.woupeolih.toges.goal.TMeleeAttackGoal;
 import com.woupeolih.toges.init.TogesSoundEvents;
 import com.woupeolih.toges.util.AttackFind;
 import com.woupeolih.toges.util.SkillUse;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.BossEvent;
@@ -25,6 +25,8 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -48,7 +50,7 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
 
     public MuscleLightningstoneCubeWingEntity(EntityType<? extends MuscleLightningstoneCubeWingEntity> type, Level level) {
         super(type, level);
-        this.setMaxUpStep(2.0f);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0f);
         this.xpReward = 50;
     }
 
@@ -94,8 +96,8 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
     }
 
     @Override
-    public void customServerAiStep() {
-        super.customServerAiStep();
+    public void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (TogesConfig.EliteCanHasBossBar.contains(this.getEncodeId()))
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
@@ -124,7 +126,7 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
     }
     //近战攻击判定
     @Override
-    public boolean doHurtTarget(Entity entity) {
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
         if (!this.level().isClientSide()) {
             if (this.getAttackTick() > -5) {
                 return false;
@@ -315,19 +317,19 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
         this.bossEvent.setName(this.getDisplayName());
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(SEE_TICK, 0);
-        this.getEntityData().define(ATTACK_TICK, 0);
-        this.getEntityData().define(ATTACK_USE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SEE_TICK, 0);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(ATTACK_USE, 0);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putInt("SeeTick", this.getSeeTick());
-        compound.putInt("AttackTick", this.getAttackTick());
-        compound.putInt("AttackUse", this.getAttackUse());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("SeeTick", this.getSeeTick());
+        output.putInt("AttackTick", this.getAttackTick());
+        output.putInt("AttackUse", this.getAttackUse());
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
         }
@@ -335,11 +337,11 @@ public class MuscleLightningstoneCubeWingEntity extends MagicSummonedEntity impl
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.setSeeTick(compound.getInt("SeeTick"));
-        this.setAttackTick(compound.getInt("AttackTick"));
-        this.setAttackUse(compound.getInt("AttackUse"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setSeeTick(input.getIntOr("SeeTick", 0));
+        this.setAttackTick(input.getIntOr("AttackTick", 0));
+        this.setAttackUse(input.getIntOr("AttackUse", 0));
     }
     @Override
     public void tickDeath() {

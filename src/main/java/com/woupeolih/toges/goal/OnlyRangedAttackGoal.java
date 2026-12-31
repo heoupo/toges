@@ -74,7 +74,7 @@ public class OnlyRangedAttackGoal extends Goal {
                 return;
             }
             float $$2 = (float)Math.sqrt($$0) / this.attackMaxRadius;
-            float $$3 = Mth.clamp($$2, 0.1F, 1.0F);
+            float $$3 = Math.clamp($$2, 0.1F, 1.0F);
             this.rangedAttackMob.performRangedAttack(this.target, $$3);
             this.attackTime = Mth.floor($$2 * (float)(this.attackIntervalMax - this.attackIntervalMin) + (float)this.attackIntervalMin);
         } else if (this.attackTime < 0) {

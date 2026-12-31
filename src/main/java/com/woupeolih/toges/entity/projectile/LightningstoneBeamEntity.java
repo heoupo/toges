@@ -7,15 +7,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
-import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -35,6 +38,8 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 
 	private static final double MAX_DISTANCE = 64.0;
 	public double spellDamage = 1;
+	// TODO 26.4: Entity#noCulling 字段已移除；保留同名兼容字段供客户端旧剔除逻辑读取（默认 true，即始终渲染）。
+	public boolean noCulling = true;
 
 	public LightningstoneBeamEntity(EntityType<? extends LightningstoneBeamEntity> entityType, Level level) {
 		super(entityType, level);
@@ -42,7 +47,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 	public LightningstoneBeamEntity(double spellDamage, Level level) {
 		super(TogesEntityType.LIGHTNINGSTONE_BEAM.get(), level);
-		this.noCulling = true;
+		// TODO 26.4: Entity#noCulling 已移除，光束的剔除范围改由客户端渲染状态控制（见 LightningstoneBeamRenderer）。
 		this.spellDamage = spellDamage;
 	}
 
@@ -54,6 +59,17 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	public boolean isInWall() {
+		return false;
+	}
+
+	// TODO 26.4: Entity#getBoundingBoxForCulling 已移除（改由 EntityRenderer 负责）；保留兼容方法给旧渲染器。
+	public AABB getBoundingBoxForCulling() {
+		return this.getBoundingBox();
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		// 1.21.1 中光束未覆写 hurt（默认不可被伤害），这里保持不可被伤害。
 		return false;
 	}
 
@@ -111,44 +127,35 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 
 	// ---------- Owner ----------
 	@Nullable
-	private LivingEntity owner;
-	@Nullable
-	private UUID ownerUUID;
+	private EntityReference<LivingEntity> ownerReference;
 
-	@Nullable
 	@Override
+	public @Nullable EntityReference<LivingEntity> getOwnerReference() {
+		return ownerReference;
+	}
+
+	// TODO 26.4: OwnableEntity 改为 EntityReference 驱动，getOwnerUUID 已不是接口方法；保留给旧调用方。
+	@Nullable
 	public UUID getOwnerUUID() {
-		return ownerUUID;
+		return this.ownerReference == null ? null : this.ownerReference.getUUID();
 	}
 
 	public void setOwner(@Nullable LivingEntity livingEntity) {
-		this.owner = livingEntity;
-		this.ownerUUID = livingEntity == null ? null : livingEntity.getUUID();
-	}
-
-	@Nullable
-	@Override
-	public LivingEntity getOwner() {
-		Entity entity;
-		if (this.owner == null && this.ownerUUID != null && this.level() instanceof ServerLevel
-				&& (entity = ((ServerLevel) this.level()).getEntity(this.ownerUUID)) instanceof LivingEntity) {
-			this.owner = (LivingEntity) entity;
-		}
-		return this.owner;
+		this.ownerReference = EntityReference.of(livingEntity);
 	}
 
 	@Override
-	public boolean isAlliedTo(Entity entity) {
-		if (this.getOwner() != null) {
-			LivingEntity livingEntity = this.getOwner();
+	protected boolean considersEntityAsAlly(Entity entity) {
+		LivingEntity livingEntity = this.getOwner();
+		if (livingEntity != null) {
 			if (entity == livingEntity) return true;
-			if (livingEntity != null) return livingEntity.isAlliedTo(entity);
+			if (livingEntity.isAlliedTo(entity)) return true;
 		}
-		return super.isAlliedTo(entity);
+		return super.considersEntityAsAlly(entity);
 	}
 
 	@Override
-	public Team getTeam() {
+	public PlayerTeam getTeam() {
 		LivingEntity livingEntity;
 		if (this.getOwner() != null && (livingEntity = this.getOwner()) != null) {
 			return livingEntity.getTeam();
@@ -158,50 +165,46 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 
 	public int life = 0;
 	@Override
-	protected void addAdditionalSaveData(CompoundTag compoundTag) {
-		if (this.ownerUUID != null) {
-			compoundTag.putUUID("Owner", this.ownerUUID);
-		}
-		compoundTag.putInt("Life", life);
-		compoundTag.putFloat("LightLockX", this.getLightLockX());
-		compoundTag.putFloat("LightLockY", this.getLightLockY());
-		compoundTag.putFloat("LightLockZ", this.getLightLockZ());
-		compoundTag.putFloat("SelfX", this.getSelfX());
-		compoundTag.putFloat("SelfY", this.getSelfY());
-		compoundTag.putFloat("SelfZ", this.getSelfZ());
-		compoundTag.putFloat("TargetX", this.getTargetX());
-		compoundTag.putFloat("TargetY", this.getTargetY());
-		compoundTag.putFloat("TargetZ", this.getTargetZ());
+	protected void addAdditionalSaveData(ValueOutput output) {
+		EntityReference.store(this.ownerReference, output, "Owner");
+		output.putInt("Life", life);
+		output.putFloat("LightLockX", this.getLightLockX());
+		output.putFloat("LightLockY", this.getLightLockY());
+		output.putFloat("LightLockZ", this.getLightLockZ());
+		output.putFloat("SelfX", this.getSelfX());
+		output.putFloat("SelfY", this.getSelfY());
+		output.putFloat("SelfZ", this.getSelfZ());
+		output.putFloat("TargetX", this.getTargetX());
+		output.putFloat("TargetY", this.getTargetY());
+		output.putFloat("TargetZ", this.getTargetZ());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag compoundTag) {
-		if (compoundTag.hasUUID("Owner")) {
-			this.ownerUUID = compoundTag.getUUID("Owner");
-		}
-		this.life = compoundTag.getInt("Life");
-		this.setLightLockX(compoundTag.getFloat("LightLockX"));
-		this.setLightLockY(compoundTag.getFloat("LightLockY"));
-		this.setLightLockZ(compoundTag.getFloat("LightLockZ"));
-		this.setSelfX(compoundTag.getFloat("SelfX"));
-		this.setSelfY(compoundTag.getFloat("SelfY"));
-		this.setSelfZ(compoundTag.getFloat("SelfZ"));
-		this.setTargetX(compoundTag.getFloat("TargetX"));
-		this.setTargetY(compoundTag.getFloat("TargetY"));
-		this.setTargetZ(compoundTag.getFloat("TargetZ"));
+	protected void readAdditionalSaveData(ValueInput input) {
+		this.ownerReference = EntityReference.read(input, "Owner");
+		this.life = input.getIntOr("Life", 0);
+		this.setLightLockX(input.getFloatOr("LightLockX", 0.0F));
+		this.setLightLockY(input.getFloatOr("LightLockY", 0.0F));
+		this.setLightLockZ(input.getFloatOr("LightLockZ", 0.0F));
+		this.setSelfX(input.getFloatOr("SelfX", 0.0F));
+		this.setSelfY(input.getFloatOr("SelfY", 0.0F));
+		this.setSelfZ(input.getFloatOr("SelfZ", 0.0F));
+		this.setTargetX(input.getFloatOr("TargetX", 0.0F));
+		this.setTargetY(input.getFloatOr("TargetY", 0.0F));
+		this.setTargetZ(input.getFloatOr("TargetZ", 0.0F));
 	}
 
 	@Override
-	protected void defineSynchedData() {
-		this.getEntityData().define(LIGHT_LOCK_X, 0f);
-		this.getEntityData().define(LIGHT_LOCK_Y, 0f);
-		this.getEntityData().define(LIGHT_LOCK_Z, 0f);
-		this.getEntityData().define(SELF_X, 0f);
-		this.getEntityData().define(SELF_Y, 0f);
-		this.getEntityData().define(SELF_Z, 0f);
-		this.getEntityData().define(TARGET_X, 0f);
-		this.getEntityData().define(TARGET_Y, 0f);
-		this.getEntityData().define(TARGET_Z, 0f);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(LIGHT_LOCK_X, 0f);
+		builder.define(LIGHT_LOCK_Y, 0f);
+		builder.define(LIGHT_LOCK_Z, 0f);
+		builder.define(SELF_X, 0f);
+		builder.define(SELF_Y, 0f);
+		builder.define(SELF_Z, 0f);
+		builder.define(TARGET_X, 0f);
+		builder.define(TARGET_Y, 0f);
+		builder.define(TARGET_Z, 0f);
 	}
 
 	public int getMaxTick() {
@@ -340,9 +343,11 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 				&& AttackFind.FindCanNotAttack(this.getOwner(), livingEntity)) {
 			return;
 		}
-		entity.invulnerableTime = 0;
-		if(!entity.hurt(AttackFind.findDamageType(this, DamageTypes.LIGHTNING_BOLT, this, this.getOwner()), (float) spellDamage)){
-			entity.hurt(AttackFind.findDamageType(this, DamageTypes.MAGIC, this, this.getOwner()), (float) spellDamage/2);
+		entity.setInvulnerableTime(0);
+		if (entity.level() instanceof ServerLevel serverLevel) {
+			if(!entity.hurtServer(serverLevel, AttackFind.findDamageType(this, DamageTypes.LIGHTNING_BOLT, this, this.getOwner()), (float) spellDamage)){
+				entity.hurtServer(serverLevel, AttackFind.findDamageType(this, DamageTypes.MAGIC, this, this.getOwner()), (float) spellDamage/2);
+			}
 		};
 	}
 	public void targetPosAbout() {
@@ -399,8 +404,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	}
 
 	private List<Entity> findEntitiesOnRay(Vec3 start, Vec3 end, LivingEntity caster) {
-		List<Entity> result = new ArrayList<>();
-		HitResultContext hitContext = new HitResultContext(start, end);
+		List<RayHit> hits = new ArrayList<>();
 		List<Entity> allEntities = this.level().getEntities(
 				caster,
 				new AABB(start, end).inflate(2.5),
@@ -410,12 +414,15 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 			AABB entityBox = entity.getBoundingBox().inflate(2.5f);
 			Optional<Vec3> hitPoint = entityBox.clip(start, end);
 			if (hitPoint.isPresent()) {
-				result.add(entity);
-				hitContext.addHit(entity, hitPoint.get());
+				hits.add(new RayHit(entity, start.distanceToSqr(hitPoint.get())));
 			}
 		}
-		hitContext.sortByDistance();
-		return hitContext.getEntities();
+		hits.sort(Comparator.comparingDouble(RayHit::distanceSqr));
+		List<Entity> sorted = new ArrayList<>(hits.size());
+		for (RayHit hit : hits) {
+			sorted.add(hit.entity());
+		}
+		return sorted;
 	}
 
 	@Nullable
@@ -432,8 +439,8 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 	public float getBeamScaleAdd() {
 		int maxTick = getMaxTick();
 		int current = this.life;
-		float fadeIn = Mth.clamp((float) current / 10.0f, 0.0f, 1.0f);
-		float fadeOut = Mth.clamp((float) (maxTick - current) / 20.0f, 0.0f, 1.0f);
+		float fadeIn = Math.clamp((float) current / 10.0f, 0.0f, 1.0f);
+		float fadeOut = Math.clamp((float) (maxTick - current) / 20.0f, 0.0f, 1.0f);
 		return Math.min(fadeIn, fadeOut);
 	}
 
@@ -441,28 +448,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 		return 7.5F * getBeamScaleAdd();
 	}
 
-	private static class HitResultContext {
-		private final Vec3 start;
-		private final Map<Entity, Vec3> hits = new HashMap<>();
-		private final Map<Entity, Double> distances = new HashMap<>();
-
-		public HitResultContext(Vec3 start, Vec3 end) {
-			this.start = start;
-		}
-
-		public void addHit(Entity entity, Vec3 hitPoint) {
-			hits.put(entity, hitPoint);
-			distances.put(entity, start.distanceTo(hitPoint));
-		}
-
-		public void sortByDistance() {
-		}
-
-		public List<Entity> getEntities() {
-			List<Entity> sorted = new ArrayList<>(hits.keySet());
-			sorted.sort(Comparator.comparingDouble(e -> distances.get(e)));
-			return sorted;
-		}
+	private record RayHit(Entity entity, double distanceSqr) {
 	}
 
 	@Override
@@ -470,7 +456,7 @@ public class LightningstoneBeamEntity extends Entity implements OwnableEntity {
 		return distance < 4096.0;
 	}
 
-	public ResourceLocation getBeamLocation() {
-		return new ResourceLocation(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
+	public Identifier getBeamLocation() {
+		return Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/lightningstone_beam.png");
 	}
 }

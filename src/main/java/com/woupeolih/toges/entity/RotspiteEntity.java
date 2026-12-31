@@ -2,7 +2,8 @@ package com.woupeolih.toges.entity;
 
 import com.woupeolih.toges.entity.boss.toge.TogeBaseEntity;
 import com.woupeolih.toges.goal.HelpAlliesGoal;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,17 +17,20 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.animal.Turtle;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -44,11 +48,12 @@ public class RotspiteEntity extends Zombie {
 	public RotspiteEntity(EntityType<? extends RotspiteEntity> p_28285_, Level p_28286_) {
 		super(p_28285_, p_28286_);
 		this.setCanPickUpLoot(true);
-		this.fixupDimensions();
+		this.refreshDimensions();
 	}
 
-	public boolean isAlliedTo(Entity p_33314_) {
-		if (super.isAlliedTo(p_33314_)) {
+	@Override
+	protected boolean considersEntityAsAlly(Entity p_33314_) {
+		if (super.considersEntityAsAlly(p_33314_)) {
 			return true;
 		} else if (p_33314_ instanceof LivingEntity living&& (living instanceof ChuckleskullEntity || living instanceof RotspiteEntity || living instanceof TogeBaseEntity)) {
 			return this.getTeam() == null && p_33314_.getTeam() == null;
@@ -106,10 +111,13 @@ public class RotspiteEntity extends Zombie {
 		}
 	}
 
-	public ItemStack equipItemIfPossible(ItemStack p_255842_) {
-		EquipmentSlot equipmentslot = getEquipmentSlotForItem(p_255842_);
+	public ItemStack equipItemIfPossible(ServerLevel level, ItemStack p_255842_) {
+		EquipmentSlot equipmentslot = this.getEquipmentSlotForItem(p_255842_);
+		if (!this.isEquippableInSlot(p_255842_, equipmentslot)) {
+			return ItemStack.EMPTY;
+		}
 		ItemStack itemstack = this.getItemBySlot(equipmentslot);
-		boolean flag = this.canReplaceCurrentItem(p_255842_, itemstack);
+		boolean flag = this.canReplaceCurrentItem(p_255842_, itemstack, equipmentslot);
 		if (equipmentslot.isArmor() && !flag) {
 			equipmentslot = EquipmentSlot.MAINHAND;
 			itemstack = this.getItemBySlot(equipmentslot);
@@ -121,34 +129,35 @@ public class RotspiteEntity extends Zombie {
 			flag = itemstack.isEmpty();
 		}
 		else if (flag && this.canHoldItem(p_255842_)) {
-			double d0 = (double)this.getEquipmentDropChance(equipmentslot);
+			double d0 = (double)this.getDropChances().byEquipment(equipmentslot);
 			if (!itemstack.isEmpty() && (double)Math.max(this.random.nextFloat() - 0.1F, 0.0F) < d0) {
-				this.spawnAtLocation(itemstack);
+				this.spawnAtLocation(level, itemstack);
 			}
 
 			if (equipmentslot.isArmor() && p_255842_.getCount() > 1) {
 				ItemStack itemstack1 = p_255842_.copyWithCount(1);
 				this.setItemSlotAndDropWhenKilled(equipmentslot, itemstack1);
+				this.setPersistenceRequired();
 				return itemstack1;
 			} else {
 				this.setItemSlotAndDropWhenKilled(equipmentslot, p_255842_);
+				this.setPersistenceRequired();
 				return p_255842_;
 			}
 		}
 		return ItemStack.EMPTY;
 	}
 	public boolean isFood(ItemStack itemStack) {
-		Item item = itemStack.getItem();
-		return item.isEdible();
+		return itemStack.has(DataComponents.FOOD);
 	}
 
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (this.getMainHandItem().isEdible()) {
+		if (this.getMainHandItem().has(DataComponents.FOOD)) {
 			this.startUsingItem(InteractionHand.MAIN_HAND);
 		}
-		if (this.getMainHandItem().isEdible()) {
+		if (this.getMainHandItem().has(DataComponents.FOOD)) {
 			this.startUsingItem(InteractionHand.OFF_HAND);
 		}
 		//
@@ -164,25 +173,33 @@ public class RotspiteEntity extends Zombie {
 		this.idleAnimationState.startIfStopped(this.tickCount);
 	}
 
-	public ItemStack eat(Level level, ItemStack itemStack) {
-		this.heal(itemStack.getFoodProperties(this) != null ? Objects.requireNonNull(itemStack.getFoodProperties(this)).getNutrition() : 1f);
-		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
-		this.level().broadcastEntityEvent(this, (byte)6);
-		return super.eat(level, itemStack);
+	@Override
+	protected void completeUsingItem() {
+		// TODO 26.4: LivingEntity#eat(Level, ItemStack, FoodProperties) was removed; food consumption now goes through
+		// Consumable#onConsume. Preserve this mob's extra heal/burp/entity-event when a food item finishes being used.
+		InteractionHand hand = this.getUsedItemHand();
+		ItemStack useItem = this.getUseItem();
+		FoodProperties foodProperties = useItem.get(DataComponents.FOOD);
+		boolean willConsume = this.isUsingItem() && !useItem.isEmpty() && useItem.equals(this.getItemInHand(hand));
+		if (willConsume && foodProperties != null) {
+			this.heal(foodProperties.nutrition());
+			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, this.level().getRandom().nextFloat() * 0.1F + 0.9F);
+			this.level().broadcastEntityEvent(this, (byte)6);
+		}
+		super.completeUsingItem();
 	}
 	protected boolean convertsInWater() {
 		return false;
 	}
 
 
-	protected float getStandingEyeHeight(Pose p_34313_, EntityDimensions p_34314_) {
-		if (this.isNormal())
-			return this.isBaby() ? 0.93F : 1.74F;
-		return this.isBaby() ? 0.2f : 0.24f;
-	}
 	@Override
-	public EntityDimensions getDimensions(Pose pose) {
-		return super.getDimensions(pose).scale(1f, this.isNormal() ? 1.3f : 1f);
+	public EntityDimensions getDefaultDimensions(Pose pose) {
+		EntityDimensions dimensions = super.getDefaultDimensions(pose).scale(1f, this.isNormal() ? 1.3f : 1f);
+		float eyeHeight = this.isNormal()
+				? (this.isBaby() ? 0.93F : 1.74F)
+				: (this.isBaby() ? 0.2f : 0.24f);
+		return dimensions.withEyeHeight(eyeHeight);
 	}
 	@Override
 	public void refreshDimensions() {
@@ -248,23 +265,23 @@ public class RotspiteEntity extends Zombie {
 		}
 	}
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("AnimTick", this.getAnimTick());
-		compoundTag.putBoolean("Normal", this.isNormal());
+	public void addAdditionalSaveData(ValueOutput valueOutput) {
+		super.addAdditionalSaveData(valueOutput);
+		valueOutput.putInt("AnimTick", this.getAnimTick());
+		valueOutput.putBoolean("Normal", this.isNormal());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		this.setAnimTick(compoundTag.getInt("AnimTick"));
-		this.setNormal(compoundTag.getBoolean("Normal"));
+	public void readAdditionalSaveData(ValueInput valueInput) {
+		super.readAdditionalSaveData(valueInput);
+		this.setAnimTick(valueInput.getIntOr("AnimTick", 0));
+		this.setNormal(valueInput.getBooleanOr("Normal", false));
 	}
 	@Override
-	protected void defineSynchedData() {
-		super.defineSynchedData();
-		this.getEntityData().define(ANIM_STATE, 0);
-		this.getEntityData().define(ANIM_TICK, 0);
-		this.getEntityData().define(NORMAL, false);
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ANIM_STATE, 0);
+		builder.define(ANIM_TICK, 0);
+		builder.define(NORMAL, false);
 	}
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> entityDataAccessor) {
@@ -292,26 +309,26 @@ public class RotspiteEntity extends Zombie {
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity p_32892_) {
+	public boolean doHurtTarget(ServerLevel serverLevel, Entity p_32892_) {
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(10);
 			this.setAnimationState("attack");
 		}
-		boolean flag = super.doHurtTarget(p_32892_);
+		boolean flag = super.doHurtTarget(serverLevel, p_32892_);
 		if (flag && this.getMainHandItem().isEmpty() && p_32892_ instanceof LivingEntity) {
-			float f = this.level().getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+			float f = serverLevel.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
 			((LivingEntity)p_32892_).addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * (int)f), this);
 		}
 		return flag;
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, MobSpawnType p_34299_, @Nullable SpawnGroupData p_34300_, @Nullable CompoundTag p_34301_) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor p_34297_, DifficultyInstance p_34298_, EntitySpawnReason p_34299_, @Nullable SpawnGroupData p_34300_) {
 		if (!this.level().isClientSide()) {
 			this.setAnimTick(20);
 			this.setAnimationState("start");
 		}
-		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_, p_34301_);
+		p_34300_ = super.finalizeSpawn(p_34297_, p_34298_, p_34299_, p_34300_);
 		this.setCanPickUpLoot(true);
 		return p_34300_;
 	}

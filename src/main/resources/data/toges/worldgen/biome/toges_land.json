@@ -1,27 +1,82 @@
 {
-  "has_precipitation": true,
-  "temperature": 0.5,
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [
+            {
+              "type": "toges:sigma_pig",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 2,
+                "max_inclusive": 4
+              },
+              "weight": 3
+            },
+            {
+              "type": "toges:alpha_cow",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 2,
+                "max_inclusive": 4
+              },
+              "weight": 3
+            },
+            {
+              "type": "toges:chad_wolf",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              },
+              "weight": 2
+            }
+          ],
+          "misc": [],
+          "monster": [
+            {
+              "type": "toges:rotspite",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              },
+              "weight": 2
+            },
+            {
+              "type": "toges:chuckleskull",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              },
+              "weight": 2
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#403453",
+    "minecraft:visual/sky_color": "#3a2f48",
+    "minecraft:visual/water_fog_color": "#3d1ca8"
+  },
+  "carvers": [
+    "minecraft:cave",
+    "minecraft:cave_extra_underground",
+    "minecraft:canyon"
+  ],
   "downfall": 0.5,
   "effects": {
-    "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
-      "tick_delay": 6000
-    },
-    "foliage_color": -10860946,
-    "grass_color": -10465936,
-    "sky_color": -6520894,
-    "fog_color": -6520894,
-    "water_color": -12772184,
-    "water_fog_color": -12772184
-  },
-  "carvers": {
-    "air": [
-      "minecraft:cave",
-      "minecraft:cave_extra_underground",
-      "minecraft:canyon"
-    ]
+    "water_color": "#3d1ca8",
+    "foliage_color": "#5a466e",
+    "grass_color": "#604d70"
   },
   "features": [
     [],
@@ -31,10 +86,8 @@
     [
       "minecraft:amethyst_geode"
     ],
-    [
-    ],
-    [
-    ],
+    [],
+    [],
     [],
     [
       "minecraft:ore_dirt",
@@ -85,49 +138,6 @@
       "minecraft:freeze_top_layer"
     ]
   ],
-  "spawn_costs": {},
-  "spawners": {
-    "monster": [
-      {
-        "type": "toges:rotspite",
-        "maxCount": 4,
-        "minCount": 1,
-        "weight": 2
-      },
-      {
-        "type": "toges:chuckleskull",
-        "maxCount": 3,
-        "minCount": 1,
-        "weight": 2
-      }
-    ],
-    "creature": [
-      {
-        "type": "toges:sigma_pig",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 3
-      },
-      {
-        "type": "toges:alpha_cow",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 3
-      },
-      {
-        "type": "toges:chad_wolf",
-        "maxCount": 4,
-        "minCount": 1,
-        "weight": 2
-      }
-    ],
-    "ambient": [],
-    "axolotls": [],
-    "underground_water_creature": [],
-    "water_creature": [
-    ],
-    "water_ambient": [
-    ],
-    "misc": []
-  }
+  "has_precipitation": true,
+  "temperature": 0.5
 }

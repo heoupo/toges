@@ -7,13 +7,13 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class TogesTabs {
 	public static final DeferredRegister<CreativeModeTab> REGISTRY = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Toges.MODID);
 	//方块-物品-工具-盔甲-刷怪蛋
-	public static final RegistryObject<CreativeModeTab> TOGES_TAB = REGISTRY.register("toges_tab",
+	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TOGES_TAB = REGISTRY.register("toges_tab",
 			() -> CreativeModeTab.builder().title(Component.translatable("item_group.toges.toges_tab")).icon(() -> new ItemStack(TogesItems.TOGE_SPAWN_EGG.get())).displayItems((parameters, tabData) -> {
 				tabData.accept(Blocks.MUD);
 				tabData.accept(Items.BRUSH);

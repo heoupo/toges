@@ -66,7 +66,7 @@ public class SkillUse {
                     case 0: {
                         TemperedChuckleVanguardEntity entity =
                                 TogesEntityType.TEMPERED_CHUCKLE_VANGUARD.get()
-                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                                        .spawn(serverLevel, summonPos, EntitySpawnReason.MOB_SUMMONED);
                         if (entity != null) {
                             entity.setTame(true);
                             entity.setOwnerUUID(caster.getUUID());
@@ -93,7 +93,7 @@ public class SkillUse {
                     case 1: {
                         TemperedArmoredSpiteEntity entity =
                                 TogesEntityType.TEMPERED_ARMORED_SPITE.get()
-                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                                        .spawn(serverLevel, summonPos, EntitySpawnReason.MOB_SUMMONED);
                         if (entity != null) {
                             entity.setTame(true);
                             entity.setOwnerUUID(caster.getUUID());
@@ -117,7 +117,7 @@ public class SkillUse {
                     case 2: {
                         TemperedChuckleskullEntity entity =
                                 TogesEntityType.TEMPERED_CHUCKLESKULL.get()
-                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                                        .spawn(serverLevel, summonPos, EntitySpawnReason.MOB_SUMMONED);
                         if (entity != null) {
                             entity.setTame(true);
                             entity.setOwnerUUID(caster.getUUID());
@@ -141,7 +141,7 @@ public class SkillUse {
                     case 3: {
                         TemperedRotspiteEntity entity =
                                 TogesEntityType.TEMPERED_ROTSPITE.get()
-                                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                                        .spawn(serverLevel, summonPos, EntitySpawnReason.MOB_SUMMONED);
                         if (entity != null) {
                             entity.setTame(true);
                             entity.setOwnerUUID(caster.getUUID());
@@ -241,7 +241,7 @@ public class SkillUse {
                 if (AttackFind.FindCanNotAttack(caster, livingEntityControl)) continue;
                 for (int i = 0; i < count; ++i) {
                     BlockPos summonPos = Main.findSpawnPositionNearFillOnBlock(caster, 15);
-                    MuscleLightningstoneCubeWingEntity muscleLightningstoneCubeWing = TogesEntityType.MUSCLE_LIGHTNINGSTONE_CUBE_WING.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), MobSpawnType.MOB_SUMMONED);
+                    MuscleLightningstoneCubeWingEntity muscleLightningstoneCubeWing = TogesEntityType.MUSCLE_LIGHTNINGSTONE_CUBE_WING.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), EntitySpawnReason.MOB_SUMMONED);
                     if (muscleLightningstoneCubeWing != null) {
                         muscleLightningstoneCubeWing.setTame(true);
                         muscleLightningstoneCubeWing.setOwnerUUID(caster.getUUID());
@@ -257,16 +257,16 @@ public class SkillUse {
                         }
                     }
                 }
-                if (!livingEntityControl.level().isClientSide) {
+                if (!livingEntityControl.level().isClientSide()) {
                     livingEntityControl.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * skillEffectTime+40, skillEffectLevel - 1), caster);
                     livingEntityControl.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * skillEffectTime+40, skillEffectLevel - 1), caster);
                     livingEntityControl.addEffect(new MobEffectInstance(MobEffects.HUNGER, 20 * skillEffectTime+40, skillEffectLevel - 1), caster);
-                    livingEntityControl.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * skillEffectTime, skillEffectLevel), caster);
+                    livingEntityControl.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20 * skillEffectTime, skillEffectLevel), caster);
                 }
             }
             if (!caster.level().isClientSide()) {
-                caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3), caster);
-                caster.addEffect(new MobEffectInstance(TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE.get(), 180 * skillEffectTime, skillEffectLevel - 1), caster);
+                caster.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 12, 3), caster);
+                caster.addEffect(new MobEffectInstance(TogesMobEffects.LIGHTNINGSTONE_BEAST_CHARGE, 180 * skillEffectTime, skillEffectLevel - 1), caster);
             }
             if (!caster.isInvisible()) {
                 serverLevel.sendParticles(TogesParticleTypes.LIGHTNINGSTONE_EAST_BEAST_SOUND_SHOCKWAVE.get(), caster.getX(), caster.getY() + caster.getEyeHeight(), caster.getZ(), 0, 0, 0, 0, 0);
@@ -280,7 +280,7 @@ public class SkillUse {
             PlayerTeam teams = (PlayerTeam) caster.getTeam();
             for (int i = 0; i < count; ++i) {
                 BlockPos summonPos = Main.findSpawnPositionNearFillOnBlock(caster, summonDistance);
-                LightningstoneEastWestSouthNorthDispenserEntity dis = TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), MobSpawnType.MOB_SUMMONED);
+                LightningstoneEastWestSouthNorthDispenserEntity dis = TogesEntityType.LIGHTNINGSTONE_EAST_WEST_SOUTH_NORTH_DISPENSER.get().spawn(serverLevel, BlockPos.containing(summonPos.getX(), summonPos.getY(), summonPos.getZ()), EntitySpawnReason.MOB_SUMMONED);
 
                 if (dis != null) {
                     dis.setTame(true);
@@ -311,7 +311,7 @@ public class SkillUse {
                 //自身位置
                 BlockPos summonPos = Main.findSpawnPositionNearFillOnBlock(caster, summonDistance);
                 LightningstoneMineEntity trap = TogesEntityType.LIGHTNINGSTONE_MINE.get()
-                        .spawn(serverLevel, summonPos, MobSpawnType.MOB_SUMMONED);
+                        .spawn(serverLevel, summonPos, EntitySpawnReason.MOB_SUMMONED);
                 if (trap != null) {
                     trap.setPos(summonPos.getX() + 0.5D, summonPos.getY() - 0.49D, summonPos.getZ() + 0.5D);
                     trap.spellDamage = spellDamage;
@@ -322,7 +322,7 @@ public class SkillUse {
                 //目标位置
                 BlockPos summonPosTarget = Main.findSpawnPositionNearFillOnBlock(target, summonDistanceTarget);
                 LightningstoneMineEntity trapTarget = TogesEntityType.LIGHTNINGSTONE_MINE.get()
-                        .spawn(serverLevel, summonPosTarget, MobSpawnType.MOB_SUMMONED);
+                        .spawn(serverLevel, summonPosTarget, EntitySpawnReason.MOB_SUMMONED);
                 if (trapTarget != null) {
                     trapTarget.setPos(summonPosTarget.getX() + 0.5D, summonPosTarget.getY() - 0.49D, summonPosTarget.getZ() + 0.5D);
                     trapTarget.spellDamage = spellDamage;

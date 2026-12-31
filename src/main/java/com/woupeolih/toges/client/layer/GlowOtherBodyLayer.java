@@ -1,44 +1,56 @@
 package com.woupeolih.toges.client.layer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
-import net.minecraft.client.Minecraft;
+import com.woupeolih.toges.client.TogesRenderData;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
-public class GlowOtherBodyLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private final EntityModel<T> model;
-    private final ResourceLocation textureLocation;
+/**
+ * 能量漩涡外壳（原版 {@code EnergySwirlLayer} 的模组版 / 旧“至耀”发光叠层）。
+ * <p>
+ * 26.4.1: 图层只能拿到 RenderState。发光标记由 NeoForge 的
+ * {@code RegisterRenderStateModifiersEvent} 写入 {@code EntityRenderState} 的 render data
+ * （{@link TogesRenderData#TOGE_GLOW}），不再依赖 ExtendEntityRenderState 的 Mixin。
+ */
+public class GlowOtherBodyLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
+    private final Identifier textureLocation;
 
-    public GlowOtherBodyLayer(RenderLayerParent<T, M> renderLayerParent, M m, ResourceLocation resourceLocation) {
+    public GlowOtherBodyLayer(RenderLayerParent<S, M> renderLayerParent, Identifier resourceLocation) {
         super(renderLayerParent);
-        this.model = m;
         this.textureLocation = resourceLocation;
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, int n, T t, float f, float f2, float f3, float f4, float f5, float f6) {
-        float f7 = (float)t.tickCount + f3;
-        Minecraft minecraft = Minecraft.getInstance();
-        if (t instanceof ITogeGlowEntity glow){
-            if(glow.isTogeGlow()){
-        boolean bl = minecraft.shouldEntityAppearGlowing(t) && t.isInvisible();
-        if (t.isInvisible() && !bl) {
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, S state, float yRot, float xRot) {
+        if (!Boolean.TRUE.equals(state.getRenderData(TogesRenderData.TOGE_GLOW))) {
             return;
         }
-        this.getParentModel().copyPropertiesTo(this.model);
-        this.model.prepareMobModel(t, f, f2, f3);
-        this.model.setupAnim(t, f, f2, f4, f5, f6);
-        VertexConsumer vertexConsumer = multiBufferSource.getBuffer(RenderType.energySwirl(this.textureLocation, xOffset(f7), yOffset(f7)));
-        this.model.renderToBuffer(poseStack, vertexConsumer, n, LivingEntityRenderer.getOverlayCoords(t, 0.0f), 1.0f, 1.0f, 1.0f, 1.0f);
-    }}
+        if (state.isInvisible && !state.appearsGlowing()) {
+            return;
+        }
+        float f7 = state.ageInTicks;
+        // The glow layer is appended by EntityRenderersEvent.AddLayers (after armor/held-item
+        // layers), whereas the old Mixin prepended it. Order 0 keeps the shell behind the
+        // order-1 armor layers, matching the old layering (body -> glow -> armor -> held item).
+        submitNodeCollector.order(0).submitModel(
+                // 26.4: use the renderer's current model, not the one captured at construction time;
+                // AgeableMobRenderer swaps this.model to the baby model in submit().
+                this.getParentModel(),
+                state,
+                poseStack,
+                RenderTypes.energySwirl(this.textureLocation, this.xOffset(f7), this.yOffset(f7)),
+                lightCoords,
+                LivingEntityRenderer.getOverlayCoords(state, 0.0F),
+                -1,
+                null,
+                state.outlineColor
+        );
     }
 
     private float xOffset(float f) {
@@ -49,4 +61,3 @@ public class GlowOtherBodyLayer<T extends LivingEntity, M extends EntityModel<T>
         return f * 0.02f;
     }
 }
-

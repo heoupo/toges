@@ -2,15 +2,18 @@ package com.woupeolih.toges.client.model;
 
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.TogeAnimation;
-import com.woupeolih.toges.entity.boss.toge.TogeEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class TogeModel<T extends TogeEntity> extends AnimHumanoidModel<T>  {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "toge"), "main");
+/**
+ * 26.4.1: {@code TogeModel<T extends TogeEntity>} → {@code TogeModel<S extends TogesHumanoidRenderState>}。
+ * 动画/状态字段（idle/attack1/attack2/dead/start、isAggressive、isPassenger）全部改从 RenderState 读取。
+ */
+public class TogeModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "toge"), "main");
 	private final ModelPart root;
 	private final ModelPart head;
 	private final ModelPart body;
@@ -46,6 +49,8 @@ public class TogeModel<T extends TogeEntity> extends AnimHumanoidModel<T>  {
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F))
 				.texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.0F))
 				.texOffs(16, 32).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)), PartPose.offset(0.0F, 0.0F, 0.0F));
@@ -65,34 +70,29 @@ public class TogeModel<T extends TogeEntity> extends AnimHumanoidModel<T>  {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	public ModelPart root() {
-		return this.root;
-	}
-
-
 	@Override
-	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.animateHeadLookTarget(f4, f5);
-		this.animate(t.idleAnimationState, TogeAnimation.IDLE, f3);
-		if (t.isAggressive()) {
-			this.animateWalk(TogeAnimation.RUN, f, f2, 2.0f, 2.0f);
+		this.animateHeadLookTarget(state);
+		this.animate(state.idle, TogeAnimation.IDLE, state.ageInTicks);
+		if (state.isAggressive) {
+			this.animateWalk(TogeAnimation.RUN, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
 		else {
-			this.animateWalk(TogeAnimation.WALK, f, f2, 2.0f, 2.0f);
+			this.animateWalk(TogeAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
-		this.animate(t.attack1AnimationState, TogeAnimation.ATTACK1, f3);
-		this.animate(t.attack2AnimationState, TogeAnimation.ATTACK2, f3);
-		this.animate(t.deadAnimationState, TogeAnimation.DEAD, f3);
-		this.animate(t.startAnimationState, TogeAnimation.START, f3);
-		this.hat.copyFrom(this.head);
-		this.jacket.copyFrom(this.body);
-		this.left_sleeve.copyFrom(this.left_arm);
-		this.right_sleeve.copyFrom(this.right_arm);
-		this.left_pants.copyFrom(this.left_leg);
-		this.right_pants.copyFrom(this.right_leg);
+		this.animate(state.attack1, TogeAnimation.ATTACK1, state.ageInTicks);
+		this.animate(state.attack2, TogeAnimation.ATTACK2, state.ageInTicks);
+		this.animate(state.dead, TogeAnimation.DEAD, state.ageInTicks);
+		this.animate(state.start, TogeAnimation.START, state.ageInTicks);
+		copyPose(this.head, this.hat);
+		copyPose(this.body, this.jacket);
+		copyPose(this.left_arm, this.left_sleeve);
+		copyPose(this.right_arm, this.right_sleeve);
+		copyPose(this.left_leg, this.left_pants);
+		copyPose(this.right_leg, this.right_pants);
 		//骑乘
-		if (this.riding) {
+		if (state.isPassenger) {
 			this.rightLeg.xRot = -1.4137167F;
 			this.rightLeg.yRot = ((float)Math.PI / 10F);
 			this.rightLeg.zRot = 0.07853982F;
@@ -102,13 +102,12 @@ public class TogeModel<T extends TogeEntity> extends AnimHumanoidModel<T>  {
 		}
 	}
 
-	private void animateHeadLookTarget(float p_233517_, float p_233518_) {
-		this.head.xRot = p_233518_ * ((float)Math.PI / 180F);
-		this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
 	}
 
 	public ModelPart getRightArm() {
 		return this.right_arm;
 	}
 }
-

@@ -1,8 +1,9 @@
 {
   "pack": {
     "description": {
-      "text": "${mod_id} resources"
+      "text": "toges resources"
     },
-    "pack_format": 15
+    "min_format": 104,
+    "max_format": 129
   }
 }

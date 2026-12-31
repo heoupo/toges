@@ -19,9 +19,12 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +40,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 		super(p_37598_, p_37599_);
 	}
 	public TogeNecromancerBulletEntity(double spellDamage, Level level, LivingEntity livingEntity, double d, double d2, double d3) {
-		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), livingEntity, d, d2, d3, level);
+		super(TogesEntityType.TOGE_NECROMANCER_BULLET.get(), livingEntity, new Vec3(d, d2, d3), level);
 		this.spellDamage = spellDamage;
 	}
 
@@ -69,37 +72,33 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 	@Nullable
 	private Entity target;
 	@Nullable
-	private UUID targetUUID;
+	private EntityReference<Entity> targetReference;
 	@Nullable
 	public Entity getTarget() {
-		Entity entity;
-		if (this.target == null && this.targetUUID != null && this.level() instanceof ServerLevel && (entity = ((ServerLevel)this.level()).getEntity(this.targetUUID)) instanceof Entity) {
-			this.target = entity;
+		if (this.target == null && this.targetReference != null) {
+			this.target = EntityReference.getEntity(this.targetReference, this.level());
 		}
 		return this.target;
 	}
 	public void setTarget(@Nullable Entity entity) {
 		this.target = entity;
-		this.targetUUID = entity == null ? null : entity.getUUID();
+		this.targetReference = EntityReference.of(entity);
 	}
 	public int life;
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		if (this.targetUUID != null) {
-			compoundTag.putUUID("Target", this.targetUUID);
-		}
-		compoundTag.putInt("life", this.life);
-		compoundTag.putDouble("spellDamage", this.spellDamage);
+	public void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		EntityReference.store(this.targetReference, output, "Target");
+		output.putInt("life", this.life);
+		output.putDouble("spellDamage", this.spellDamage);
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
-		if (compoundTag.hasUUID("Target")) {
-			this.targetUUID = compoundTag.getUUID("Target");
-		}
-		this.life = compoundTag.getInt("life");
-		this.spellDamage = compoundTag.getDouble("spellDamage");
+	public void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.targetReference = EntityReference.read(input, "Target");
+		this.target = null;
+		this.life = input.getIntOr("life", 0);
+		this.spellDamage = input.getDoubleOr("spellDamage", 0.0D);
 	}
 	@Override
 	public void tick() {
@@ -110,7 +109,7 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 		}
 
 
-		if (level().isClientSide) {
+		if (level().isClientSide()) {
 			Vec3 offsetBack = this.getDeltaMovement().normalize().scale(-0.8);
 			trailPoints.add(new TrailPoint(position().add(offsetBack).add(0,0.1875,0), life));
 			// 移除超龄的点
@@ -156,18 +155,20 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 
 	protected void onHitEntity(EntityHitResult p_37626_) {
 		super.onHitEntity(p_37626_);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
+			ServerLevel serverLevel = (ServerLevel) this.level();
 			Entity entity = p_37626_.getEntity();
 			Entity entity1 = this.getOwner();
 			boolean flag;
 			if (entity1 instanceof LivingEntity livingentity) {
-				entity.invulnerableTime = 0;
-				flag = entity.hurt(this.damageSources().indirectMagic(this, livingentity), (float) spellDamage * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth()* (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0));
+				entity.setInvulnerableTime(0);
+				DamageSource damageSource = this.damageSources().indirectMagic(this, livingentity);
+				flag = entity.hurtServer(serverLevel, damageSource, (float) spellDamage * (entity instanceof Player ? 0.5f : 1f) + (entity instanceof LivingEntity living && living.getMaxHealth() > 20 ? living.getMaxHealth()* (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0));
 				if (flag) {
-					this.doEnchantDamageEffects(livingentity, entity);
+					EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
 				}
 			} else {
-                entity.hurt(this.damageSources().magic(), (float) spellDamage);
+                entity.hurtServer(serverLevel, this.damageSources().magic(), (float) spellDamage);
             }
 
 		}
@@ -185,28 +186,27 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 		}
 		super.onHit(p_37626_);
 		if (!this.level().isClientSide()) {
+			ServerLevel serverLevel = (ServerLevel) this.level();
 			this.level().broadcastEntityEvent(this, (byte)3);
 			float distance = 2f;
 			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, this.getSoundSource(), 0.5f, 2.0F);
-			if (this.level() instanceof ServerLevel serverLevel) {
-				for (int i = 0; i < 20; ++i) {
-					RandomSource random = RandomSource.create();
-					double d = random.nextGaussian() * 0.02;
-					double d2 = random.nextGaussian() * 0.02;
-					double d3 = random.nextGaussian() * 0.02;
-					float x = (float) this.getX((2.0 * random.nextDouble() - 1.0) * ((distance/2 + random.nextDouble() * 2)));
-					float y = (float) this.getY((2.0 * random.nextDouble() - 1.0) * ((distance/3 + random.nextDouble() * 2)));
-					float z = (float) this.getZ((2.0 * random.nextDouble() - 1.0) * ((distance/2 + random.nextDouble() * 2)));
-					serverLevel.sendParticles(ParticleTypes.WITCH, x, y, z, 0, d, d2, d3, 0);
-				}
+			for (int i = 0; i < 20; ++i) {
+				RandomSource random = RandomSource.create();
+				double d = random.nextGaussian() * 0.02;
+				double d2 = random.nextGaussian() * 0.02;
+				double d3 = random.nextGaussian() * 0.02;
+				float x = (float) this.getX((2.0 * random.nextDouble() - 1.0) * ((distance/2 + random.nextDouble() * 2)));
+				float y = (float) this.getY((2.0 * random.nextDouble() - 1.0) * ((distance/3 + random.nextDouble() * 2)));
+				float z = (float) this.getZ((2.0 * random.nextDouble() - 1.0) * ((distance/2 + random.nextDouble() * 2)));
+				serverLevel.sendParticles(ParticleTypes.WITCH, x, y, z, 0, d, d2, d3, 0);
 			}
 			List<LivingEntity> lists = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(distance, distance, distance));
 			for (LivingEntity hurt : lists) {
 				if (AttackFind.FindCanNotAttack((LivingEntity) this.getOwner(), hurt)) continue;
 				if (!hasLineOfSightEntity(hurt, this)) continue;
-				hurt.invulnerableTime = 0;
+				hurt.setInvulnerableTime(0);
 				DamageSource damageSources = this.damageSources().indirectMagic(this, this.getOwner());
-				hurt.hurt(damageSources,
+				hurt.hurtServer(serverLevel, damageSources,
 						((float) spellDamage * (hurt instanceof Player ? 0.5f : 1f) / (Math.max(1, (this.distanceTo(hurt)))))
 						+ (hurt.getMaxHealth() > 20 ? hurt.getMaxHealth() * (float)TogesConfig.TOGEStavesPercentageDamage/100 : 0  / (Math.max(1, (this.distanceTo(hurt)))))
 				);
@@ -236,22 +236,18 @@ public class TogeNecromancerBulletEntity extends AbstractHurtingProjectile {
 	protected boolean shouldBurn() {
 		return false;
 	}
-	public boolean hurt(DamageSource p_36839_, float p_36840_) {
+	public boolean hurtServer(ServerLevel serverLevel, DamageSource p_36839_, float p_36840_) {
 		if (p_36839_.getEntity() instanceof Player) {
-			if (this.isInvulnerableTo(p_36839_)) {
+			if (this.isInvulnerableToBase(p_36839_)) {
 				return false;
 			} else {
 				this.markHurt();
 				Entity entity = p_36839_.getEntity();
 				if (entity != null) {
-					if (!this.level().isClientSide) {
-						Vec3 vec3 = entity.getLookAngle();
-						this.setDeltaMovement(vec3);
-						this.xPower = vec3.x * 0.1D;
-						this.yPower = vec3.y * 0.1D;
-						this.zPower = vec3.z * 0.1D;
-						this.setOwner(entity);
-					}
+					Vec3 vec3 = entity.getLookAngle();
+					this.setDeltaMovement(vec3);
+					this.accelerationPower = 0.1D;
+					this.setOwner(entity);
 
 					return true;
 				} else {

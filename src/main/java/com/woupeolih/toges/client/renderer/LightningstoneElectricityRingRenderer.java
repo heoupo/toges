@@ -1,8 +1,3 @@
-//
-// Source code recreated from a .class file by IntelliJ IDEA
-// (powered by FernFlower decompiler)
-//
-
 package com.woupeolih.toges.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -10,26 +5,35 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.entity.projectile.LightningstoneElectricityRingEntity;
 import com.woupeolih.toges.init.TogesRenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-@OnlyIn(Dist.CLIENT)
-public class LightningstoneElectricityRingRenderer<T extends LightningstoneElectricityRingEntity> extends EntityRenderer<T> {
-    private static final ResourceLocation GLOW_LOCATION = new ResourceLocation(Toges.MODID, "textures/entity/projectiles/ray.png");
+/**
+ * 26.4.1 RenderPearl：环状电弧的立即模式顶点改由 {@code submitCustomGeometry} 提交；
+ * 旧 {@code render()} 里直接读实体的 life/颜色/贴图，现在在 {@code extractRenderState} 快照进
+ * {@link RingRenderState}。三个发光层的 RenderType 与旧版一致（glowDoubleSidedLightningAdd /
+ * glowDoubleSidedLightning）。
+ */
+public class LightningstoneElectricityRingRenderer<T extends LightningstoneElectricityRingEntity> extends EntityRenderer<T, LightningstoneElectricityRingRenderer.RingRenderState> {
+    private static final Identifier GLOW_LOCATION = Identifier.fromNamespaceAndPath(Toges.MODID, "textures/entity/projectiles/ray.png");
     private static final int SEGMENTS = 48;
     private static final int TUBE_SEGMENTS = 16;
     private static final float RADIUS_SCALE = 0.8F;
     private static final float TUBE_RADIUS = 0.075F;
-    private static final int MAX_SEGMENTS = 256;
+    // 26.4: old Mth.clamp tolerated min>max and effectively used WAVE_COUNT*8 (1024) segments;
+    // Math.clamp rejects an inverted range, so keep the old effective resolution while clamping validly.
+    private static final int MAX_SEGMENTS = 1024;
     private static final int LIGHT = 15728880;
 
     //波浪参数
@@ -63,61 +67,71 @@ public class LightningstoneElectricityRingRenderer<T extends LightningstoneElect
         super(context);
     }
 
-    protected int getBlockLightLevel(T t, BlockPos blockPos) {
+    @Override
+    public RingRenderState createRenderState() {
+        return new RingRenderState();
+    }
+
+    @Override
+    public void extractRenderState(T entity, RingRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.life = entity.life;
+        state.maxLife = entity.getMaxLife();
+        state.colorInner = entity.beamLightI();
+        state.colorMiddle = entity.beamLightII();
+        state.colorOuter = entity.beamLightIII();
+        state.textureLocation = entity.TextureLocation();
+    }
+
+    @Override
+    protected int getBlockLightLevel(T entity, BlockPos blockPos) {
         return 15;
     }
 
-    public void render(T entityIn, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
+    @Override
+    public void submit(RingRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         poseStack.pushPose();
-        this.renderTrail(entityIn, poseStack, bufferIn, partialTicks);
+        this.renderTrail(state, poseStack, submitNodeCollector);
         poseStack.popPose();
-        super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    private void renderTrail(T entity, PoseStack poseStack, MultiBufferSource buffer, float partialTicks) {
-        float lifeSmooth = entity.life + partialTicks;
+    private void renderTrail(RingRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
+        float partialTicks = state.partialTick;
+        float lifeSmooth = state.life + partialTicks;
         float R = lifeSmooth * RADIUS_SCALE;
         if (R <= 0.01F) return;
 
-        float overallFade = 1.0F - (float) entity.life / entity.getMaxLife();
+        float overallFade = 1.0F - (float) state.life / state.maxLife;
         float alpha = Math.min(0.6F, 0.8F * (1.0F - overallFade * 0.7F));
         if (alpha <= 0.0F) return;
 
         int baseAlpha = (int) (alpha * 200.0F);
 
-        int colorInner = entity.beamLightI();
-        int colorMiddle = entity.beamLightII();
-        int colorOuter = entity.beamLightIII();
+        int colorInner = state.colorInner;
+        int colorMiddle = state.colorMiddle;
+        int colorOuter = state.colorOuter;
 
         // 波浪相位：让波纹随实体寿命流动
         float phase = lifeSmooth * WAVE_SPEED;
 
         // 分段数要足够采样到波峰，否则波纹会被“削平”
-        int segs = Mth.clamp((int) (R * 16.0F), Math.max(SEGMENTS, WAVE_COUNT * 8), MAX_SEGMENTS);
-
-        Matrix4f matrix = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
+        int segs = Math.clamp((int) (R * 16.0F), WAVE_COUNT * 8, MAX_SEGMENTS);
 
         float coreHalf = TUBE_RADIUS * 0.35F;
         float midHalf  = TUBE_RADIUS * 0.70F;
         float glowHalf = TUBE_RADIUS * 1.60F;
 
-        VertexConsumer glowAdd = buffer.getBuffer(
-                TogesRenderType.glowDoubleSidedLightningAdd(GLOW_LOCATION)
-        );
-        drawRingRibbon(glowAdd, matrix, normal, segs, R, glowHalf, colorOuter,
-                (int) (baseAlpha * 0.35F), phase);
+        int glowAlpha = (int) (baseAlpha * 0.35F);
+        submitNodeCollector.submitCustomGeometry(poseStack, TogesRenderType.glowDoubleSidedLightningAdd(GLOW_LOCATION), (pose, glowAdd) ->
+                drawRingRibbon(glowAdd, pose.pose(), pose.normal(), segs, R, glowHalf, colorOuter, glowAlpha, phase));
 
-        VertexConsumer glowMid = buffer.getBuffer(
-                TogesRenderType.glowDoubleSidedLightning(GLOW_LOCATION)
-        );
-        drawRingRibbon(glowMid, matrix, normal, segs, R, midHalf, colorMiddle,
-                (int) (baseAlpha * 0.75F), phase);
+        int midAlpha = (int) (baseAlpha * 0.75F);
+        submitNodeCollector.submitCustomGeometry(poseStack, TogesRenderType.glowDoubleSidedLightning(GLOW_LOCATION), (pose, glowMid) ->
+                drawRingRibbon(glowMid, pose.pose(), pose.normal(), segs, R, midHalf, colorMiddle, midAlpha, phase));
 
-        VertexConsumer core = buffer.getBuffer(
-                TogesRenderType.glowDoubleSidedLightning(GLOW_LOCATION)
-        );
-        drawRingRibbon(core, matrix, normal, segs, R, coreHalf, colorInner, baseAlpha, phase);
+        submitNodeCollector.submitCustomGeometry(poseStack, TogesRenderType.glowDoubleSidedLightning(GLOW_LOCATION), (pose, core) ->
+                drawRingRibbon(core, pose.pose(), pose.normal(), segs, R, coreHalf, colorInner, baseAlpha, phase));
     }
 
     private void drawRingRibbon(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal,
@@ -285,16 +299,25 @@ public class LightningstoneElectricityRingRenderer<T extends LightningstoneElect
                            float x, float y, float z,
                            float nx, float ny, float nz,
                            int r, int g, int b, int alpha, float u, float v) {
-        consumer.vertex(matrix, x, y, z)
-                .color(r, g, b, alpha)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LIGHT)
-                .normal(normal, nx, ny, nz)
-                .endVertex();
+        Vector3f transformedNormal = normal.transform(new Vector3f(nx, ny, nz));
+        consumer.addVertex(matrix, x, y, z)
+                .setColor(r, g, b, alpha)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LIGHT)
+                .setNormal(transformedNormal.x, transformedNormal.y, transformedNormal.z);
     }
 
-    public ResourceLocation getTextureLocation(T t) {
-        return t.TextureLocation();
+    public Identifier getTextureLocation(RingRenderState state) {
+        return state.textureLocation;
+    }
+
+    public static class RingRenderState extends EntityRenderState {
+        public int life;
+        public int maxLife;
+        public int colorInner;
+        public int colorMiddle;
+        public int colorOuter;
+        public Identifier textureLocation;
     }
 }

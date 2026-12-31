@@ -1,5 +1,6 @@
 package com.woupeolih.toges.event;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.block.TogesPortalBlock;
 import com.woupeolih.toges.init.TogesDimensions;
@@ -12,11 +13,10 @@ import net.minecraft.world.item.BrushItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-@Mod.EventBusSubscriber(modid = Toges.MODID)
+@EventBusSubscriber(modid = Toges.MODID)
 public class ItemEvent {
 
 	@SubscribeEvent

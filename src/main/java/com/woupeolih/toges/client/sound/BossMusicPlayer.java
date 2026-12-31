@@ -38,7 +38,7 @@ public class BossMusicPlayer {
 		//BOSS音乐播放期间压制原版音乐
 		Minecraft.getInstance().getMusicManager().stopPlaying();
 		//换了一首BOSS音乐时先停掉旧的，避免两首同时播放
-		if (bossMusic != null && bossMusic.getSoundEvent() != music) {
+		if (bossMusic != null && bossMusic.getBossSoundEvent() != music) {
 			bossMusic.forceStop();
 			bossMusic = null;
 		}

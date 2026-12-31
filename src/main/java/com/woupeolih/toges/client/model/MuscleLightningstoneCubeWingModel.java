@@ -3,16 +3,19 @@ package com.woupeolih.toges.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.MuscleLightningstoneCubeWingAnimation;
-import com.woupeolih.toges.entity.summoned.MuscleLightningstoneCubeWingEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 
-public class MuscleLightningstoneCubeWingModel<T extends MuscleLightningstoneCubeWingEntity> extends AnimHumanoidModel<T>  {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "muscle_lightningstone_cube_wing"), "main");
+/**
+ * 26.4.1: 泛型改为 {@link TogesHumanoidRenderState}；动画状态/isAggressive 从 state 读取。
+ */
+public class MuscleLightningstoneCubeWingModel<S extends TogesHumanoidRenderState> extends AnimHumanoidModel<S> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "muscle_lightningstone_cube_wing"), "main");
 	private final ModelPart head;
 	private final ModelPart body;
 	private final ModelPart right_arm;
@@ -49,6 +52,8 @@ public class MuscleLightningstoneCubeWingModel<T extends MuscleLightningstoneCub
 		partdefinition.addOrReplaceChild("right_pants", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -56.0F, 0.0F));
+		// 26.4.1: HumanoidModel 构造需要 head 的 "hat" 子节点（root 的 hat 仍保留给旧覆盖层）。
+		head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
 		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(128, 0).addBox(-17.0F, 0.0F, -16.0F, 16.0F, 16.0F, 16.0F, new CubeDeformation(0.0F))
 				.texOffs(64, 0).addBox(-1.0F, 0.0F, -16.0F, 16.0F, 16.0F, 16.0F, new CubeDeformation(0.0F))
@@ -80,40 +85,41 @@ public class MuscleLightningstoneCubeWingModel<T extends MuscleLightningstoneCub
 	}
 
 	@Override
-	public void setupAnim(T t, float f, float f2, float f3, float f4, float f5) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.animateHeadLookTarget(f4, f5);
-		this.animate(t.idleAnimationState, MuscleLightningstoneCubeWingAnimation.IDLE, f3);
-		if (t.isAggressive()) {
-			this.animateWalk(MuscleLightningstoneCubeWingAnimation.RUN, f, f2, 2.0f, 2.0f);
+		this.animateHeadLookTarget(state);
+		this.animate(state.idle, MuscleLightningstoneCubeWingAnimation.IDLE, state.ageInTicks);
+		if (state.isAggressive) {
+			this.animateWalk(MuscleLightningstoneCubeWingAnimation.RUN, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
 		else {
-			this.animateWalk(MuscleLightningstoneCubeWingAnimation.WALK, f, f2, 2.0f, 2.0f);
+			this.animateWalk(MuscleLightningstoneCubeWingAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
-		this.animate(t.combatAnimationState, MuscleLightningstoneCubeWingAnimation.COMBAT, f3);
-		this.animate(t.attackAnimationState, MuscleLightningstoneCubeWingAnimation.ATTACK, f3);
-		this.animate(t.dieAnimationState, MuscleLightningstoneCubeWingAnimation.DIE, f3);
-		this.animate(t.danceAnimationState, MuscleLightningstoneCubeWingAnimation.DANCE, f3);
-		this.hat.copyFrom(this.head);
-		this.jacket.copyFrom(this.body);
-		this.left_sleeve.copyFrom(this.left_arm);
-		this.right_sleeve.copyFrom(this.right_arm);
-		this.left_pants.copyFrom(this.left_leg);
-		this.right_pants.copyFrom(this.right_leg);
+		this.animate(state.combat, MuscleLightningstoneCubeWingAnimation.COMBAT, state.ageInTicks);
+		this.animate(state.attack, MuscleLightningstoneCubeWingAnimation.ATTACK, state.ageInTicks);
+		this.animate(state.die, MuscleLightningstoneCubeWingAnimation.DIE, state.ageInTicks);
+		this.animate(state.dance, MuscleLightningstoneCubeWingAnimation.DANCE, state.ageInTicks);
+		copyPose(this.head, this.hat);
+		copyPose(this.body, this.jacket);
+		copyPose(this.left_arm, this.left_sleeve);
+		copyPose(this.right_arm, this.right_sleeve);
+		copyPose(this.left_leg, this.left_pants);
+		copyPose(this.right_leg, this.right_pants);
 	}
 
-	private void animateHeadLookTarget(float p_233517_, float p_233518_) {
-		this.head.xRot = p_233518_ * ((float)Math.PI / 180F);
-		this.head.yRot = p_233517_ * ((float)Math.PI / 180F);
+	private void animateHeadLookTarget(S state) {
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
 	}
 
 	@Override
-	public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+	public void translateToHand(HumanoidRenderState state, HumanoidArm humanoidArm, PoseStack poseStack) {
 		this.getArm(humanoidArm).translateAndRotate(poseStack);
 		this.getWeapon(humanoidArm).translateAndRotate(poseStack);
 	}
 
-	protected ModelPart getArm(HumanoidArm humanoidArm) {
+	@Override
+	public ModelPart getArm(HumanoidArm humanoidArm) {
 		if (humanoidArm == HumanoidArm.LEFT) {
 			return this.left_arm;
 		}
@@ -126,4 +132,3 @@ public class MuscleLightningstoneCubeWingModel<T extends MuscleLightningstoneCub
 		return this.right_weapon;
 	}
 }
-

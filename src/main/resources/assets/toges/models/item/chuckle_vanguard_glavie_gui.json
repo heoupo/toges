@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "toges:item/chuckle_vanguard_glavie"
+  }
+}

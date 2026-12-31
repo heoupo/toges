@@ -1,17 +1,18 @@
 package com.woupeolih.toges.world.teleporter;
 
 import com.google.common.collect.ImmutableSet;
+import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.init.TogesBlocks;
-import net.minecraft.BlockUtil;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.util.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
@@ -24,29 +25,30 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.ITeleporter;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegisterEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
+import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.Optional;
-import java.util.function.Function;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
-public class TogesWorldTeleporter implements ITeleporter {
-	public static final TicketType<BlockPos> CUSTOM_PORTAL = TicketType.create("toges_portal", Vec3i::compareTo, 300);
+@EventBusSubscriber
+public class TogesWorldTeleporter {
+	// 26.4.1: TicketType 改为注册表驱动的 record，不再有 TicketType.create；PORTAL 的 300 tick 超时与旧票据一致。
+	public static final TicketType CUSTOM_PORTAL = TicketType.PORTAL;
+	public static final Identifier TOGES_PORTAL_POI_ID = Identifier.fromNamespaceAndPath(Toges.MODID, "toges_portal");
+	@Nullable
 	public static Holder<PoiType> poi = null;
 
 	@SubscribeEvent
 	public static void registerPointOfInterest(RegisterEvent event) {
-		event.register(ForgeRegistries.Keys.POI_TYPES, registerHelper -> {
+		event.register(Registries.POINT_OF_INTEREST_TYPE, helper -> {
 			PoiType poiType = new PoiType(ImmutableSet.copyOf(TogesBlocks.TOGES_PORTAL_BLOCK.get().getStateDefinition().getPossibleStates()), 0, 1);
-			registerHelper.register("toges_portal", poiType);
-			poi = ForgeRegistries.POI_TYPES.getHolder(poiType).get();
+			helper.register(TOGES_PORTAL_POI_ID, poiType);
+			poi = BuiltInRegistries.POINT_OF_INTEREST_TYPE.get(TOGES_PORTAL_POI_ID).orElse(null);
 		});
 	}
 
@@ -56,6 +58,40 @@ public class TogesWorldTeleporter implements ITeleporter {
 	public TogesWorldTeleporter(ServerLevel worldServer, BlockPos entityEnterPos) {
 		this.level = worldServer;
 		this.entityEnterPos = entityEnterPos;
+	}
+
+	@Nullable
+	public static TeleportTransition getPortalDestination(ServerLevel destinationLevel, Entity entity, BlockPos entityEnterPos) {
+		return new TogesWorldTeleporter(destinationLevel, entityEnterPos).getPortalDestination(entity);
+	}
+
+	@Nullable
+	private TeleportTransition getPortalDestination(Entity entity) {
+		WorldBorder worldborder = this.level.getWorldBorder();
+		double d0 = DimensionType.getTeleportationScale(entity.level().dimensionType(), this.level.dimensionType());
+		BlockPos blockpos1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
+		Optional<BlockUtil.FoundRectangle> optional = this.getExitPortal(entity, blockpos1, worldborder);
+		if (optional.isEmpty()) {
+			// Preserve the old ITeleporter fallback: entities that have no exit portal (and are not players, since
+			// players get one created above) are moved to the same coordinates in the destination dimension.
+			return new TeleportTransition(this.level, entity.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND);
+		}
+		BlockUtil.FoundRectangle repositioner = optional.get();
+		BlockPos exitPortalPos = repositioner.minCorner;
+		TeleportTransition.PostTeleportTransition postDimensionTransition = TeleportTransition.PLAY_PORTAL_SOUND
+				.then(transitioned -> transitioned.placePortalTicket(exitPortalPos));
+		BlockState blockstate = entity.level().getBlockState(this.entityEnterPos);
+		Direction.Axis direction$axis;
+		Vec3 vector3d;
+		if (blockstate.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
+			direction$axis = blockstate.getValue(BlockStateProperties.HORIZONTAL_AXIS);
+			BlockUtil.FoundRectangle teleportationrepositioner$result = BlockUtil.getLargestRectangleAround(this.entityEnterPos, direction$axis, 21, Direction.Axis.Y, 21, pos -> entity.level().getBlockState(pos) == blockstate);
+			vector3d = TogesPortalShape.getRelativePosition(teleportationrepositioner$result, direction$axis, entity.position(), entity.getDimensions(entity.getPose()));
+		} else {
+			direction$axis = Direction.Axis.X;
+			vector3d = new Vec3(0.5, 0, 0);
+		}
+		return TogesPortalShape.createDimensionTransition(this.level, repositioner, direction$axis, vector3d, entity, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), postDimensionTransition);
 	}
 
 	public Optional<BlockUtil.FoundRectangle> findPortalAround(BlockPos blockPos, boolean bl, WorldBorder worldBorder) {
@@ -75,7 +111,7 @@ public class TogesWorldTeleporter implements ITeleporter {
 		}).findFirst();
 		return optional.map((p_192975_) -> {
 			BlockPos blockpos = p_192975_.getPos();
-			this.level.getChunkSource().addRegionTicket(CUSTOM_PORTAL, new ChunkPos(blockpos), 3, blockpos);
+			this.level.getChunkSource().addTicketWithRadius(CUSTOM_PORTAL, ChunkPos.containing(blockpos), 3);
 			BlockState blockstate = this.level.getBlockState(blockpos);
 			return BlockUtil.getLargestRectangleAround(blockpos, blockstate.getValue(BlockStateProperties.HORIZONTAL_AXIS), 21, Direction.Axis.Y, 21, (p_192978_) -> {
 				return this.level.getBlockState(p_192978_) == blockstate;
@@ -90,18 +126,18 @@ public class TogesWorldTeleporter implements ITeleporter {
 		double d1 = -1.0D;
 		BlockPos blockpos1 = null;
 		WorldBorder worldborder = this.level.getWorldBorder();
-		int i = Math.min(this.level.getMaxBuildHeight(), this.level.getMinBuildHeight() + this.level.getLogicalHeight()) - 1;
+		int i = Math.min(this.level.getMaxY(), this.level.getMinY() + this.level.getLogicalHeight() - 1);
 		BlockPos.MutableBlockPos blockpos$mutableblockpos = blockPos.mutable();
 		for (BlockPos.MutableBlockPos blockpos$mutableblockpos1 : BlockPos.spiralAround(blockPos, 16, Direction.EAST, Direction.SOUTH)) {
 			int j = Math.min(i, this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, blockpos$mutableblockpos1.getX(), blockpos$mutableblockpos1.getZ()));
 			int k = 1;
 			if (worldborder.isWithinBounds(blockpos$mutableblockpos1) && worldborder.isWithinBounds(blockpos$mutableblockpos1.move(direction, 1))) {
 				blockpos$mutableblockpos1.move(direction.getOpposite(), 1);
-				for (int l = j; l >= this.level.getMinBuildHeight(); --l) {
+				for (int l = j; l >= this.level.getMinY(); --l) {
 					blockpos$mutableblockpos1.setY(l);
 					if (this.canPortalReplaceBlock(blockpos$mutableblockpos1)) {
 						int i1;
-						for (i1 = l; l > this.level.getMinBuildHeight() && this.canPortalReplaceBlock(blockpos$mutableblockpos1.move(Direction.DOWN)); --l) {
+						for (i1 = l; l > this.level.getMinY() && this.canPortalReplaceBlock(blockpos$mutableblockpos1.move(Direction.DOWN)); --l) {
 						}
 						if (l + 4 <= i) {
 							int j1 = i1 - l;
@@ -129,12 +165,12 @@ public class TogesWorldTeleporter implements ITeleporter {
 			d0 = d1;
 		}
 		if (d0 == -1.0D) {
-			int k1 = Math.max(this.level.getMinBuildHeight() - -1, 70);
+			int k1 = Math.max(this.level.getMinY() - -1, 70);
 			int i2 = i - 9;
 			if (i2 < k1) {
 				return Optional.empty();
 			}
-			blockpos = (new BlockPos(blockPos.getX(), Mth.clamp(blockPos.getY(), k1, i2), blockPos.getZ())).immutable();
+			blockpos = (new BlockPos(blockPos.getX(), Math.clamp(blockPos.getY(), k1, i2), blockPos.getZ())).immutable();
 			Direction direction1 = direction.getClockWise();
 			if (!worldborder.isWithinBounds(blockpos)) {
 				return Optional.empty();
@@ -172,8 +208,8 @@ public class TogesWorldTeleporter implements ITeleporter {
 		Direction direction1 = direction.getClockWise();
 		for (int i = -1; i < 3; ++i) {
 			for (int j = -1; j < 4; ++j) {
-				mutableBlockPos.setWithOffset(blockPos, direction.getStepX() * i + direction1.getStepX() * p_77665_, j, direction.getStepZ() * i + direction.getStepZ() * p_77665_);
-				if (j < 0 && !this.level.getBlockState(mutableBlockPos).isSolid()) {
+				mutableBlockPos.setWithOffset(blockPos, direction.getStepX() * i + direction1.getStepX() * p_77665_, j, direction.getStepZ() * i + direction1.getStepZ() * p_77665_);
+				if (j < 0 && this.level.getBlockState(mutableBlockPos).getCollisionShape(this.level, mutableBlockPos).isEmpty()) {
 					return false;
 				}
 				if (j >= 0 && !this.canPortalReplaceBlock(mutableBlockPos)) {
@@ -182,49 +218,6 @@ public class TogesWorldTeleporter implements ITeleporter {
 			}
 		}
 		return true;
-	}
-
-	@Override
-	public Entity placeEntity(Entity entity, ServerLevel currentWorld, ServerLevel server, float yaw, Function<Boolean, Entity> repositionEntity) {
-		PortalInfo portalinfo = getPortalInfo(entity, server);
-		if (entity instanceof ServerPlayer player) {
-			player.setServerLevel(server);
-			server.addDuringPortalTeleport(player);
-			player.connection.teleport(portalinfo.pos.x, portalinfo.pos.y, portalinfo.pos.z, portalinfo.yRot, portalinfo.xRot);
-			player.connection.resetPosition();
-			CriteriaTriggers.CHANGED_DIMENSION.trigger(player, currentWorld.dimension(), server.dimension());
-			return entity;
-		}
-		else {
-			Entity entityNew = entity.getType().create(server);
-			if (entityNew != null) {
-				entityNew.restoreFrom(entity);
-				entityNew.moveTo(portalinfo.pos.x, portalinfo.pos.y, portalinfo.pos.z, portalinfo.yRot, entityNew.getXRot());
-				entityNew.setDeltaMovement(portalinfo.speed);
-				server.addDuringTeleport(entityNew);
-			}
-			return entityNew;
-		}
-	}
-
-	private PortalInfo getPortalInfo(Entity entity, ServerLevel server) {
-		WorldBorder worldborder = server.getWorldBorder();
-		double d0 = DimensionType.getTeleportationScale(entity.level().dimensionType(), server.dimensionType());
-		BlockPos blockpos1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
-		return this.getExitPortal(entity, blockpos1, worldborder).map(repositioner -> {
-			BlockState blockstate = entity.level().getBlockState(this.entityEnterPos);
-			Direction.Axis direction$axis;
-			Vec3 vector3d;
-			if (blockstate.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
-				direction$axis = blockstate.getValue(BlockStateProperties.HORIZONTAL_AXIS);
-				BlockUtil.FoundRectangle teleportationrepositioner$result = BlockUtil.getLargestRectangleAround(this.entityEnterPos, direction$axis, 21, Direction.Axis.Y, 21, pos -> entity.level().getBlockState(pos) == blockstate);
-				vector3d = TogesPortalShape.getRelativePosition(teleportationrepositioner$result, direction$axis, entity.position(), entity.getDimensions(entity.getPose()));
-			} else {
-				direction$axis = Direction.Axis.X;
-				vector3d = new Vec3(0.5, 0, 0);
-			}
-			return TogesPortalShape.createPortalInfo(server, repositioner, direction$axis, vector3d, entity, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
-		}).orElse(new PortalInfo(entity.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot()));
 	}
 
 	protected Optional<BlockUtil.FoundRectangle> getExitPortal(Entity entity, BlockPos pos, WorldBorder worldBorder) {

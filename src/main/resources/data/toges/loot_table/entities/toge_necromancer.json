@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": [
+            {
+              "add": false,
+              "count": 1,
+              "type": "minecraft:set_count"
+            }
+          ],
+          "name": "toges:toge_brush"
+        }
+      ],
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:killed_by_player"
+      }
+    },
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "toges:entities/toge"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "toges:entities/toge_necromancer"
+}

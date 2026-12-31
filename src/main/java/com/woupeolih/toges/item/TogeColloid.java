@@ -1,65 +1,55 @@
 package com.woupeolih.toges.item;
 
-import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
-import com.woupeolih.toges.init.TogesFoods;
+import com.woupeolih.toges.util.TogeGlow;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
-import java.util.List;
+import java.util.function.Consumer;
 
-public class TogeColloid extends Item {
-	public TogeColloid() {
-		super(new Properties().stacksTo(64).rarity(Rarity.EPIC).food(TogesFoods.TOGE_COLLOID));
+public class TogeColloid extends Item implements TooltipItem {
+	public TogeColloid(Item.Properties properties) {
+		super(properties);
 	}
 
 	@Override
-	public int getUseDuration(ItemStack itemStack) {
+	public int getUseDuration(ItemStack itemStack, LivingEntity livingEntity) {
 		return 32;
 	}
 
 	@Override
-	public UseAnim getUseAnimation(ItemStack itemStack) {
-		return UseAnim.EAT;
+	public ItemUseAnimation getUseAnimation(ItemStack itemStack) {
+		return ItemUseAnimation.EAT;
 	}
 
 	@Override
-	public SoundEvent getDrinkingSound() {
-		return SoundEvents.GENERIC_EAT;
-	}
-
-	@Override
-	public SoundEvent getEatingSound() {
-		return SoundEvents.GENERIC_EAT;
-	}
-
-	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+	public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
 		return ItemUtils.startUsingInstantly(level, player, interactionHand);
 	}
 
 	@Override
 	public ItemStack finishUsingItem(ItemStack itemStack, Level level, LivingEntity livingEntity) {
-		if (livingEntity instanceof ITogeGlowEntity glowEntity) {
-			glowEntity.setTogeGlow(!glowEntity.isTogeGlow());
+		// Authoritative server-side toggle; the synced data attachment / synched entity data then reaches
+		// the player. Toggling on both sides races with the clientbound attachment update in 26.4.
+		if (!level.isClientSide()) {
+			TogeGlow.setGlowing(livingEntity, !TogeGlow.isGlowing(livingEntity));
 		}
 		return super.finishUsingItem(itemStack, level, livingEntity);
 	}
 
 	@Override
-	public void appendHoverText(ItemStack itemStack, @Nullable Level level, List<Component> list, TooltipFlag tooltipFlag) {
-		list.add(this.getDisplayName().withStyle(ChatFormatting.GRAY));
-		super.appendHoverText(itemStack, level, list, tooltipFlag);
+	public void appendTooltip(ItemStack itemStack, Item.TooltipContext tooltipContext, TooltipDisplay display,
+							  Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+		tooltip.accept(this.getDisplayName().withStyle(ChatFormatting.GRAY));
 	}
+
 	public MutableComponent getDisplayName() {
 		return Component.translatable(this.getDescriptionId() + ".desc");
 	}

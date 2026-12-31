@@ -9,19 +9,21 @@ import com.woupeolih.toges.event.ArmorEvent;
 import com.woupeolih.toges.event.TogesBossEvent;
 import com.woupeolih.toges.init.TogesItems;
 import com.woupeolih.toges.init.TogesSoundEvents;
-import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.nbt.CompoundTag;
+import com.woupeolih.toges.util.TogeGlow;
+import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -39,8 +41,12 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -65,7 +71,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 	@Override
-	public boolean wantsToPickUp(ItemStack itemStack) {
+	public boolean wantsToPickUp(ServerLevel level, ItemStack itemStack) {
 		if (itemStack.canEquip(EquipmentSlot.HEAD,this)) {
 			return false;
 		}
@@ -78,11 +84,11 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		if (itemStack.canEquip(EquipmentSlot.FEET,this)) {
 			return false;
 		}
-		return super.wantsToPickUp(itemStack);
+		return super.wantsToPickUp(level, itemStack);
 	}
 
 	@Override
-	protected boolean canReplaceCurrentItem(ItemStack newItem, ItemStack oldItem) {
+	protected boolean canReplaceCurrentItem(ItemStack newItem, ItemStack oldItem, EquipmentSlot slot) {
 		if (newItem.getItem() instanceof BowItem) {
 			return false;
 		}
@@ -92,7 +98,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		if (newItem.getItem() instanceof ShieldItem) {
 			return false;
 		}
-		return super.canReplaceCurrentItem(newItem, oldItem);
+		return super.canReplaceCurrentItem(newItem, oldItem, slot);
 	}
 
 	@Override
@@ -108,8 +114,8 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 	@Override
-	public void customServerAiStep() {
-		super.customServerAiStep();
+	public void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
 	}
 
@@ -123,14 +129,20 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource) {
-		return SoundEvents.ANVIL_FALL;
+		return SoundEvents.ANVIL_LAND;
 	}
 	@Override
 	public boolean isLeftHanded() {
 		return false;
 	}
 	@Override
-	public boolean isPushedByFluid() {
+	public boolean isPushedByFluid(Fluid fluid) {
+		return false;
+	}
+	// 26.4: the old minecraft:freeze_immune_entity_types tag no longer exists; keep the two Toge
+	// lords freeze-immune via the vanilla LivingEntity#canFreeze hook instead.
+	@Override
+	public boolean canFreeze() {
 		return false;
 	}
 	//	@Override
@@ -139,16 +151,17 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 //	}
 	//禁用拴绳拴住
 	@Override
-	public boolean canBeLeashed(Player player) {
+	public boolean canBeLeashed() {
 		return false;
 	}
+	// 26.4: Mob#canDisableShield 已移除，禁盾时长改由 getSecondsToDisableBlocking 控制（5 秒 = 旧版 100 tick）。
 	@Override
-	public boolean canDisableShield() {
-		return true;
+	public float getSecondsToDisableBlocking() {
+		return 5.0F;
 	}
 	@Override
-	public void knockback(double d, double d2, double d3) {
-		super.knockback(0, 0, 0);
+	public void knockback(double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect) {
+		super.knockback(0.0D, 0.0D, 0.0D, source, 0.0F, comesFromEffect);
 	}
 	@Override
 	public void push(double d, double d2, double d3) {
@@ -176,14 +189,14 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		return this.lastDamageSource;
 	}
 	@Override
-	public void kill() {
+	public void kill(ServerLevel level) {
 		this.setHealthTrue(0);
 	}
 	public void setHealthTrue(float p_21154_) {
 		super.setHealth(p_21154_);
 		//血量变化时立即同步BOSS血条，保证死亡一击也能把血条清空
 		if (this.bossEvent != null) {
-			this.bossEvent.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
+			this.bossEvent.setProgress(Math.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
 		}
 	}
 	@Override
@@ -211,6 +224,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	public int startTick;
 	public int talk;
 	public int talkTick;
+	private boolean breedingEasterEggSpoken;
 	public int hurtAboutTick;
 	public boolean isFight;
 	public boolean isTogeGlow() {
@@ -220,30 +234,43 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		this.getEntityData().set(IS_TOGE_GLOW, bl);
 	}
 
+	/**
+	 * 26.4: replaces the old LivingEntityMixin#getTypeName override for Toge lords. Only the
+	 * default type name gets the prefix (a custom name keeps precedence, as in 1.21.1).
+	 */
 	@Override
-	public void addAdditionalSaveData(CompoundTag compoundTag) {
-		super.addAdditionalSaveData(compoundTag);
-		compoundTag.putInt("StartTick", this.startTick);
-		compoundTag.putInt("Talk", this.talk);
-		compoundTag.putInt("TalkTick", this.talkTick);
-		compoundTag.putInt("HurtAboutTick", this.hurtAboutTick);
-		compoundTag.putInt("NewSpawn", this.newSpawn);
-		compoundTag.putBoolean("IsFight", this.isFight);
-		compoundTag.putBoolean("IsTogeGlow", this.isTogeGlow());
+	protected Component getTypeName() {
+		Component base = Component.translatable(this.getType().getDescriptionId());
+		return this.isTogeGlow() ? TogeGlow.withPrefix(base) : base;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("StartTick", this.startTick);
+		output.putInt("Talk", this.talk);
+		output.putInt("TalkTick", this.talkTick);
+		output.putInt("HurtAboutTick", this.hurtAboutTick);
+		output.putInt("NewSpawn", this.newSpawn);
+		output.putBoolean("IsFight", this.isFight);
+		output.putBoolean("IsTogeGlow", this.isTogeGlow());
 	}
 	@Override
-	public void readAdditionalSaveData(CompoundTag compoundTag) {
-		super.readAdditionalSaveData(compoundTag);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
 		if (this.hasCustomName()) {
 			this.bossEvent.setName(this.getDisplayName());
 		}
-		this.startTick = compoundTag.getInt("StartTick");
-		this.talk = compoundTag.getInt("Talk");
-		this.talkTick = compoundTag.getInt("TalkTick");
-		this.hurtAboutTick = compoundTag.getInt("HurtAboutTick");
-		this.newSpawn = compoundTag.getInt("NewSpawn");
-		this.isFight = compoundTag.getBoolean("IsFight");
-		this.setTogeGlow(compoundTag.getBoolean("IsTogeGlow"));
+		this.startTick = input.getIntOr("StartTick", 0);
+		this.talk = input.getIntOr("Talk", 0);
+		this.talkTick = input.getIntOr("TalkTick", 0);
+		this.hurtAboutTick = input.getIntOr("HurtAboutTick", 0);
+		this.newSpawn = input.getIntOr("NewSpawn", 0);
+		this.isFight = input.getBooleanOr("IsFight", false);
+		// Toge lords glow by default (TogeEntity/TogeNecromancerEntity define the synched default as true).
+		// A /summon or empty NBT load still runs readAdditionalSaveData with a missing key; defaulting to
+		// false here silently removed the "无敌宇宙" name prefix and glow from freshly summoned bosses.
+		this.setTogeGlow(input.getBooleanOr("IsTogeGlow", true));
 		this.bossEvent.setId(this.getUUID());
 	}
 
@@ -254,9 +281,30 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 		this.bossEvent.update();
 		this.heal(0.01f);
 		this.hurtAboutTick = Math.max(0, this.hurtAboutTick - 1);
+		if (!this.isInLove()) {
+			this.breedingEasterEggSpoken = false;
+		}
+	}
+
+	protected void speakBreedingEasterEgg() {
+		if (this.breedingEasterEggSpoken || !this.isInLove()) {
+			return;
+		}
+		this.breedingEasterEggSpoken = true;
+		this.speakEasterEgg("talk.toges.easter_egg_breeding");
+	}
+
+	protected void speakEasterEgg(String translationKey) {
+		Component message = Component.translatable(translationKey, this.getName()).withStyle(ChatFormatting.DARK_PURPLE);
+		// Give the easter egg some room before TogeEntity's regular talk loop speaks again.
+		this.talkTick = Math.max(this.talkTick, 120);
+		for (ServerPlayer player : this.level().getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(64.0D))) {
+			player.sendSystemMessage(message);
+			player.sendOverlayMessage(message);
+		}
 	}
 	public void heal(float p_21116_) {
-		p_21116_ = net.minecraftforge.event.ForgeEventFactory.onLivingHeal(this, p_21116_);
+		p_21116_ = net.neoforged.neoforge.event.EventHooks.onLivingHeal(this, p_21116_);
 		if (p_21116_ <= 0) return;
 		float f = this.getHealth();
 		if (f > 0.0F) {
@@ -266,52 +314,50 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 	@Override
-	public boolean isInvulnerableTo(DamageSource damageSource) {
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
 		if (damageSource.is(DamageTypes.CACTUS)
 				|| damageSource.is(DamageTypes.SWEET_BERRY_BUSH)
 				|| damageSource.is(DamageTypeTags.IS_EXPLOSION))
 			return true;
-		return super.isInvulnerableTo(damageSource);
+		return super.isInvulnerableTo(level, damageSource);
 	}
 
 
-	public boolean togeHurt(DamageSource source, float amount) {
-		if (!ForgeHooks.onLivingAttack(this, source, amount)) return false;
-		if (this.isInvulnerableTo(source)) {
+	public boolean togeHurt(ServerLevel level, DamageSource source, float amount) {
+		if (this.isInvulnerableTo(level, source)) {
 			return false;
-		} else if (this.level().isClientSide) {
+		} else if (this.level().isClientSide()) {
 			return false;
 		} else if (this.isDeadOrDying()) {
 			return false;
 		} else if (source.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
 			return false;
 		} else {
-			if (this.isSleeping() && !this.level().isClientSide) {
+			this.damageContainers.push(new DamageContainer(source, amount));
+			if (CommonHooks.onEntityIncomingDamage(this, this.damageContainers.peek())) {
+				this.damageContainers.pop();
+				return false;
+			}
+			if (this.isSleeping() && !this.level().isClientSide()) {
 				this.stopSleeping();
 			}
 			this.noActionTime = 0;
+			amount = this.damageContainers.peek().getNewDamage();
 			float f = amount;
 			boolean flag = false;
 			float f1 = 0.0F;
-			if (amount > 0.0F && this.isDamageSourceBlocked(source)) {
-				net.minecraftforge.event.entity.living.ShieldBlockEvent ev = ForgeHooks.onShieldBlock(this, source, amount);
-				if(!ev.isCanceled()) {
-					if(ev.shieldTakesDamage()) this.hurtCurrentlyUsedShield(amount);
-					f1 = ev.getBlockedDamage();
-					amount -= ev.getBlockedDamage();
-					if (!source.is(DamageTypeTags.IS_PROJECTILE)) {
-						Entity entity = source.getDirectEntity();
-						if (entity instanceof LivingEntity) {
-							LivingEntity livingentity = (LivingEntity)entity;
-							this.blockUsingShield(livingentity);
-						}
-					}
-
-					flag = amount <= 0;
+			// 26.4: 格挡/盾牌结算统一由 LivingEntity#applyItemBlocking 处理（含 LivingShieldBlockEvent、
+			// 盾牌耐久与 blockedByItem）；旧的 isDamageSourceBlocked/onDamageBlock/hurtCurrentlyUsedShield/blockUsingShield 已移除。
+			if (amount > 0.0F) {
+				var blockedDamage = this.applyItemBlocking(level, source, amount);
+				if (blockedDamage.isPresent()) {
+					f1 = blockedDamage.get();
+					amount = this.damageContainers.peek().getNewDamage();
+					flag = amount <= 0.0F;
 				}
 			}
 
-			if (source.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+			if (source.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
 				amount *= 5.0F;
 			}
 			if (!source.is(DamageTypes.GENERIC_KILL) && amount > TogesConfig.TOGEHelmetDamageCap) {
@@ -323,22 +369,27 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 				float cap = this.TDamageCap(source, source.getEntity());
 				if (amount > cap) amount = cap;
 			}
-			if (amount <= 0.0F) return false;
+			if (amount <= 0.0F) {
+				this.damageContainers.pop();
+				return false;
+			}
+			this.damageContainers.peek().setNewDamage(amount);
 
 			this.walkAnimation.setSpeed(1.5F);
 			boolean flag1 = true;
-			if ((float)this.invulnerableTime > 10.0F && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
+			if ((float)this.damageCooldownTime > 10.0F && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
 				if (amount <= this.lastHurt) {
+					this.damageContainers.pop();
 					return false;
 				}
 
-				this.actuallyHurt(source, amount - this.lastHurt);
+				this.actuallyHurt(level, source, amount - this.lastHurt);
 				this.lastHurt = amount;
 				flag1 = false;
 			} else {
 				this.lastHurt = amount;
-				this.invulnerableTime = 20;
-				this.actuallyHurt(source, amount);
+				this.damageCooldownTime = 20;
+				this.actuallyHurt(level, source, amount);
 				this.hurtDuration = 10;
 				this.hurtTime = this.hurtDuration;
 			}
@@ -356,17 +407,12 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 				}
 				if (entity1 instanceof Player) {
 					Player player1 = (Player)entity1;
-					this.lastHurtByPlayerTime = 100;
-					this.lastHurtByPlayer = player1;
+					this.setLastHurtByPlayer(player1, 100);
 				} else if (entity1 instanceof net.minecraft.world.entity.TamableAnimal tamableEntity) {
 					if (tamableEntity.isTame()) {
-						this.lastHurtByPlayerTime = 100;
 						LivingEntity livingentity2 = tamableEntity.getOwner();
-						if (livingentity2 instanceof Player) {
-							Player player = (Player)livingentity2;
-							this.lastHurtByPlayer = player;
-						} else {
-							this.lastHurtByPlayer = null;
+						if (livingentity2 instanceof Player player) {
+							this.setLastHurtByPlayer(player, 100);
 						}
 					}
 				}
@@ -388,7 +434,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 						d0 = (Math.random() - Math.random()) * 0.01D;
 					}
 
-					this.knockback((double)0.4F, d0, d1);
+					this.knockback((double)0.4F, d0, d1, source, amount);
 					if (!flag) {
 						this.indicateDamage(d0, d1);
 					}
@@ -414,12 +460,14 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 			if (entity1 instanceof ServerPlayer) {
 				CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)entity1, this, source, f, amount, flag);
 			}
+			this.damageContainers.pop();
 			return flag2;
 		}
 	}
+	@Override
 	public void handleDamageEvent(DamageSource p_270229_) {
 		this.walkAnimation.setSpeed(1.5F);
-		this.invulnerableTime = 20;
+		this.damageCooldownTime = 20;
 		this.hurtDuration = 10;
 		this.hurtTime = this.hurtDuration;
 		SoundEvent soundevent = this.getHurtSound(p_270229_);
@@ -427,12 +475,12 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 			this.playSound(soundevent, this.getSoundVolume(), (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
 		}
 
-		this.hurt(this.damageSources().generic(), 0.0F);
 		this.lastDamageSource = p_270229_;
 		this.lastDamageStamp = this.level().getGameTime();
 	}
-	protected void actuallyHurt(DamageSource p_21240_, float p_21241_) {
-		if (!this.isInvulnerableTo(p_21240_)) {
+	@Override
+	protected void actuallyHurt(ServerLevel level, DamageSource p_21240_, float p_21241_) {
+		if (!this.isInvulnerableTo(level, p_21240_)) {
 			if (p_21241_ <= 0) return;
 			p_21241_ = this.getDamageAfterArmorAbsorb(p_21240_, p_21241_);
 			p_21241_ = this.getDamageAfterMagicAbsorb(p_21240_, p_21241_);
@@ -465,7 +513,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 
 			for(InteractionHand interactionhand : InteractionHand.values()) {
 				ItemStack itemstack1 = this.getItemInHand(interactionhand);
-				if (itemstack1.is(Items.TOTEM_OF_UNDYING) && net.minecraftforge.common.ForgeHooks.onLivingUseTotem(this, p_21263_, itemstack1, interactionhand)) {
+				if (itemstack1.is(Items.TOTEM_OF_UNDYING) && net.neoforged.neoforge.common.CommonHooks.onLivingUseTotem(this, p_21263_, itemstack1, interactionhand)) {
 					itemstack = itemstack1.copy();
 					itemstack1.shrink(1);
 					break;
@@ -486,36 +534,45 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 
 	@Nullable
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag compoundTag) {
-		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData, compoundTag);
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData) {
+		super.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, spawnGroupData);
 		this.setHealthTrue(getMaxHealth());
 		return spawnGroupData;
 	}
 
 
 
-	public boolean canChangeDimensions() {
+	@Override
+	public boolean canTeleport(Level p_352904_, Level p_352909_) {
 		return false;
 	}
+	@Override
 	public boolean addEffect(MobEffectInstance p_182397_, @Nullable Entity p_182398_) {
 		return false;
 	}
+	@Override
+	@SuppressWarnings("deprecation")
 	public boolean canBeAffected(MobEffectInstance p_31495_) {
 		return false;
 	}
+	@Override
 	public Collection<MobEffectInstance> getActiveEffects() {
 		return new ArrayList<>();
 	}
-	public Map<MobEffect, MobEffectInstance> getActiveEffectsMap() {
+	@Override
+	public Map<Holder<MobEffect>, MobEffectInstance> getActiveEffectsMap() {
 		return Maps.newHashMap();
 	}
-	public boolean hasEffect(MobEffect p_21024_) {
+	@Override
+	public boolean hasEffect(Holder<MobEffect> p_21024_) {
 		return false;
 	}
+	@Override
 	@Nullable
-	public MobEffectInstance getEffect(MobEffect p_21125_) {
+	public MobEffectInstance getEffect(Holder<MobEffect> p_21125_) {
 		return null;
 	}
+	@Override
 	protected void onEffectUpdated(MobEffectInstance p_147192_, boolean p_147193_, @Nullable Entity p_147194_) {
 	}
 
@@ -541,13 +598,14 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 	}
 
 	@Override
-	protected void dropCustomDeathLoot(DamageSource damageSource, int n, boolean bl) {
-		Creeper creeper;
-		super.dropCustomDeathLoot(damageSource, n, bl);
+	protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource damageSource, boolean bl) {
+		super.dropCustomDeathLoot(serverLevel, damageSource, bl);
 		Entity entity = damageSource.getEntity();
-		if (entity instanceof Creeper && (creeper = (Creeper)entity).canDropMobsSkull()) {
-			creeper.increaseDroppedSkulls();
-			this.spawnAtLocation(TogesItems.TOGE_HEAD.get());
+		// TODO 26.4: Creeper#canDropMobsSkull/increaseDroppedSkulls were removed; vanilla now drops charged-creeper
+		// loot through Creeper#killedEntity + the charged_creeper loot table. The mod has no table entry for its
+		// custom heads, so keep the old charged-creeper head drop here.
+		if (entity instanceof Creeper creeper && creeper.isPowered()) {
+			this.spawnAtLocation(serverLevel, new ItemStack(TogesItems.TOGE_HEAD.get()));
 		}
 	}
 }

@@ -3,10 +3,13 @@ package com.woupeolih.toges.entity;
 import com.woupeolih.toges.entity.summoned.TemperedChuckleskullEntity;
 import com.woupeolih.toges.goal.EXLeapAtTargetGoal;
 import com.woupeolih.toges.init.TogesEntityType;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -17,27 +20,28 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.animal.Turtle;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.turtle.Turtle;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.hoglin.HoglinBase;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.Objects;
 
 public class ChadWolfEntity extends Wolf {
 	public ChadWolfEntity(EntityType<? extends ChadWolfEntity> p_28285_, Level p_28286_) {
@@ -51,6 +55,7 @@ public class ChadWolfEntity extends Wolf {
 		builder = builder.add(Attributes.MOVEMENT_SPEED, 0.35F);
 		builder = builder.add(Attributes.ATTACK_DAMAGE, 18F);
 		builder = builder.add(Attributes.FOLLOW_RANGE, 16);
+		builder = builder.add(Attributes.TEMPT_RANGE, 10.0);
 		return builder;
 	}
 
@@ -67,15 +72,16 @@ public class ChadWolfEntity extends Wolf {
 		this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
 		this.goalSelector.addGoal(4, new EXLeapAtTargetGoal(this, 0.4F,0.8F,0.4f));
 		this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0D, true) {
-			protected void checkAndPerformAttack(LivingEntity p_25557_, double p_25558_) {
-				if (this.mob.isWithinMeleeAttackRange(p_25557_) && this.isTimeToAttack()) {
+			@Override
+			protected void checkAndPerformAttack(LivingEntity target) {
+				if (this.mob.isWithinMeleeAttackRange(target) && this.isTimeToAttack()) {
 					this.resetAttackCooldown();
-					this.mob.swing(InteractionHand.MAIN_HAND);
-					this.mob.doHurtTarget(p_25557_);
+					this.mob.swingForAttack(InteractionHand.MAIN_HAND);
+					this.mob.doHurtTarget(getServerLevel(this.mob), target);
 				}
 			}
 		});
-		this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F, false));
+		this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F));
 		this.goalSelector.addGoal(7, new BreedGoal(this, 1.0D));
 		this.goalSelector.addGoal(8, new EatGoal());
 		this.goalSelector.addGoal(9, new WaterAvoidingRandomStrollGoal(this, 1.0D));
@@ -129,12 +135,12 @@ public class ChadWolfEntity extends Wolf {
 	}
 	@Override
 	public boolean isFood(ItemStack itemStack) {
-		Item item = itemStack.getItem();
-		return item.isEdible() && itemStack.getFoodProperties(this).isMeat();
+		return itemStack.has(DataComponents.FOOD) && itemStack.is(ItemTags.MEAT);
 	}
 
 	protected SoundEvent getAmbientSound() {
-		return SoundEvents.WOLF_AMBIENT;
+		// TODO 26.4: SoundEvents.WOLF_AMBIENT 已随狼音效变体移除；取原版 classic 狼的 ambient 事件以保持旧音效。
+		return SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().map(Holder::value).orElse(null);
 	}
 
 	protected float getSoundVolume() {
@@ -142,12 +148,12 @@ public class ChadWolfEntity extends Wolf {
 	}
 	@Nullable
 	public Wolf getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-		return TogesEntityType.CHAD_WOLF.get().create(serverLevel);
+		return TogesEntityType.CHAD_WOLF.get().create(serverLevel, EntitySpawnReason.BREEDING);
 	}
 
-	public void setTame(boolean bl) {
-		super.setTame(bl);
-		if (bl) {
+	@Override
+	protected void applyTamingSideEffects() {
+		if (this.isTame()) {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(50);
 			this.setHealth(50);
 			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(24f);
@@ -163,15 +169,24 @@ public class ChadWolfEntity extends Wolf {
 			this.getLookControl().setLookAt(this.getTarget(), 360f, 360f);
 			this.lookAt(this.getTarget(), 360f, 360f);
 		}
-		if (this.getMainHandItem().isEdible()) {
+		if (this.getMainHandItem().has(DataComponents.FOOD)) {
 			this.startUsingItem(InteractionHand.MAIN_HAND);
 		}
 	}
-	public ItemStack eat(Level level, ItemStack itemStack) {
-		this.heal(itemStack.getFoodProperties(this) != null ? Objects.requireNonNull(itemStack.getFoodProperties(this)).getNutrition() : 1f);
-		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
-		this.level().broadcastEntityEvent(this, (byte)6);
-		return super.eat(level, itemStack);
+	// TODO 26.4: LivingEntity#eat(Level, ItemStack, FoodProperties) 已移除（吃食改由 Consumable 数据驱动完成）。
+	// 在 completeUsingItem 中保留原吃食回血/音效/事件，物品消耗仍交给 super.completeUsingItem()。
+	@Override
+	protected void completeUsingItem() {
+		ItemStack useItem = this.getUseItem();
+		FoodProperties foodProperties = useItem.get(DataComponents.FOOD);
+		if (this.isUsingItem() && foodProperties != null) {
+			this.heal(foodProperties.nutrition());
+			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_BURP, this.getSoundSource(), 0.5F, this.getRandom().nextFloat() * 0.1F + 0.9F);
+			if (this.level() instanceof ServerLevel serverLevel) {
+				serverLevel.broadcastEntityEvent(this, (byte)6);
+			}
+		}
+		super.completeUsingItem();
 	}
 	//获得攻击力数值
 	private float getAttackDamage() {
@@ -179,10 +194,10 @@ public class ChadWolfEntity extends Wolf {
 	}
 	//给予手持物
 	@Override
-	public InteractionResult interactAt(Player player, Vec3 vec3, InteractionHand interactionHand) {
+	public InteractionResult interact(Player player, InteractionHand interactionHand, Vec3 vec3) {
 		ItemStack itemstack = player.getItemInHand(interactionHand);
 		if(this.getOwner() == player && !player.isSpectator() && this.isTame() && !player.isShiftKeyDown() && (player.onGround() || player.isInWater())) {
-			EquipmentSlot equipmentSlot = Mob.getEquipmentSlotForItem(itemstack);
+			EquipmentSlot equipmentSlot = this.getEquipmentSlotForItem(itemstack);
 			if (itemstack.isEmpty()) {
 				EquipmentSlot equipmentSlot2;
 				EquipmentSlot equipmentSlot3 = this.getClickedSlot(vec3);
@@ -197,7 +212,7 @@ public class ChadWolfEntity extends Wolf {
 				}
 			}
 		}
-		return super.interactAt(player, vec3, interactionHand);
+		return super.interact(player, interactionHand, vec3);
 	}
 
 	private boolean isDisabled(EquipmentSlot equipmentSlot) {
@@ -236,7 +251,8 @@ public class ChadWolfEntity extends Wolf {
 		return true;
 	}
 	//猪与骷髅类免伤
-	public boolean hurt(DamageSource damagesource, float amount) {
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource damagesource, float amount) {
 		Entity attackBy = damagesource.getEntity();
         if (attackBy != null &&
 				(attackBy instanceof AbstractPiglin piglin
@@ -247,16 +263,19 @@ public class ChadWolfEntity extends Wolf {
 						|| attackBy instanceof SkeletonHorse skeletonHorse
 						|| attackBy instanceof WitherBoss wither
 						|| attackBy instanceof TemperedChuckleskullEntity chuckleskull
-						|| attackBy.getType().is(EntityTypeTags.SKELETONS))) {
+						|| attackBy.is(EntityTypeTags.SKELETONS))) {
             amount /= 5;
         }
-        return super.hurt(damagesource, amount);
+        return super.hurtServer(level, damagesource, amount);
 	}
-	public boolean canDisableShield() {
-		return true;
+	// TODO 26.4: LivingEntity#canDisableShield 已移除；旧覆写返回 true 使狼的攻击停用盾牌。
+	// 26.4.1 由 getSecondsToDisableBlocking 驱动（参考 Warden 官方写法），5.0 秒 = 旧版 100 tick 冷却。
+	@Override
+	public float getSecondsToDisableBlocking() {
+		return 5.0F;
 	}
 	@Override
-	public boolean doHurtTarget(Entity entity) {
+	public boolean doHurtTarget(ServerLevel level, Entity entity) {
 		float amount = this.getAttackDamage();
 		if (entity instanceof AbstractPiglin piglin
 				|| entity instanceof Pig pig
@@ -266,11 +285,11 @@ public class ChadWolfEntity extends Wolf {
 				|| entity instanceof SkeletonHorse skeletonHorse
 				|| entity instanceof TemperedChuckleskullEntity chuckleskull
 				|| entity instanceof WitherBoss wither
-				|| entity.getType().is(EntityTypeTags.SKELETONS)
+				|| entity.is(EntityTypeTags.SKELETONS)
 		) {
 			amount *= 5;
 		}
-		boolean bl = entity.hurt(this.damageSources().mobAttack(this), amount);
+		boolean bl = entity.hurtServer(level, this.damageSources().mobAttack(this), amount);
 		float f1 = this.yBodyRot;
 		float f2 = this.getXRot();
 		float f3 = -Mth.sin(f1 * 0.017453292f) * Mth.cos(f2 * 0.017453292f);

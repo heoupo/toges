@@ -5,17 +5,15 @@ package com.woupeolih.toges.client.model;// Made with Blockbench 5.2.2
 
 import com.woupeolih.toges.Toges;
 import com.woupeolih.toges.client.animation.LightningstoneEastBeastAnimation;
-import com.woupeolih.toges.entity.boss.LightningstoneEastBeastEntity;
-import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class LightningstoneEastBeastModel<T extends LightningstoneEastBeastEntity> extends HierarchicalModel<T> {
+public class LightningstoneEastBeastModel<S extends TogesRenderState> extends TogesAnimatedModel<S> {
 	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Toges.MODID, "lightningstone_east_beast"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "lightningstone_east_beast"), "main");
 	private final ModelPart root;
 	private final ModelPart body;
 	private final ModelPart head;
@@ -37,7 +35,7 @@ public class LightningstoneEastBeastModel<T extends LightningstoneEastBeastEntit
 	private final ModelPart left_leg_down;
 
 	public LightningstoneEastBeastModel(ModelPart root) {
-		super();
+		super(root);
 		this.root = root;
 		this.body = root.getChild("body");
 		this.head = this.body.getChild("head");
@@ -122,27 +120,22 @@ public class LightningstoneEastBeastModel<T extends LightningstoneEastBeastEntit
 	}
 
 	@Override
-	public void setupAnim(LightningstoneEastBeastEntity t, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+	public void setupAnim(S state) {
 		this.root().getAllParts().forEach(ModelPart::resetPose);
-		this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
-		this.head.xRot = headPitch * ((float)Math.PI / 180F);
-		this.animate(t.idleAnimationState, LightningstoneEastBeastAnimation.IDLE, ageInTicks);
-		this.animate(t.asleepAnimationState, LightningstoneEastBeastAnimation.SLEEP, ageInTicks);
-		this.animate(t.wakeUpAnimationState, LightningstoneEastBeastAnimation.WAKE_UP, ageInTicks);
-		this.animate(t.combatAnimationState, LightningstoneEastBeastAnimation.COMBAT, ageInTicks);
-		this.animate(t.speedCombatAnimationState, LightningstoneEastBeastAnimation.SPEED_COMBAT, ageInTicks);
-		this.animate(t.summonAnimationState, LightningstoneEastBeastAnimation.SUMMON, ageInTicks);
-		this.animate(t.shootAnimationState, LightningstoneEastBeastAnimation.SHOOT, ageInTicks);
-		this.animate(t.roarStartAnimationState, LightningstoneEastBeastAnimation.ROAR, ageInTicks);
-		this.animate(t.rushAnimationState, LightningstoneEastBeastAnimation.RUSH, ageInTicks);
-		this.animate(t.dieAnimationState, LightningstoneEastBeastAnimation.DIE, ageInTicks);
-		if (t.getAttackTick() <= 0 && !t.rushAnimationState.isStarted()){
-			this.animateWalk(LightningstoneEastBeastAnimation.WALK, limbSwing, limbSwingAmount, 2.0f, 2.0f);
+		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
+		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+		this.animate(state.idle, LightningstoneEastBeastAnimation.IDLE, state.ageInTicks);
+		this.animate(state.asleep, LightningstoneEastBeastAnimation.SLEEP, state.ageInTicks);
+		this.animate(state.wakeUp, LightningstoneEastBeastAnimation.WAKE_UP, state.ageInTicks);
+		this.animate(state.combat, LightningstoneEastBeastAnimation.COMBAT, state.ageInTicks);
+		this.animate(state.speedCombat, LightningstoneEastBeastAnimation.SPEED_COMBAT, state.ageInTicks);
+		this.animate(state.summon, LightningstoneEastBeastAnimation.SUMMON, state.ageInTicks);
+		this.animate(state.shoot, LightningstoneEastBeastAnimation.SHOOT, state.ageInTicks);
+		this.animate(state.roarStart, LightningstoneEastBeastAnimation.ROAR, state.ageInTicks);
+		this.animate(state.rush, LightningstoneEastBeastAnimation.RUSH, state.ageInTicks);
+		this.animate(state.die, LightningstoneEastBeastAnimation.DIE, state.ageInTicks);
+		if (state.attackTick <= 0 && !state.rush.isStarted()){
+			this.animateWalk(LightningstoneEastBeastAnimation.WALK, state.walkAnimationPos, state.walkAnimationSpeed, 2.0f, 2.0f);
 		}
-	}
-
-	@Override
-	public ModelPart root() {
-		return this.root;
 	}
 }
