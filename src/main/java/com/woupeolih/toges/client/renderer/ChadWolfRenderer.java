@@ -44,7 +44,7 @@ public class ChadWolfRenderer extends MobRenderer<ChadWolfEntity, ChadWolfRender
 	public void extractRenderState(ChadWolfEntity entity, ChadWolfRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
 		state.bodyArmorItem = entity.getBodyArmorItem().copy();
-		state.collarColor = entity.getCollarColor();
+		state.collarColor = entity.isTame() ? entity.getCollarColor() : null;
 		state.isAngry = entity.isAngry();
 		state.isSitting = entity.isInSittingPose();
 		state.tailAngle = entity.getTailAngle();
