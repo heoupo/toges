@@ -30,7 +30,8 @@ public class TemperedArmoredSpiteRenderer extends HumanoidMobRenderer<TemperedAr
 				0.5F);
 		this.addLayer(new TogesHumanoidArmorLayer<>(
 				this,
-				ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), TogesArmorModel::new),
+				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), TogesArmorModel::new),
+				ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), TogesArmorModel::new),
 				context.getEquipmentRenderer()));
 	}
 
