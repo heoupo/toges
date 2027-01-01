@@ -22,30 +22,34 @@ public class ChadWolfModel<S extends WolfRenderState> extends EntityModel<S> {
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Toges.MODID, "chad_wolf"), "main");
 	private final ModelPart root;
 	private final ModelPart head;
-	private final ModelPart realHead;
+	private final ModelPart real_head;
+	private final ModelPart left_ear;
+	private final ModelPart right_ear;
+	private final ModelPart upper_body;
 	private final ModelPart body;
-	private final ModelPart rightHindLeg;
-	private final ModelPart leftHindLeg;
-	private final ModelPart rightFrontLeg;
-	private final ModelPart leftFrontLeg;
+	private final ModelPart right_hind_leg;
+	private final ModelPart left_hind_leg;
+	private final ModelPart right_front_leg;
+	private final ModelPart left_front_leg;
 	private final ModelPart tail;
-	private final ModelPart realTail;
-	private final ModelPart upperBody;
+	private final ModelPart real_tail;
 	private static final int LEG_SIZE = 8;
 
 	public ChadWolfModel(ModelPart root) {
 		super(root);
 		this.root = root;
 		this.head = root.getChild("head");
-		this.realHead = this.head.getChild("real_head");
+		this.real_head = this.head.getChild("real_head");
+		this.left_ear = this.real_head.getChild("left_ear");
+		this.right_ear = this.real_head.getChild("right_ear");
+		this.upper_body = root.getChild("upper_body");
 		this.body = root.getChild("body");
-		this.upperBody = root.getChild("upper_body");
-		this.rightHindLeg = root.getChild("right_hind_leg");
-		this.leftHindLeg = root.getChild("left_hind_leg");
-		this.rightFrontLeg = root.getChild("right_front_leg");
-		this.leftFrontLeg = root.getChild("left_front_leg");
+		this.right_hind_leg = root.getChild("right_hind_leg");
+		this.left_hind_leg = root.getChild("left_hind_leg");
+		this.right_front_leg = root.getChild("right_front_leg");
+		this.left_front_leg = root.getChild("left_front_leg");
 		this.tail = root.getChild("tail");
-		this.realTail = this.tail.getChild("real_tail");
+		this.real_tail = this.tail.getChild("real_tail");
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -59,26 +63,27 @@ public class ChadWolfModel<S extends WolfRenderState> extends EntityModel<S> {
 				.texOffs(0, 23).addBox(-1.5F, 1.7F, -1.0F, 5.0F, 2.0F, 3.0F, new CubeDeformation(0.05F))
 				.texOffs(0, 10).addBox(-0.5F, -0.02F, -5.0F, 3.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
 
-		PartDefinition head_r1 = real_head.addOrReplaceChild("head_r1", CubeListBuilder.create().texOffs(16, 14).addBox(-1.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(16, 14).mirror().addBox(3.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(-1.0F, -4.0F, 0.5F, 0.6545F, 0.0F, 0.0F));
+		PartDefinition head_r1 = real_head.addOrReplaceChild("head_r1", CubeListBuilder.create().texOffs(0, 10).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F, new CubeDeformation(-0.01F)), PartPose.offsetAndRotation(1.0F, 0.98F, -2.8F, 0.2182F, 0.0F, 0.0F));
 
-		PartDefinition head_r2 = real_head.addOrReplaceChild("head_r2", CubeListBuilder.create().texOffs(0, 10).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F, new CubeDeformation(-0.01F)), PartPose.offsetAndRotation(1.0F, 0.98F, -2.8F, 0.2182F, 0.0F, 0.0F));
+		PartDefinition left_ear = real_head.addOrReplaceChild("left_ear", CubeListBuilder.create().texOffs(16, 14).mirror().addBox(-1.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(3.0F, -4.0F, 0.5F, 0.6545F, 0.0F, 0.0F));
 
-		PartDefinition upper_body = partdefinition.addOrReplaceChild("upper_body", CubeListBuilder.create().texOffs(20, 0).addBox(-3.0F, -3.0F, -3.0F, 8.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, 14.0F, -3.0F, 1.5708F, 0.0F, 0.0F));
+		PartDefinition right_ear = real_head.addOrReplaceChild("right_ear", CubeListBuilder.create().texOffs(16, 14).addBox(-1.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, -4.0F, 0.5F, 0.6545F, 0.0F, 0.0F));
 
-		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(18, 14).addBox(-3.0F, -2.0F, -2.5F, 6.0F, 9.0F, 6.0F, new CubeDeformation(0.2F)), PartPose.offsetAndRotation(0.0F, 14.0F, 2.0F, 1.5708F, 0.0F, 0.0F));
+		PartDefinition upper_body = partdefinition.addOrReplaceChild("upper_body", CubeListBuilder.create().texOffs(20, 0).addBox(-4.0F, -3.0F, -3.0F, 10.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, 14.0F, -3.0F, 1.5708F, 0.0F, 0.0F));
 
-		PartDefinition right_hind_leg = partdefinition.addOrReplaceChild("right_hind_leg", CubeListBuilder.create().texOffs(0, 33).addBox(-1.0F, 0.0F, -0.5F, 3.0F, 8.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.5F, 16.0F, 7.0F));
+		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(17, 14).addBox(-3.0F, -3.0F, -2.5F, 6.0F, 6.0F, 9.0F, new CubeDeformation(0.2F)), PartPose.offset(0.0F, 13.5F, 2.5F));
 
-		PartDefinition left_hind_leg = partdefinition.addOrReplaceChild("left_hind_leg", CubeListBuilder.create().texOffs(0, 33).mirror().addBox(0.0F, 0.0F, -0.5F, 3.0F, 8.0F, 3.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(0.5F, 16.0F, 7.0F));
+		PartDefinition right_hind_leg = partdefinition.addOrReplaceChild("right_hind_leg", CubeListBuilder.create().texOffs(0, 33).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.5F, 16.0F, 7.5F));
 
-		PartDefinition right_front_leg = partdefinition.addOrReplaceChild("right_front_leg", CubeListBuilder.create().texOffs(0, 33).addBox(-1.0F, 0.0F, -1.0F, 3.0F, 8.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.5F, 16.0F, -4.0F));
+		PartDefinition left_hind_leg = partdefinition.addOrReplaceChild("left_hind_leg", CubeListBuilder.create().texOffs(0, 33).mirror().addBox(-2.0F, 0.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(2.5F, 16.0F, 7.5F));
 
-		PartDefinition left_front_leg = partdefinition.addOrReplaceChild("left_front_leg", CubeListBuilder.create().texOffs(0, 33).mirror().addBox(0.0F, 0.0F, -1.0F, 3.0F, 8.0F, 3.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(0.5F, 16.0F, -4.0F));
+		PartDefinition right_front_leg = partdefinition.addOrReplaceChild("right_front_leg", CubeListBuilder.create().texOffs(0, 33).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.5F, 16.0F, -3.0F));
+
+		PartDefinition left_front_leg = partdefinition.addOrReplaceChild("left_front_leg", CubeListBuilder.create().texOffs(0, 33).mirror().addBox(-2.0F, 0.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(2.5F, 16.0F, -3.0F));
 
 		PartDefinition tail = partdefinition.addOrReplaceChild("tail", CubeListBuilder.create(), PartPose.offset(-1.0F, 12.0F, 9.5F));
 
-		PartDefinition real_tail = tail.addOrReplaceChild("real_tail", CubeListBuilder.create().texOffs(12, 33).addBox(-1.0F, -1.0F, -1.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+		PartDefinition real_tail = tail.addOrReplaceChild("real_tail", CubeListBuilder.create().texOffs(16, 33).addBox(-1.0F, -1.0F, -1.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
 
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
@@ -90,51 +95,57 @@ public class ChadWolfModel<S extends WolfRenderState> extends EntityModel<S> {
 
 	@Override
 	public void setupAnim(S state) {
-		// 26.4.1: 原 prepareMobModel 的尾巴/坐姿/甩水逻辑（数据来自 WolfRenderState）。
+		super.setupAnim(state);
+		float animationPos = state.walkAnimationPos;
+		float animationSpeed = state.walkAnimationSpeed;
 		if (state.isAngry) {
 			this.tail.yRot = 0.0F;
 		} else {
-			this.tail.yRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+			this.tail.yRot = Mth.cos((double)(animationPos * 0.6662F)) * 1.4F * animationSpeed;
 		}
 
 		if (state.isSitting) {
-			this.upperBody.setPos(-1.0F, 16.0F, -3.0F);
-			this.upperBody.xRot = 1.2566371F;
-			this.upperBody.yRot = 0.0F;
-			this.body.setPos(0.0F, 18.0F, 0.0F);
-			this.body.xRot = ((float)Math.PI / 4F);
-			this.tail.setPos(-1.0F, 21.0F, 6.0F);
-			this.rightHindLeg.setPos(-2.5F, 22.7F, 2.0F);
-			this.rightHindLeg.xRot = ((float)Math.PI * 1.5F);
-			this.leftHindLeg.setPos(0.5F, 22.7F, 2.0F);
-			this.leftHindLeg.xRot = ((float)Math.PI * 1.5F);
-			this.rightFrontLeg.xRot = 5.811947F;
-			this.rightFrontLeg.setPos(-2.49F, 17.0F, -4.0F);
-			this.leftFrontLeg.xRot = 5.811947F;
-			this.leftFrontLeg.setPos(0.51F, 17.0F, -4.0F);
+			this.setSittingPose(state);
 		} else {
-			this.body.setPos(0.0F, 14.0F, 2.0F);
-			this.body.xRot = ((float)Math.PI / 2F);
-			this.upperBody.setPos(-1.0F, 14.0F, -3.0F);
-			this.upperBody.xRot = this.body.xRot;
-			this.tail.setPos(-1.0F, 12.0F, 8.0F);
-			this.rightHindLeg.setPos(-2.5F, 16.0F, 7.0F);
-			this.leftHindLeg.setPos(0.5F, 16.0F, 7.0F);
-			this.rightFrontLeg.setPos(-2.5F, 16.0F, -4.0F);
-			this.leftFrontLeg.setPos(0.5F, 16.0F, -4.0F);
-			this.rightHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
-			this.leftHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
-			this.rightFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
-			this.leftFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+			this.right_hind_leg.xRot = Mth.cos((double)(animationPos * 0.6662F)) * 1.4F * animationSpeed;
+			this.left_hind_leg.xRot = Mth.cos((double)(animationPos * 0.6662F + (float)Math.PI)) * 1.4F * animationSpeed;
+			this.right_front_leg.xRot = Mth.cos((double)(animationPos * 0.6662F + (float)Math.PI)) * 1.4F * animationSpeed;
+			this.left_front_leg.xRot = Mth.cos((double)(animationPos * 0.6662F)) * 1.4F * animationSpeed;
 		}
 
-		this.realHead.zRot = state.headRollAngle + state.getBodyRollAngle(0.0F);
-		this.upperBody.zRot = state.getBodyRollAngle(-0.08F);
-		this.body.zRot = state.getBodyRollAngle(-0.16F);
-		this.realTail.zRot = state.getBodyRollAngle(-0.2F);
-
+		this.shakeOffWater(state);
 		this.head.xRot = state.xRot * ((float)Math.PI / 180F);
 		this.head.yRot = state.yRot * ((float)Math.PI / 180F);
-		this.tail.xRot = state.ageInTicks;
+		this.tail.xRot = state.tailAngle;
+	}
+	protected void shakeOffWater(WolfRenderState state) {
+		this.body.zRot = state.getBodyRollAngle(-0.16F);
+	}
+
+	protected void setSittingPose(WolfRenderState state) {
+		float ageScale = state.ageScale;
+		ModelPart var10000 = this.body;
+		var10000.y += 4.0F * ageScale;
+        var10000.z -= 2.0F * ageScale;
+		this.body.xRot = (-(float)Math.PI / 4F);
+		var10000 = this.tail;
+		var10000.y += 9.0F * ageScale;
+        var10000.z -= 2.0F * ageScale;
+		var10000 = this.right_hind_leg;
+		var10000.y += 6.7F * ageScale;
+        var10000.z -= 5.0F * ageScale;
+		this.right_hind_leg.xRot = ((float)Math.PI * 1.5F);
+		var10000 = this.left_hind_leg;
+		var10000.y += 6.7F * ageScale;
+        var10000.z -= 5.0F * ageScale;
+		this.left_hind_leg.xRot = ((float)Math.PI * 1.5F);
+		this.right_front_leg.xRot = 5.811947F;
+		var10000 = this.right_front_leg;
+		var10000.x += 0.01F * ageScale;
+        var10000.y += ageScale;
+		this.left_front_leg.xRot = 5.811947F;
+		var10000 = this.left_front_leg;
+		var10000.x -= 0.01F * ageScale;
+        var10000.y += ageScale;
 	}
 }

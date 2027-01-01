@@ -26,14 +26,13 @@ public class AlphaCowModel<S extends CowRenderState> extends QuadrupedModel<S> {
 		MeshDefinition meshdefinition = new MeshDefinition();
 		PartDefinition partdefinition = meshdefinition.getRoot();
 		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -4.0F, -6.0F, 8.0F, 8.0F, 6.0F, new CubeDeformation(0.0F))
+				.texOffs(68, 0).addBox(4.0F, -4.0F, -6.0F, 2.0F, 2.0F, 28.0F, new CubeDeformation(0.0F))
+				.texOffs(108, 24).addBox(4.0F, 2.0F, 18.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+				.texOffs(100, 50).addBox(4.0F, -2.0F, 20.0F, 2.0F, 6.0F, 2.0F, new CubeDeformation(0.0F))
+				.texOffs(68, 30).addBox(-6.0F, -4.0F, -6.0F, 2.0F, 2.0F, 28.0F, new CubeDeformation(0.0F))
+				.texOffs(108, 54).addBox(-6.0F, 2.0F, 18.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+				.texOffs(100, 20).addBox(-6.0F, -2.0F, 20.0F, 2.0F, 6.0F, 2.0F, new CubeDeformation(0.0F))
 				.texOffs(1, 33).addBox(-3.0F, 1.0F, -7.0F, 6.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 4.0F, -8.0F));
-
-		PartDefinition head_r1 = head.addOrReplaceChild("head_r1", CubeListBuilder.create().texOffs(25, 32).addBox(-0.5F, -26.5F, 0.5F, 2.0F, 2.0F, 6.0F, new CubeDeformation(0.0F))
-				.texOffs(23, 32).addBox(-0.5F, -24.5F, 4.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
-				.texOffs(15, 32).addBox(-0.5F, -26.5F, -1.5F, 2.0F, 28.0F, 2.0F, new CubeDeformation(0.0F))
-				.texOffs(25, 32).mirror().addBox(9.5F, -26.5F, 0.5F, 2.0F, 2.0F, 6.0F, new CubeDeformation(0.0F)).mirror(false)
-				.texOffs(23, 32).mirror().addBox(9.5F, -24.5F, 4.5F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false)
-				.texOffs(15, 32).mirror().addBox(9.5F, -26.5F, -1.5F, 2.0F, 28.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(-5.5F, -3.5F, -4.5F, -1.5708F, 0.0F, 0.0F));
 
 		PartDefinition body = partdefinition.addOrReplaceChild("body", CubeListBuilder.create().texOffs(18, 4).addBox(-6.0F, -10.0F, -7.0F, 12.0F, 18.0F, 10.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 5.0F, 2.0F, 1.5708F, 0.0F, 0.0F));
 
@@ -45,7 +44,7 @@ public class AlphaCowModel<S extends CowRenderState> extends QuadrupedModel<S> {
 
 		PartDefinition left_front_leg = partdefinition.addOrReplaceChild("left_front_leg", CubeListBuilder.create().texOffs(0, 16).mirror().addBox(-2.0F, 0.0F, -1.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(4.0F, 12.0F, -6.0F));
 
-		return LayerDefinition.create(meshdefinition, 64, 64);
+		return LayerDefinition.create(meshdefinition, 128, 64);
 	}
 
 	@Override
@@ -54,6 +53,10 @@ public class AlphaCowModel<S extends CowRenderState> extends QuadrupedModel<S> {
 		this.leftHindLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
 		this.rightFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (float)Math.PI) * 1.4F * state.walkAnimationSpeed;
 		this.leftFrontLeg.xRot = Mth.cos(state.walkAnimationPos * 0.6662F) * 1.4F * state.walkAnimationSpeed;
+		if (state.isBaby){
+			this.head.xRot = state.xRot * ((float)Math.PI / 180F);
+			this.head.yRot = state.yRot * ((float)Math.PI / 180F);
+		}
 	}
 
 	public ModelPart getHead() {

@@ -1,0 +1,13 @@
+{
+  "layers": {
+    "wolf_body": [
+      {
+        "texture": "toges:armadillo_scute"
+      },
+      {
+        "dyeable": {},
+        "texture": "toges:armadillo_scute_overlay"
+      }
+    ]
+  }
+}

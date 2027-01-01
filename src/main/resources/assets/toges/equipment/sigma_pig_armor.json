@@ -9,6 +9,11 @@
       {
         "texture": "toges:sigma_pig_armor"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "toges:sigma_pig_armor"
+      }
     ]
   }
 }

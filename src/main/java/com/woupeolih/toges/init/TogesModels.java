@@ -16,7 +16,9 @@ public class TogesModels {
 		event.registerLayerDefinition(SigmaPigModel.LAYER_LOCATION, SigmaPigModel::createBodyLayer);
 		event.registerLayerDefinition(BabySigmaPigModel.LAYER_LOCATION, BabySigmaPigModel::createBodyLayer);
 		event.registerLayerDefinition(AlphaCowModel.LAYER_LOCATION, AlphaCowModel::createBodyLayer);
+		event.registerLayerDefinition(BabyAlphaCowModel.LAYER_LOCATION, BabyAlphaCowModel::createBodyLayer);
 		event.registerLayerDefinition(ChadWolfModel.LAYER_LOCATION, ChadWolfModel::createBodyLayer);
+		event.registerLayerDefinition(BabyChadWolfModel.LAYER_LOCATION, BabyChadWolfModel::createBodyLayer);
 		event.registerLayerDefinition(RotspiteModel.LAYER_LOCATION, RotspiteModel::createBodyLayer);
 		event.registerLayerDefinition(BabyRotspiteModel.LAYER_LOCATION, BabyRotspiteModel::createBodyLayer);
 		event.registerLayerDefinition(ChuckleskullModel.LAYER_LOCATION, ChuckleskullModel::createBodyLayer);

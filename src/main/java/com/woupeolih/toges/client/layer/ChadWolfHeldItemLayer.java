@@ -3,7 +3,7 @@ package com.woupeolih.toges.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.woupeolih.toges.client.model.ChadWolfModel;
-import com.woupeolih.toges.client.model.TogesWolfRenderState;
+import com.woupeolih.toges.client.model.ChadWolfRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -13,18 +13,17 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
 
 /**
  * ChadWolf 嘴叼物品层。
  * <p>
  * 26.4.1: 图层拿不到实体、也不能实时调用 {@code ItemInHandRenderer.renderItem}。
  * 渲染器在 extractRenderState 里把 {@code state.mainArm/mainHandItemStack/offHandItemStack} 填好
- * （见 {@link TogesWolfRenderState}），这里在 submit 时用 {@code Minecraft#getItemModelResolver()}
+ * （见 {@link ChadWolfRenderState}），这里在 submit 时用 {@code Minecraft#getItemModelResolver()}
  * 现场解析 {@code ItemStackRenderState} 再提交，支点仍是 {@code translateToHead}（旧的
  * {@code mulPose(Axis.ZP.rotationDegrees(90))} → {@code rotateDegrees(Axis.ZP, 90)}）。
  */
-public class ChadWolfHeldItemLayer<S extends TogesWolfRenderState, M extends ChadWolfModel<S>> extends RenderLayer<S, M> {
+public class ChadWolfHeldItemLayer<S extends ChadWolfRenderState, M extends ChadWolfModel<S>> extends RenderLayer<S, M> {
     public ChadWolfHeldItemLayer(RenderLayerParent<S, M> p_234838_) {
         super(p_234838_);
     }

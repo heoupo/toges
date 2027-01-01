@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
@@ -154,8 +156,8 @@ public class ChadWolfEntity extends Wolf {
 	@Override
 	protected void applyTamingSideEffects() {
 		if (this.isTame()) {
-			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(50);
-			this.setHealth(50);
+			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(120);
+			this.setHealth(120);
 			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(24f);
 		} else {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30);
@@ -196,7 +198,29 @@ public class ChadWolfEntity extends Wolf {
 	@Override
 	public InteractionResult interact(Player player, InteractionHand interactionHand, Vec3 vec3) {
 		ItemStack itemstack = player.getItemInHand(interactionHand);
-		if(this.getOwner() == player && !player.isSpectator() && this.isTame() && !player.isShiftKeyDown() && (player.onGround() || player.isInWater())) {
+		if (itemstack.is(Items.WOLF_ARMOR) && this.isTame() && this.isOwnedBy(player) && !this.isBaby()) {
+			ItemStack oldArmor = this.getBodyArmorItem();
+			// 已穿着同款且未损坏，无需更换
+			if (!oldArmor.isEmpty() && !oldArmor.isDamaged()
+					&& ItemStack.isSameItemSameComponents(oldArmor, itemstack)) {
+				return InteractionResult.PASS;
+			}
+
+			ItemStack oldCopy = oldArmor.copy();
+			this.setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, itemstack.copyWithCount(1));
+			itemstack.consume(1, player);
+
+			// 把换下来的旧狼铠交还玩家；背包满时丢到地上
+			if (!oldCopy.isEmpty()) {
+				if (!player.getInventory().add(oldCopy)) {
+					player.drop(oldCopy, false, Prediction.SERVER_ONLY);
+				}
+			}
+			return InteractionResult.SUCCESS;
+		}
+		boolean isRepairMaterial = itemstack.is(Items.ARMADILLO_SCUTE)
+				|| (this.isWearingBodyArmor() && this.getBodyArmorItem().isValidRepairItem(itemstack));
+		if(!isRepairMaterial && this.getOwner() == player && !player.isSpectator() && this.isTame() && !player.isShiftKeyDown() && (player.onGround() || player.isInWater())) {
 			EquipmentSlot equipmentSlot = this.getEquipmentSlotForItem(itemstack);
 			if (itemstack.isEmpty()) {
 				EquipmentSlot equipmentSlot2;
@@ -234,6 +258,7 @@ public class ChadWolfEntity extends Wolf {
 	private boolean swapItem(Player player, EquipmentSlot equipmentSlot, ItemStack itemStack, InteractionHand interactionHand) {
 		equipmentSlot = EquipmentSlot.MAINHAND;
 		//常规
+
 		ItemStack itemStack2 = this.getItemBySlot(equipmentSlot);
 		if (player.getAbilities().instabuild && itemStack2.isEmpty() && !itemStack.isEmpty()) {
 			this.setItemSlot(equipmentSlot, itemStack.copyWithCount(1));

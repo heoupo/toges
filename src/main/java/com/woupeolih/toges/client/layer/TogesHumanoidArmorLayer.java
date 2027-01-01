@@ -20,9 +20,21 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
  */
 public class TogesHumanoidArmorLayer<S extends TogesHumanoidRenderState, M extends HumanoidModel<S>, A extends TogesArmorModel<S>>
         extends HumanoidArmorLayer<S, M, A> {
-    public TogesHumanoidArmorLayer(RenderLayerParent<S, M> renderer, ArmorModelSet<A> modelSet,
+
+    private final ArmorModelSet<A> babyModelSet;
+
+    public TogesHumanoidArmorLayer(RenderLayerParent<S, M> renderer,
+                                   ArmorModelSet<A> modelSet,
+                                   ArmorModelSet<A> babyModelSet,
                                    EquipmentLayerRenderer equipmentRenderer) {
-        super(renderer, modelSet, equipmentRenderer);
+        super(renderer, modelSet, babyModelSet, equipmentRenderer);
+        this.babyModelSet = babyModelSet;
+    }
+
+    public TogesHumanoidArmorLayer(RenderLayerParent<S, M> renderer,
+                                   ArmorModelSet<A> modelSet,
+                                   EquipmentLayerRenderer equipmentRenderer) {
+        this(renderer, modelSet, modelSet, equipmentRenderer);
     }
 
     @Override

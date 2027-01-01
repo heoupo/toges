@@ -9,6 +9,11 @@
       {
         "texture": "toges:toge_armor"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "toges:toge_armor"
+      }
     ]
   }
 }

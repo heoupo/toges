@@ -3,7 +3,6 @@ package com.woupeolih.toges.client.model;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
 
 /**
  * 26.4.1: ChadWolf 使用原版 {@link WolfRenderState}（isAngry/isSitting/tailAngle/headRollAngle/
@@ -18,7 +17,7 @@ import net.neoforged.api.distmarker.Dist;
  * 旧 {@code ChadWolfHeldItemLayer} 直接把 ItemStack 交给 ItemInHandRenderer；26.4.1 图层拿不到实体，
  * 因此在 submit 时用 {@code Minecraft.getInstance().getItemModelResolver()} 现场解析这两个 ItemStack。
  */
-public class TogesWolfRenderState extends WolfRenderState {
+public class ChadWolfRenderState extends WolfRenderState {
     public HumanoidArm mainArm = HumanoidArm.RIGHT;
     public ItemStack mainHandItemStack = ItemStack.EMPTY;
     public ItemStack offHandItemStack = ItemStack.EMPTY;
