@@ -2,6 +2,7 @@ package com.woupeolih.toges.entity.boss.toge;
 
 import com.google.common.collect.Maps;
 import com.woupeolih.toges.client.sound.BossMusicPlayer;
+import com.woupeolih.toges.compat.CuriosCompat;
 import com.woupeolih.toges.config.TogesConfig;
 import com.woupeolih.toges.entity.boss.in.IBossEntity;
 import com.woupeolih.toges.entity.boss.in.ITogeGlowEntity;
@@ -362,7 +363,7 @@ public abstract class TogeBaseEntity extends Animal implements ITogeGlowEntity ,
 			}
 			if (!source.is(DamageTypes.GENERIC_KILL) && amount > TogesConfig.TOGEHelmetDamageCap) {
 				boolean helmet = getItemBySlot(EquipmentSlot.HEAD).getItem() == TogesItems.TOGE_HELMET.get()
-						|| ArmorEvent.hasCurio(this, TogesItems.TOGE_HELMET.get());
+						|| CuriosCompat.hasCurio(this, TogesItems.TOGE_HELMET.get());
 				if (helmet) amount = (float) TogesConfig.TOGEHelmetDamageCap;
 			}
 			if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && this.ThasDamageCap()) {
